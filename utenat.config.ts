@@ -43,6 +43,13 @@ const config = {
    */
   scholarlyNotesOff: [] as string[],
 
+  /**
+   * [care] The off switch for Schmidt's Shakespeare-Lexicon: true takes it off the site at the
+   * next deploy, every entry of it. As with the others, it does not remove the entries from the
+   * public repository (libraries/lexicon/LICENSE.md says what its source publishes about rights).
+   */
+  lexiconOff: true as boolean,
+
   // ---------------------------------------------------------------------------------
   // The site: what browsers, phones, and search engines are told.
   // ---------------------------------------------------------------------------------
@@ -830,6 +837,18 @@ const config = {
     historyChars: 6000,
     /** [safe] The longest answer kept or restored, in characters. */
     maxAnswer: 40000,
+  },
+
+  // ---------------------------------------------------------------------------------
+  // Touch: highlighting with a finger, on phones and tablets (app/composables/useTouchSelect.ts).
+  // ---------------------------------------------------------------------------------
+  touch: {
+    /** [safe] How far a finger moves, in pixels, before a touch is a drag and not a tap. */
+    moveThreshold: 8,
+    /** [safe] How near the top or bottom of the text, in pixels, a drag scrolls the page. */
+    edge: 72,
+    /** [safe] The most it scrolls per frame, in pixels. */
+    speed: 12,
   },
 
   // ---------------------------------------------------------------------------------

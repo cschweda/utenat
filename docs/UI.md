@@ -141,6 +141,10 @@ The wordmark, where you are (mono), then **Security**, **Technical**, **Settings
 
 **Build** and **Listen** join Read, Hide, Recite, and Review in the passage page's Practice grid. Build runs as Recite on a growing stretch: the drill panel's label reads "Build · stage 2 of 4", and when a stage is done a large accent **Next: add beat 3** (or "add the next lines") sits above Again. **Listen** shows the text as in Read, with the line being read highlighted, and puts a Listen panel where Say it and the beats were (at the foot of the screen on the phone): a large **Listen** button (Stop while reading), the reading count ("Reading 2 of 5"), and two choices, Readings (1, 3, 5, 10, or until stopped) and Pause (none, 2 or 5 seconds).
 
+### Highlighting with a finger
+
+On touch, a drag down the line numbers highlights whole lines at any time; a tap there still opens the menu. **Highlight**, in the phone strip (and in the right panel on a tablet), turns on a mode: a drag across the text highlights exactly the words it crosses, or a tap on the first word and then the last does the same without dragging (WCAG 2.5.7). A hint says which. The mode ends when something is highlighted, or with Escape, so a drag on the text otherwise always scrolls. Near the top or bottom a drag scrolls the page under it. The result is an ordinary selection, with the ordinary bar.
+
 ### Notes on the words
 
 With **Notes on the words** on (the Text settings, off by default), a word or phrase with an editor's note has a dotted underline. Pressing it, or Enter or Space on it, opens the note in a dialog (a sheet on the phone): the words, the gloss, the longer note if there is one, and the credit. A line's or speech's menu offers **Notes on this line**. Dragging to select never opens a note. Where the editor died after 1955, the notice about other countries shows with the note and under the text. Never shown in the drills.

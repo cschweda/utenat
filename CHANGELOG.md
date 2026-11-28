@@ -6,6 +6,7 @@ All notable changes to Utenat are recorded here. The format follows [Keep a Chan
 
 ### Added
 
+- **Highlight with a finger.** On a phone or tablet, drag down the line numbers to highlight whole lines, or press Highlight and drag across the words (or tap the first and the last). Everything that works on a selection works on it: Learn this, Listen again, Note, Meter.
 - Fixed: in prose, two line numbers on one row lay on top of each other, and the first could not be pressed.
 - **Notes on Shakespeare** (phase 4), from the Yale Shakespeare (1917-1927), for 23 works: turn on "Notes on the words" in the text settings, and press an underlined word. Each note is tied to the words it explains and credited. Hidden in the drills. Any play's notes can be switched off.
 - Fixed: selecting text with stress marks shown read the marks aloud as words.

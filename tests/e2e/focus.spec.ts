@@ -28,3 +28,18 @@ for (const size of [{ width: 320, height: 640 }, { width: 390, height: 844 }]) {
     expect(covered).toEqual([])
   })
 }
+
+test('focusing the Say it strip’s buttons does not move the page', async ({ page }, info) => {
+  test.skip(info.project.name !== 'phone', 'The strip is phone-only')
+  await page.goto('/shakespeare/macbeth/1.7')
+  await page.locator('[id="20"]').waitFor()
+  await page.evaluate(() => document.querySelector('[id="20"]')!.scrollIntoView({ block: 'center', behavior: 'instant' }))
+  await page.waitForTimeout(150)
+  const y = await page.evaluate(() => scrollY)
+  const n = await page.locator('.strip button').count()
+  expect(n).toBeGreaterThan(2)
+  for (let i = 0; i < n; i++) {
+    await page.locator('.strip button').nth(i).evaluate((b: HTMLElement) => b.focus())
+    expect(await page.evaluate(() => scrollY)).toBe(y)
+  }
+})

@@ -147,6 +147,28 @@ function glossesIn(t: MenuTarget): Gloss[] {
   return yale.glosses.value.filter(g => g.to >= from && g.from <= to).sort((a, b) => a.from - b.from)
 }
 
+// ---- Highlighting with a finger -------------------------------------------------------------
+const touch = useTouchSelect(sceneRoot)
+watch(() => route.fullPath, () => touch.leave())
+
+// ---- Schmidt's Lexicon --------------------------------------------------------------------
+const lexicon = useLexicon()
+const lexOn = computed(() => lexicon.on && libraryId.value === 'shakespeare')
+const lexOpen = ref(false)
+const lexWords = shallowRef<string[]>([])
+/** The words of a stretch of text, each once, in order. */
+function lookUpWords(words: string[]) {
+  lexWords.value = [...new Map(words.map(w => w.replace(/^[^\p{L}’]+|[^\p{L}’]+$/gu, '')).filter(Boolean).map(w => [w.toLowerCase(), w] as const)).values()]
+  if (lexWords.value.length) lexOpen.value = true
+}
+function lexTarget(t: MenuTarget) {
+  const w = work.value!
+  const [from, to] = t.type === 'line' ? [w.file.lines[t.line]![3], w.file.lines[t.line]![4]] : [w.file.speeches[t.speech]![1], w.file.speeches[t.speech]![2]]
+  const words: string[] = []
+  for (let i = from; i <= to; i++) if (w.tokens.kind[i] === 'w' && !w.isStage(i)) words.push(w.tokens.text[i]!)
+  lookUpWords(words)
+}
+
 // ---- Meter --------------------------------------------------------------------------------
 const meterLines = shallowRef<number[]>([])
 const meterOpen = ref(false)
@@ -395,6 +417,7 @@ const menuItems = computed(() => {
     ...(meaningOn.value ? [{ label: `${utenat.meaning.label} of this ${what}`, action: () => { const t = menu.value; closeMenu(); if (t) meaningTarget(t) } }] : []),
     { label: `Add a note to this ${what}`, action: () => { const t = menu.value; closeMenu(); if (t) noteTarget(t) } },
     ...(menu.value && glossesIn(menu.value).length ? [{ label: `Notes on this ${what}`, action: () => { const t = menu.value; closeMenu(); if (t) showGlosses(glossesIn(t)) } }] : []),
+    ...(lexOn.value && menu.value?.type === 'line' ? [{ label: 'Look up a word', action: () => { const t = menu.value; closeMenu(); if (t) lexTarget(t) } }] : []),
     ...(hasMeter(menu.value ?? undefined) ? [{ label: `Meter of this ${what}`, action: () => { const t = menu.value; closeMenu(); if (t) meterTarget(t) } }] : []),
     ...(menu.value?.type === 'line' && scansion.hasMarks(menu.value.line) ? [{ label: 'Edit stress marks', action: () => { const t = menu.value; closeMenu(); if (t?.type === 'line') editStress(t.line) } }] : []),
     { label: `Copy this ${what}`, action: () => copy('text') },
@@ -471,7 +494,8 @@ const menuItems = computed(() => {
           <SceneText :rows="rows" :target="target" :speaking="sayIt.speakingLines.value" :trouble="trouble" :notes="noteCounts" :pieces="stressPieces" :runs="glossRuns" @gloss="g => showGlosses([g])" @menu="openMenu" @note="openNotesOn" />
         <ScansionDialog v-if="work && scanLine >= 0" v-model:open="scanOpen" :words="scanWords" :suggested="scansion.suggestedFor(scanLine)" :edited="scansion.isEdited(scanLine)" :label="`line ${lineLabel(work, scanLine)}`" @save="(m) => scansion.save(scanLine, m)" @reset="scansion.reset(scanLine)" />
         </div>
-        <SelectionBar :root="sceneRoot" :work="work" :library="libraryId" @learn="learnSelection" @meaning="openMeaning" @note="noteFromParts" :meter="!!sectionMeter" @meter="openMeter" />
+        <SelectionBar :root="sceneRoot" :work="work" :library="libraryId" @learn="learnSelection" @meaning="openMeaning" @note="noteFromParts" :meter="!!sectionMeter" :lexicon="lexOn" @meter="openMeter" @look="t => lookUpWords(t.split(/\s+|—/))" />
+        <LexiconDialog v-if="lexOn" v-model:open="lexOpen" :words="lexWords" />
         <GlossDialog v-if="work && yale.source.value" v-model:open="glossOpen" :work="work" :glosses="glossList" :source="yale.source.value" />
         <MeterDialog v-if="work" v-model:open="meterOpen" :work="work" :judged="judgedLines" :syllables="scansion.lineMarks" />
         <NoteDialog v-if="work" v-model:open="noteOpen" :work="work" :notes="noteList" :adding="noteAdding" @add="(a, b, t) => notes.add(a, b, t)" @save="onNoteSave" @remove="onNoteRemove" />
@@ -492,12 +516,17 @@ const menuItems = computed(() => {
         <SayItPanel :library="libraryId" :target="hasSelection ? 'Plays your selection' : `Plays this ${noun}`" @play="playScene" @voice="voiceOpen = true" />
         <div class="learn-wrap">
           <p v-if="learnProblem" class="learn-problem" role="alert">{{ learnProblem }}</p>
+          <!-- A tablet: wide, but worked with a finger. -->
+          <div class="coarse">
+            <button type="button" class="hl" :aria-pressed="touch.on.value" @click="touch.toggle()">Highlight</button>
+            <p role="status" class="hint">{{ touch.hint.value }}</p>
+          </div>
           <button type="button" class="learn" @click="learnSelection">Learn this →</button>
         </div>
       </aside>
     </div>
 
-    <SayItStrip v-if="work && !notFound" class="phone-only" :library="libraryId" :learn-problem="learnProblem" @play="playScene" @voice="voiceOpen = true" @learn="learnSelection" />
+    <SayItStrip v-if="work && !notFound" class="phone-only" :library="libraryId" :learn-problem="learnProblem" @play="playScene" @voice="voiceOpen = true" @learn="learnSelection" :highlighting="touch.on.value" :hint="touch.hint.value" @highlight="touch.toggle()" />
 
     <UModal v-if="!phone" v-model:open="voiceOpen" title="Voice" description="Choose the voice and speed for Say it.">
       <template #body>
@@ -592,6 +621,12 @@ const menuItems = computed(() => {
 .label { margin: 0; font-family: var(--mono); font-size: var(--fs-label); font-weight: 400; color: var(--mu); text-transform: uppercase; letter-spacing: .08em; }
 .mono { font-family: var(--mono); font-size: var(--fs-label); color: var(--mu); }
 /* What the numeral counts ("Act · Scene", "Book", "Poem"): larger than the other rail labels, so it reads with the numeral. */
+.coarse { display: none; flex-direction: column; gap: 8px; margin-bottom: var(--s3); }
+@media (any-pointer: coarse) { .coarse { display: flex; } }
+.hl { min-height: 48px; background: transparent; color: var(--fg); border: var(--rule-w) solid var(--fg); font: inherit; font-weight: 700; cursor: pointer; }
+.hl[aria-pressed="true"] { background: var(--fg); color: var(--bg); }
+.hint { margin: 0; font-size: 14px; font-weight: 600; }
+.hint:empty { display: none; }
 .meter-sum { margin: 8px 0 0; font-size: 15px; line-height: 1.4; }
 .meter-btn { background: none; border: 0; padding: 0; color: var(--fg); text-decoration: underline; font: inherit; font-size: 14px; cursor: pointer; min-height: var(--target); }
 .kind { font-size: 20px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--fg); line-height: 1.1; }

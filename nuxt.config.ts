@@ -1,5 +1,6 @@
 import { libraries } from './app/libraries.ts'
 import { notesOn } from './core/libraries.ts'
+import { lexiconFiles } from './scripts/published.ts'
 import { yaleVolumes } from './scripts/yale-volumes.ts'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
@@ -24,7 +25,7 @@ const uiIcons = [
  * so nginx can cache it for a year (utenat.config.ts, headers.cache). Returns the
  * table the app uses to find each work: "shakespeare/macbeth" → "/data/shakespeare/macbeth.1a2b3c4d5e6f.json".
  */
-function publishData(publicDir: string): { works: Record<string, string>, scansion: Record<string, string>, notes: Record<string, string> } {
+function publishData(publicDir: string): { works: Record<string, string>, scansion: Record<string, string>, notes: Record<string, string>, lexicon: string } {
   const works: Record<string, string> = {}
   const scansion: Record<string, string> = {}
   const publish = (library: string, file: string, stem: string) => {
@@ -52,7 +53,17 @@ function publishData(publicDir: string): { works: Record<string, string>, scansi
       notes[`shakespeare/${slug}`] = publish('shakespeare-notes', join('libraries/shakespeare-notes', `${slug}.json`), slug)
     }
   }
-  return { works, scansion, notes }
+  // Schmidt's Shakespeare-Lexicon, in files by first two letters, with an index of their addresses.
+  let lexicon = ''
+  if (!utenat.lexiconOff && libraries().some(([id]) => id === 'shakespeare')) {
+    mkdirSync(join(publicDir, 'data', 'lexicon'), { recursive: true })
+    const index: Record<string, string> = {}
+    for (const f of lexiconFiles()) index[f] = publish('lexicon', join('libraries/lexicon', `${f}.json`), f)
+    const buf = JSON.stringify(index)
+    lexicon = `/data/lexicon/index.${createHash('sha256').update(buf).digest('hex').slice(0, 12)}.json`
+    writeFileSync(join(publicDir, lexicon), buf)
+  }
+  return { works, scansion, notes, lexicon }
 }
 
 /** The web app manifest, written at build time from utenat.config.ts. */
@@ -88,6 +99,7 @@ export default defineNuxtConfig({
       ;(nuxt.options.runtimeConfig.public as Record<string, unknown>).workUrls = published.works
       ;(nuxt.options.runtimeConfig.public as Record<string, unknown>).scansionUrls = published.scansion
       ;(nuxt.options.runtimeConfig.public as Record<string, unknown>).notesUrls = published.notes
+      ;(nuxt.options.runtimeConfig.public as Record<string, unknown>).lexiconUrl = published.lexicon
       ;(nuxt.options.runtimeConfig.public as Record<string, unknown>).appVersion = JSON.parse(readFileSync(join(nuxt.options.rootDir, 'package.json'), 'utf8')).version
       nuxt.hook('nitro:config', (nitro) => {
         writeFileSync(join(dir, 'manifest.webmanifest'), JSON.stringify(manifest(), null, 2) + '\n')

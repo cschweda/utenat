@@ -220,6 +220,9 @@ watch(() => props.speaking, (lines) => {
 .sd-row { margin: 12px 0 12px 72px; font-style: italic; color: var(--mu); font-size: calc(18px * var(--text-scale)); line-height: 1.4; }
 .sd { font-style: italic; color: var(--mu); }
 
+/* A finger drags down the numbers to highlight lines, so it does not scroll there. */
+@media (any-pointer: coarse) { .lineno, .pn { touch-action: pan-x pinch-zoom; -webkit-touch-callout: none; } }
+
 /* Words with a note: a light underline. */
 .gl { text-decoration: underline dotted 1px; text-decoration-color: var(--mu); text-underline-offset: 5px; cursor: pointer; }
 .gl:hover { text-decoration: underline solid 2px; text-decoration-color: var(--fg); text-underline-offset: 5px; }

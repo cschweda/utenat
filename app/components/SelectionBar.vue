@@ -7,8 +7,8 @@ import type { Work } from '../../core/work.ts'
  * Select-and-listen (utenat.config.ts, voice.sayOnSelect): selecting words in the scene
  * reads exactly them once; this bar, by the selection, repeats them on demand.
  */
-const props = defineProps<{ root?: HTMLElement, work?: Work, library: string, meter?: boolean }>()
-const emit = defineEmits<{ learn: [], meaning: [parts: { line: number, text: string }[]], note: [parts: { line: number, text: string }[]], meter: [lines: number[]] }>()
+const props = defineProps<{ root?: HTMLElement, work?: Work, library: string, meter?: boolean, lexicon?: boolean }>()
+const emit = defineEmits<{ learn: [], meaning: [parts: { line: number, text: string }[]], note: [parts: { line: number, text: string }[]], meter: [lines: number[]], look: [text: string] }>()
 const meaning = useMeaning()
 const sayIt = useSayIt(computed(() => props.library))
 const last = shallowRef<Chunk[]>([])
@@ -89,6 +89,7 @@ const preview = computed(() => {
     <button type="button" class="b" @pointerdown.prevent @click="sayIt.play(last)">Listen again<span class="sr-only">: {{ preview }}</span></button>
     <button v-if="meaning.on.value" type="button" class="b" @pointerdown.prevent @click="emit('meaning', last.map(c => ({ line: c.lines[0]!, text: c.text })))">{{ utenat.meaning.label }}</button>
     <button type="button" class="b" @pointerdown.prevent @click="emit('note', last.map(c => ({ line: c.lines[0]!, text: c.text })))">Note</button>
+    <button v-if="lexicon" type="button" class="b" @pointerdown.prevent @click="emit('look', last.map(c => c.text).join(' '))">Look up</button>
     <button v-if="meter" type="button" class="b" @pointerdown.prevent @click="emit('meter', last.flatMap(c => c.lines))">Meter</button>
     <button type="button" class="b learn" @pointerdown.prevent @click="emit('learn')">Learn this</button>
   </div>

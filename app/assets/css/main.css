@@ -64,3 +64,7 @@ body {
 
 /* A link inside running text is underlined, so it is not marked by color alone. */
 p a { text-decoration: underline; text-underline-offset: 2px; }
+
+/* Highlight mode (useTouchSelect): a finger in the text highlights, and does not scroll. */
+.highlighting { touch-action: pinch-zoom; -webkit-touch-callout: none; }
+.highlighting * { touch-action: inherit; }
