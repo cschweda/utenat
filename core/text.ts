@@ -35,13 +35,27 @@ export interface RangeTextOptions {
   lineStart?: (i: number) => boolean
 }
 
+/**
+ * True when tokens a and b (b after a, nothing between) need a space the source does
+ * not store. Two words never touch in the Folger text except across a printed line
+ * break, such as inside a stage direction set on two lines ("Servants / with").
+ * Punctuation does touch words ("—Go"), so only word-to-word counts.
+ */
+export function missingSpace(tokens: Tokens, a: number, b: number): boolean {
+  return tokens.kind[a] === 'w' && tokens.kind[b] === 'w'
+}
+
 /** The exact text of tokens from..to, inclusive. */
 export function rangeText(tokens: Tokens, from: number, to: number, opts: RangeTextOptions = {}): string {
   let s = ''
+  let prev = -1
   for (let i = from; i <= to; i++) {
     if (opts.skip?.(i)) continue
-    if (i > from && s !== '' && opts.lineStart?.(i) && !s.endsWith(' ') && tokens.kind[i] !== 's') s += ' '
+    const needsSpace = prev >= 0 && !s.endsWith(' ') && tokens.kind[i] !== 's'
+      && ((opts.lineStart?.(i) ?? false) || missingSpace(tokens, prev, i))
+    if (needsSpace) s += ' '
     s += tokens.text[i]
+    prev = i
   }
   return s
 }

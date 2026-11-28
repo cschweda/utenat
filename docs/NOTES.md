@@ -4,7 +4,7 @@ Decisions made and questions still open, so a new session can pick up where the 
 
 ## Where we are
 
-- 2026-11-28: milestone 3 (core and storage) done. Next: milestone 4, the reader. Ask Chris about the URL structure first (kickoff: hard to reverse).
+- 2026-11-28: milestone 4 (reader) done. Next: milestone 5, Say it.
 
 ## Decided
 
@@ -42,6 +42,11 @@ Decisions made and questions still open, so a new session can pick up where the 
 
 - `core/` takes its settings as arguments and imports nothing from the app or the config (a test enforces it); the app passes the values from `utenat.config.ts`.
 - Persistent storage is requested on the first save, not on load, so Firefox's prompt appears only once there is something to keep.
+
+- URL structure approved 2026-11-28: `/<library>/<work>/<scene>`, e.g. `/shakespeare/macbeth/1.7`; a line is a fragment (`#64`); `/shakespeare/macbeth` opens the first scene; a prologue or epilogue is `/…/epilogue`. Later: `/milton/paradise-lost/9`, `/donne/<poem>`, `/mine/<id>`.
+
+- Reader: the right panel (Say it, Learn this) arrives with milestones 5 and 6; until then the text column takes its place. The trouble-spot bar column is drawn and empty until drills record results (milestone 6).
+- Each prose line keeps its own menu button (shown every fifth line, and on focus), so a screen reader hears the line numbers inside prose paragraphs. Accepted, so every line has a menu by keyboard.
 
 ## Open
 

@@ -1,0 +1,127 @@
+import { expect, test } from '@playwright/test'
+import utenat from '../../utenat.config'
+import { expectNoAxeViolations } from './axe'
+
+const isPhone = (w?: number) => (w ?? 1440) < 900
+
+test.describe('the reader', () => {
+  test('opens a play from the library at its first scene', async ({ page }) => {
+    await page.goto('/')
+    await page.getByRole('link', { name: 'Macbeth' }).click()
+    await expect(page).toHaveURL(/\/shakespeare\/macbeth$/)
+    await expect(page.getByText('When shall we three meet again?')).toBeVisible()
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Macbeth, Act 1, Scene 1/)
+    await expectNoAxeViolations(page)
+  })
+
+  test('moves between scenes with the scene grid and the pager', async ({ page, viewport }) => {
+    await page.goto('/shakespeare/macbeth/1.1')
+    if (isPhone(viewport?.width)) await page.getByRole('button', { name: /Choose a scene/ }).click()
+    await page.getByRole('link', { name: 'Act 1, scene 7' }).click()
+    await expect(page).toHaveURL(/\/shakespeare\/macbeth\/1\.7$/)
+    await expect(page.getByText('If it were done when ’tis done, then ’twere well')).toBeVisible()
+    await page.getByRole('link', { name: '← 1.6' }).click()
+    await expect(page).toHaveURL(/\/1\.6$/)
+  })
+
+  test('opens a link to a line at that line, after a reload too', async ({ page }) => {
+    await page.goto('/shakespeare/macbeth/2.1#46')
+    const row = page.locator('[id="46"]')
+    await expect(row).toBeInViewport()
+    await expect(row).toHaveClass(/target/)
+    await page.reload()
+    await expect(page.locator('[id="46"]')).toBeInViewport()
+  })
+
+  test('draws verse, shared lines, prose, and stage directions', async ({ page }) => {
+    await page.goto('/shakespeare/macbeth/2.3')
+    await expect(page.getByText('Knocking within. Enter a Porter.')).toBeVisible()
+    // Each printed line has its own menu button, so the paragraph's text holds the numbers too.
+    await expect(page.locator('.prose').first()).toContainText('If a man were')
+    await expect(page.locator('.prose').first()).toContainText('porter of hell gate')
+    await page.goto('/shakespeare/hamlet/3.4')
+    await expect(page.getByRole('img', { name: 'a blank the editors left in the text' })).toHaveCount(1)
+    await expectNoAxeViolations(page)
+  })
+
+  test('opens every play in the library', async ({ page }) => {
+    for (const w of utenat.libraries.shakespeare.works) {
+      await page.goto(`/shakespeare/${w.slug}`)
+      await expect(page.getByRole('heading', { level: 1 }), w.title).toContainText(w.title)
+      await expect(page.locator('.line, .prose').first(), w.title).toBeVisible() // As You Like It opens in prose
+    }
+    await page.goto('/shakespeare/as-you-like-it/epilogue')
+    await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Epilogue/)
+  })
+
+  test('says so when a play or scene does not exist', async ({ page }) => {
+    await page.goto('/shakespeare/macbeth/9.9')
+    await expect(page.getByRole('heading', { name: 'Not found' })).toBeVisible()
+    await page.goto('/shakespeare/no-such-play')
+    await expect(page.getByRole('heading', { name: 'Not found' })).toBeVisible()
+  })
+})
+
+test.describe('the line and speech menu', () => {
+  test.use({ permissions: ['clipboard-read', 'clipboard-write'] })
+
+  test('is reachable by keyboard and copies a link to the line', async ({ page, baseURL }) => {
+    await page.goto('/shakespeare/macbeth/1.7')
+    const opener = page.getByRole('button', { name: 'Line 7: options' })
+    await opener.focus()
+    await page.keyboard.press('Enter')
+    const item = page.getByRole('menuitem', { name: 'Copy a link to this line' })
+    await expect(item).toBeVisible()
+    await expectNoAxeViolations(page)
+    await item.click()
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${baseURL}/shakespeare/macbeth/1.7#7`)
+    await expect(opener).toBeFocused()
+  })
+
+  test('copies a whole speech from the speaker name', async ({ page }) => {
+    await page.goto('/shakespeare/macbeth/1.1')
+    await page.getByRole('button', { name: 'SECOND WITCH: speech options' }).first().click()
+    await page.getByRole('menuitem', { name: 'Copy this speech' }).click()
+    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('When the hurly-burly’s done,\nWhen the battle’s lost and won.')
+  })
+
+  test('closes with Escape and returns focus to the line number', async ({ page }) => {
+    await page.goto('/shakespeare/macbeth/1.7')
+    const opener = page.getByRole('button', { name: 'Line 3: options' })
+    await opener.click()
+    await expect(page.getByRole('menu')).toBeVisible()
+    await page.keyboard.press('Escape')
+    await expect(page.getByRole('menu')).toBeHidden()
+    await expect(opener).toBeFocused()
+  })
+})
+
+test.describe('text settings', () => {
+  test('make the text larger, and remember it', async ({ page, viewport }) => {
+    await page.goto('/shakespeare/macbeth/1.7')
+    const app = page.locator('.app')
+    await expect(app).toHaveAttribute('style', /--text-scale: 1;/)
+    if (isPhone(viewport?.width)) await page.getByRole('button', { name: /Choose a scene/ }).click()
+    await page.getByRole('button', { name: 'Larger text' }).click()
+    await expect(app).toHaveAttribute('style', /--text-scale: 1\.1;/)
+    // Wait for the browser to commit the setting before reloading.
+    await expect.poll(() => page.evaluate(() => new Promise((resolve) => {
+      const open = indexedDB.open('utenat')
+      open.onsuccess = () => {
+        const get = open.result.transaction('settings').objectStore('settings').get('textScale')
+        get.onsuccess = () => { open.result.close(); resolve(get.result?.value) }
+      }
+    }))).toBe(1.1)
+    await page.reload()
+    await expect(page.locator('.app')).toHaveAttribute('style', /--text-scale: 1\.1;/)
+  })
+})
+
+test.describe('the reader in the light theme', () => {
+  test('passes axe', async ({ page }) => {
+    await page.goto('/shakespeare/macbeth/2.3')
+    await page.getByRole('button', { name: /Switch to light/ }).first().click()
+    await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
+    await expectNoAxeViolations(page)
+  })
+})

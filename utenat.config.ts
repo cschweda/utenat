@@ -219,7 +219,7 @@ const config = {
      * [safe] Paths that must answer 200, before and after a release goes live. Add a
      * path when a new kind of page appears (a play's reading view, for example).
      */
-    smokePaths: ['/', '/200.html', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/apple-touch-icon.png', '/version.json', '/macbeth/1/7'],
+    smokePaths: ['/', '/200.html', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/apple-touch-icon.png', '/version.json', '/shakespeare/macbeth/1.7'],
     /**
      * [fixed] The Forge site's id, used in its nginx include and log lines. It
      * changes only if the site is deleted and created again in Forge.

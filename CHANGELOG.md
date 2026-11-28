@@ -6,6 +6,14 @@ All notable changes to Utenat are recorded here. The format follows [Keep a Chan
 
 ### Added
 
+- **Milestone 4, the reader.**
+  - Addresses: `/shakespeare/macbeth/1.7`, a line as `#64` (approved). The library's titles open each play at its first scene.
+  - The reading view, from the mockups: a ruled row per verse line, speakers, stage directions in italics, shared lines stepped, turned-under rows set right, prose as a paragraph with numbers in the margin every fifth line, the dumb show in stage style, and editorial blanks as an open box.
+  - Desktop: the rail has the scene numeral, the scene grid, and text settings. Phone: the numeral opens a sheet with the scene grid and text settings.
+  - A menu on every line and every speech, by keyboard or pointer, that copies the text or a link. Desktop: a popover; phone: a sheet. Focus returns to the line number when it closes.
+  - Text size and line spacing, saved in this browser. Links to a line open at that line, after a reload too. Previous and next scene links. A "Not found" page for a missing play or scene.
+  - `core/layout.ts` turns a scene into rows. A test proves every word of every scene in all six plays is drawn exactly once, in order.
+  - Text: a space where a stage direction breaks across printed lines ("Servants with"). Checked across all six plays: two words never touch except at a line break.
 - **Milestone 3, core and storage.**
   - `core/work.ts` loads and checks a work file and gives the reader its lookups: line, section, speech, drill unit, and stage direction for any token, and exact text.
   - `core/ranges.ts` saves ranges by word id with the source version. A saved range resolves after a rebuild and says when the source changed.

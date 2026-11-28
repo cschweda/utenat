@@ -37,7 +37,7 @@ test('nothing is fetched from another origin', async ({ page, baseURL }) => {
 })
 
 test('a deep link survives a reload', async ({ page }) => {
-  const res = await page.goto('/macbeth/1/7')
+  const res = await page.goto('/shakespeare/macbeth/1.7')
   expect(res?.status()).toBe(200)
   await expect(page.locator('#__nuxt')).toBeAttached()
 })

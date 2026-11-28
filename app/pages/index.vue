@@ -30,7 +30,7 @@ useHead({ title: 'Library · Utenat' })
       <ol class="works">
         <li v-for="(work, i) in works" :key="work.title" class="work">
           <span class="n">{{ String(i + 1).padStart(2, '0') }}</span>
-          <span class="title">{{ work.title }}</span>
+          <NuxtLink class="title" :to="`/shakespeare/${work.slug}`">{{ work.title }}</NuxtLink>
           <span class="author">{{ work.author }}</span>
           <span class="saved" :data-testid="`progress-${work.slug}`">{{ caption(work.slug) }}</span>
         </li>
@@ -58,6 +58,8 @@ useHead({ title: 'Library · Utenat' })
 }
 .work:last-child { border-bottom: var(--rule-w) solid var(--ru); }
 .n { font-family: var(--mono); font-size: var(--fs-lineno); color: var(--mu); }
+.title { color: var(--fg); text-decoration: none; justify-self: start; }
+.title:hover { text-decoration: underline; text-decoration-thickness: 2px; text-underline-offset: 6px; }
 .title { font-size: var(--fs-verse); font-weight: 800; font-stretch: 85%; letter-spacing: -.01em; line-height: 1.1; }
 .author { font-family: var(--mono); font-size: var(--fs-label); color: var(--mu); }
 .saved { grid-column: 2 / -1; font-family: var(--mono); font-size: var(--fs-label); color: var(--mu); min-height: 1.3em; }

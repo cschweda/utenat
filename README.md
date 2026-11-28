@@ -40,8 +40,9 @@ Phase 1 is the memorizing loop on six plays (Macbeth, Hamlet, King Lear, As You 
 | 1 | Scaffold, deploy, Home Screen install | Done; live at utenat.com |
 | 2 | Converter for the Folger texts | Done, for all six plays |
 | 3 | Core logic and storage | Done |
-| 4 | Reader | Next |
-| 5–8 | Say it, drills, your own texts, backup | To come |
+| 4 | Reader | Done |
+| 5 | Say it | Next |
+| 6–8 | Drills, your own texts, backup | To come |
 | 9 | Donne and Milton | To come |
 
 Later phases add your own recorded voice, stress marks for verse, word glosses, plain-English paraphrase, and scene work for actors (`docs/ROADMAP.md`).

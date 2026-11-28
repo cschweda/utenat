@@ -57,7 +57,7 @@ location = /manifest.webmanifest {
 }
 
 # Everything else: real files first, then 200.html, the client-rendered shell, so a
-# deep link such as /macbeth/1/7 survives a reload.
+# deep link such as /shakespeare/macbeth/1.7 survives a reload.
 location / {
     try_files $uri $uri/index.html /200.html;
 }

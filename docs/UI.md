@@ -97,6 +97,14 @@ The mark (an 18px square in the accent with a 2px `--fg` outline: the scene grid
 2. **The play, by scene.** One row per act, one 24px square per scene, 4px apart. The current scene is filled and also carries a 2px `--fg` outline, so it is not marked by color alone. Each square is a link to that scene with an accessible name such as "Act 2, scene 3."
 3. **Practice.** The modes as a two-column grid of square buttons. The active mode is the accent fill, in weight 700, with `aria-pressed`.
 
+### Text settings
+
+Not in the mockups; added in milestone 4. Desktop: a "Text" section in the left rail, under the scene grid, with Size (A− / A+) and Spacing (− / +) as square buttons with the value in mono between them. Phone: the same controls in the scene sheet opened from the numeral. The ranges and steps are in `utenat.config.ts` (`reader`).
+
+### Line and speech menu
+
+Every line number and every speaker name is a button that opens the menu for that line or speech. Desktop: one popover beside the button, on the panel color with an `--ol` outline, items highlighted with the accent fill. Phone: the same items in a sheet from the bottom. Phase 1 items: copy the text, copy a link. Say it and Learn this join them in milestones 5 and 6.
+
 ### Text column
 
 Each verse line is one grid row with a hairline rule above it:

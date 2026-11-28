@@ -1,0 +1,187 @@
+<script setup lang="ts">
+import type { PrintedLine, Row, Segment } from '../../core/layout.ts'
+
+export type MenuTarget =
+  | { type: 'line', line: number, el: HTMLElement }
+  | { type: 'speech', speech: number, el: HTMLElement }
+
+const props = defineProps<{ rows: Row[], target?: string }>()
+const emit = defineEmits<{ menu: [MenuTarget] }>()
+
+const root = ref<HTMLElement>()
+
+const isFifth = (p: PrintedLine) => /^\d+$/.test(p.anchor) && Number(p.anchor) % 5 === 0
+const segKey = (s: Segment) => `${s.from}-${s.to}`
+
+function openLine(e: MouseEvent, p: PrintedLine) {
+  emit('menu', { type: 'line', line: p.line, el: e.currentTarget as HTMLElement })
+}
+function openSpeech(e: MouseEvent, speech: number) {
+  emit('menu', { type: 'speech', speech, el: e.currentTarget as HTMLElement })
+}
+
+// A shared verse line is stepped: each later share starts where the one before it
+// ended. Measured on screen, so it holds at any text size and width.
+function stepShares() {
+  const el = root.value
+  if (!el) return
+  for (const row of props.rows) {
+    if (row.type !== 'verse' || row.printed.sharePrev < 0) continue
+    const text = el.querySelector<HTMLElement>(`[data-line="${row.printed.line}"] .t`)
+    const prev = el.querySelector<HTMLElement>(`[data-line="${row.printed.sharePrev}"] .t`)
+    if (!text || !prev) continue
+    text.style.paddingLeft = '0px'
+    const offset = prev.getBoundingClientRect().right - text.getBoundingClientRect().left
+    text.style.paddingLeft = `${Math.max(0, Math.round(offset)) + 6}px`
+  }
+}
+
+let observer: ResizeObserver | undefined
+onMounted(() => {
+  nextTick(stepShares)
+  observer = new ResizeObserver(() => stepShares())
+  if (root.value) observer.observe(root.value)
+})
+onBeforeUnmount(() => observer?.disconnect())
+watch(() => props.rows, () => nextTick(stepShares))
+</script>
+
+<template>
+  <div ref="root" class="scene">
+    <template v-for="row in rows" :key="`${row.type}-${row.from}`">
+      <div v-if="row.type === 'speaker' && row.label" class="speaker-row">
+        <button
+          type="button"
+          class="speaker"
+          aria-haspopup="menu"
+          :aria-label="`${row.label}: speech options`"
+          @click="openSpeech($event, row.speech)"
+        >
+          {{ row.label }}
+        </button>
+      </div>
+
+      <p v-else-if="row.type === 'stage'" class="sd-row">
+        <template v-for="s in row.segments" :key="segKey(s)">
+          <span v-if="s.gap" class="gap" role="img" aria-label="a blank the editors left in the text" />
+          <template v-else>{{ s.text }}</template>
+        </template>
+      </p>
+
+      <div
+        v-else-if="row.type === 'verse'"
+        :id="row.printed.anchor"
+        class="line"
+        :class="{ turned: row.printed.turned, staged: row.printed.inStage, target: target === row.printed.anchor }"
+        :data-line="row.printed.line"
+      >
+        <button
+          type="button"
+          class="lineno"
+          aria-haspopup="menu"
+          :aria-label="`Line ${row.printed.anchor}: options`"
+          @click="openLine($event, row.printed)"
+        >
+          {{ row.printed.anchor }}
+        </button>
+        <div class="heat" aria-hidden="true" />
+        <div class="verse">
+          <span class="t">
+            <template v-for="s in row.printed.segments" :key="segKey(s)">
+              <span v-if="s.gap" class="gap" role="img" aria-label="a blank the editors left in the text" />
+              <span v-else-if="s.stage" class="sd">{{ s.text }}</span>
+              <template v-else>{{ s.text }}</template>
+            </template>
+          </span>
+        </div>
+      </div>
+
+      <div v-else-if="row.type === 'prose'" class="prose">
+        <p class="ptext">
+          <template v-for="(p, k) in row.lines" :key="p.line">
+            <template v-if="k > 0">{{ ' ' }}</template>
+            <span :id="p.anchor" class="pl" :class="{ target: target === p.anchor }" :data-line="p.line">
+              <button
+                type="button"
+                class="pn"
+                :class="{ quiet: !isFifth(p) }"
+                aria-haspopup="menu"
+                :aria-label="`Line ${p.anchor}: options`"
+                @click="openLine($event, p)"
+              >{{ p.anchor }}</button>
+              <template v-for="s in p.segments" :key="segKey(s)">
+                <span v-if="s.gap" class="gap" role="img" aria-label="a blank the editors left in the text" />
+                <span v-else-if="s.stage" class="sd">{{ s.text }}</span>
+                <template v-else>{{ s.text }}</template>
+              </template>
+            </span>
+          </template>
+        </p>
+      </div>
+    </template>
+  </div>
+</template>
+
+<style scoped>
+.scene { --lh: calc(1.35 * var(--line-spacing, 1)); }
+
+/* Speaker: 14px, 800, uppercase, tracked (docs/UI.md). The name opens the speech menu. */
+.speaker-row { margin: 28px 0 8px; }
+.speaker-row:first-child { margin-top: 0; }
+.speaker {
+  background: none; border: 0; padding: 0; color: var(--fg); cursor: pointer;
+  font: inherit; font-size: 14px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase;
+  min-height: var(--target);
+}
+.speaker:hover { text-decoration: underline; text-underline-offset: 4px; }
+
+/* Stage directions: italic, secondary color. */
+.sd-row { margin: 12px 0 12px 72px; font-style: italic; color: var(--mu); font-size: calc(18px * var(--text-scale)); line-height: 1.4; }
+.sd { font-style: italic; color: var(--mu); }
+
+/* Verse: one ruled row per line: [number 44px] [trouble bar 12px] [text]. */
+.line {
+  display: grid; grid-template-columns: 44px 12px minmax(0, 1fr); column-gap: var(--s4); align-items: start;
+  padding: 6px 0; border-top: var(--rule-w) solid var(--ru);
+}
+.lineno {
+  background: none; border: 0; padding: 0; cursor: pointer; text-align: left;
+  font-family: var(--mono); font-size: var(--fs-lineno); color: var(--mu);
+  min-height: var(--target); min-width: 44px;
+}
+.lineno:hover { color: var(--fg); }
+.heat { width: 12px; align-self: stretch; }
+.verse {
+  font-size: var(--fs-verse); line-height: var(--lh); font-weight: 500; letter-spacing: -.01em;
+  padding: 4px 0 0 1.5em; text-indent: -1.5em; /* a wrapped line hangs */
+}
+.turned .verse { text-align: right; }
+.staged .verse { font-style: italic; color: var(--mu); }
+.target { background: var(--pn); }
+
+/* Prose: a paragraph; numbers sit in the margin every fifth line. */
+.prose { position: relative; padding: 10px 0 10px 72px; border-top: var(--rule-w) solid var(--ru); }
+.ptext { margin: 0; font-size: var(--fs-verse); line-height: calc(1.45 * var(--line-spacing, 1)); font-weight: 500; letter-spacing: -.01em; }
+.pn {
+  position: absolute; left: 0; /* top is left to the browser: the row where the line begins */
+  background: none; border: 0; padding: 0; cursor: pointer; text-align: left; text-indent: 0;
+  font-family: var(--mono); font-size: var(--fs-lineno); font-weight: 400; letter-spacing: 0; color: var(--mu);
+  min-width: 44px; min-height: 1.4em; line-height: inherit;
+}
+.pn.quiet { opacity: 0; }
+.pn, .lineno { user-select: none; } /* selecting and copying text leaves the numbers out */
+.pn.quiet:focus-visible, .pn:hover { opacity: 1; color: var(--fg); }
+
+/* An editorial blank: an open box where a word is missing. */
+.gap { display: inline-block; width: 2.2em; height: .9em; border: var(--rule-w) solid var(--ol); vertical-align: -.05em; }
+
+@media (max-width: 899px) {
+  .line { grid-template-columns: 22px 8px minmax(0, 1fr); column-gap: 10px; padding: 9px 0; }
+  .lineno { font-size: 12px; min-width: 22px; }
+  .verse { font-size: calc(19px * var(--text-scale)); line-height: calc(1.4 * var(--line-spacing, 1)); padding-left: 1em; text-indent: -1em; }
+  .prose { padding-left: 40px; }
+  .ptext { font-size: calc(19px * var(--text-scale)); }
+  .pn { font-size: 12px; min-width: 32px; }
+  .sd-row { margin-left: 40px; font-size: calc(16px * var(--text-scale)); }
+}
+</style>
