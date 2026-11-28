@@ -221,7 +221,9 @@ fi
 # Releases that passed their checks, newest first: only a name of the exact form
 # <timestamp>-<commit>; .pending (unchecked) and .failed never count (security audit
 # 2026-11-28, R4 and its review).
-_good_releases() { ls -1d "$RELEASES"/*/ 2> /dev/null | sed 's:/$::' | grep -E '/[0-9]{8}T[0-9]{6}-[0-9a-f]{12}$' | sort -r; }
+# Under pipefail a list or a filter that finds nothing (ls 2, grep 1) must not fail the deploy.
+_good_releases() { { ls -1d "$RELEASES"/*/ 2> /dev/null || true; } | sed 's:/$::' | { grep -E '/[0-9]{8}T[0-9]{6}-[0-9a-f]{12}$' || true; } | sort -r; }
+_failed_releases() { { ls -1d "$RELEASES"/*.failed 2> /dev/null || true; } | sort -r; }
 
 # The public site: every smoke path, the commit it reports, and its security headers.
 # Used after a deploy and when HEAD is already live, so a re-run checks exactly as much.
@@ -357,7 +359,7 @@ _public_checks "$SHA" || exit 1
 # ---------------------------------------------------------------------
 _stage="cleanup"
 _live="$(readlink "$LIVE")"
-{ _good_releases | tail -n +"$((KEEP + 1))"; ls -1d "$RELEASES"/*.failed 2> /dev/null | sort -r | tail -n +3; } \
+{ _good_releases | tail -n +"$((KEEP + 1))"; _failed_releases | tail -n +3; } \
   | while read -r _old; do
       [ -z "$_old" ] || [ "$_old" = "$_live" ] && continue
       echo "Pruning $(basename "$_old")"

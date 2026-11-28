@@ -21,23 +21,41 @@ export interface DebugEntry {
 
 const SECRET = /\b(sk-[^\s"'`,;)]*[A-Za-z0-9*]|Bearer\s+[A-Za-z0-9._~+/=-]{8,}|[A-Za-z0-9_-]{32,})/g
 /**
- * Any key- or token-shaped text removed, masked ones too ("sk-proj-****abcd"), and every
- * exact value in `secrets` (the key in use) with any 6-character-or-longer piece of it.
+ * Any key- or token-shaped text removed, masked ones too ("sk-proj-****abcd", "AIza••••Xy9"),
+ * and every run of 6 or more characters of the keys in `secrets` (the key in use). The spans
+ * are all found on the original text, merged where they touch or overlap, and each merged
+ * span is replaced once, so no fragment of a key is left between two replacements.
  */
 export function redact(s: string, secrets: readonly string[] = []): string {
-  let out = s
-  for (const secret of secrets.filter(Boolean)) {
-    // The whole key, then every 6-character run of it, wherever it appears.
-    out = out.split(secret).join('[redacted]')
+  const spans: [number, number][] = []
+  for (const re of [SECRET, MASKED]) {
+    for (const m of s.matchAll(re)) if (m[0]) spans.push([m.index!, m.index! + m[0].length])
+  }
+  for (const secret of secrets.filter(x => x && x.length >= 6)) {
     for (let i = 0; i + 6 <= secret.length; i++) {
       const piece = secret.slice(i, i + 6)
-      if (out.includes(piece)) out = out.split(piece).join('[redacted]')
+      for (let at = s.indexOf(piece); at >= 0; at = s.indexOf(piece, at + 1)) spans.push([at, at + 6])
     }
   }
-  // A masked token of any prefix ("sk-proj-****abcd", "abc…xyz") goes too.
-  return out.replace(MASKED, '[redacted]').replace(SECRET, '[redacted]')
+  if (!spans.length) return s
+  spans.sort((a, b) => a[0] - b[0])
+  const merged: [number, number][] = []
+  for (const [a, b] of spans) {
+    const last = merged[merged.length - 1]
+    if (last && a <= last[1]) last[1] = Math.max(last[1], b)
+    else merged.push([a, b])
+  }
+  let out = ''
+  let at = 0
+  for (const [a, b] of merged) {
+    out += `${s.slice(at, a)}[redacted]`
+    at = b
+  }
+  return out + s.slice(at)
 }
-const MASKED = /[A-Za-z0-9_.-]*(?:\*{3,}|…|\.{3,})[A-Za-z0-9_-]*/g
+// Asterisks or dots-as-bullets mask a key on their own; an ellipsis only between characters
+// ("abc…xyz"), so an ordinary trailing "..." in a message is left alone.
+const MASKED = /[A-Za-z0-9_.-]*(?:\*{2,}|[•●]+)[A-Za-z0-9_-]*|[A-Za-z0-9_-]+(?:…|\.{3,})[A-Za-z0-9_-]+/g
 let secretsNow: readonly string[] = []
 function clean(v: unknown, depth = 0): unknown {
   if (typeof v === 'string') return redact(v, secretsNow).slice(0, 4000)

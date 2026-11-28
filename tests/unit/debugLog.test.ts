@@ -12,7 +12,9 @@ describe('the debug log never keeps a key', () => {
   })
   it('removes the exact key in use, and pieces of it, whatever their shape', () => {
     const key = 'abc.def-ghijkl:mnopqr'
-    expect(redact(`key was abc.def-ghijkl:mnopqr and def-ghijkl was seen`, [key])).not.toMatch(/ghijkl|mnopqr/)
-    expect(redact('the key ends in jkl:mnopqr', [key])).not.toContain('mnopqr')
+    expect(redact(`key was abc.def-ghijkl:mnopqr and def-ghijkl was seen`, [key])).toBe('key was [redacted] and [redacted] was seen')
+    expect(redact('the key ends in jkl:mnopqr.', [key])).toBe('the key ends in [redacted].')
+    expect(redact('masked AIza••••Xy9 and sk-**ab', [])).toBe('masked [redacted] and [redacted]')
+    expect(redact('Retrying... the request', [])).toBe('Retrying... the request')
   })
 })
