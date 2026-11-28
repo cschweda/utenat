@@ -6,7 +6,7 @@ import type { Result } from './scheduler.ts'
 import { unitKey } from './ranges.ts'
 import type { Work } from './work.ts'
 
-export type DrillMode = 'hide' | 'recite' | 'review'
+export type DrillMode = 'hide' | 'recite' | 'review' | 'build'
 export type HideLevel = 1 | 2 | 3
 
 export interface DrillItem {

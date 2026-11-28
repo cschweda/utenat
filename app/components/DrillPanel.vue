@@ -10,8 +10,10 @@ const props = defineProps<{
   summary: string
   memorized: boolean
   phone?: boolean
+  /** Build: what the next stage adds ("add beat 3"), when there is one. */
+  nextStage?: string
 }>()
-const emit = defineEmits<{ line: [], check: [], next: [], missed: [], again: [] }>()
+const emit = defineEmits<{ line: [], check: [], next: [], missed: [], again: [], nextStage: [] }>()
 
 /** One box per counted unit: filled when said without help, outlined when current (docs/UI.md). */
 const boxes = computed(() => {
@@ -35,7 +37,8 @@ const done = computed(() => props.state.phase === 'done')
     </p>
 
     <template v-if="done">
-      <p class="memo" :class="{ yes: memorized }">{{ memorized ? 'This passage is memorized.' : 'Not memorized yet: come back when lines are due.' }}</p>
+      <p v-if="!nextStage" class="memo" :class="{ yes: memorized }">{{ memorized ? 'This passage is memorized.' : 'Not memorized yet: come back when lines are due.' }}</p>
+      <button v-if="nextStage" type="button" class="linebtn stage" @click="emit('nextStage')">Next: {{ nextStage }}</button>
       <button type="button" class="again" @click="emit('again')">Again</button>
       <BackupNudge :check="Object.keys(state.results).length" />
     </template>
@@ -65,6 +68,7 @@ const done = computed(() => props.state.phase === 'done')
   font: inherit; font-size: 40px; font-weight: 800; font-stretch: 85%; letter-spacing: -.02em; cursor: pointer;
 }
 .linebtn:disabled { opacity: .45; cursor: default; }
+.linebtn.stage { min-height: 72px; font-size: 22px; letter-spacing: -.01em; }
 .two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
 .two button, .again { min-height: 64px; background: transparent; color: var(--fg); border: var(--rule-w) solid var(--fg); font: inherit; font-weight: 700; font-size: 17px; cursor: pointer; }
 .keys { margin: 0; text-align: center; font-family: var(--mono); font-size: var(--fs-label); color: var(--mu); }

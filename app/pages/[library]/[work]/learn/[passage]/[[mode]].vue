@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { buildGroups, buildStages } from '../../../../../../core/build.ts'
 import utenat from '~~/utenat.config'
 import { drillItems, missed as markMissed, promptLine, startDrill, check as pressCheck, next as pressNext } from '../../../../../../core/drill.ts'
 import type { DrillItem, DrillMode, DrillState, HideLevel } from '../../../../../../core/drill.ts'
@@ -23,10 +24,14 @@ const modes = [
   { id: 'hide', label: 'Hide' },
   { id: 'recite', label: 'Recite' },
   { id: 'review', label: 'Review' },
+  { id: 'build', label: 'Build' },
+  { id: 'listen', label: 'Listen' },
 ] as const
 const modeId = computed(() => String(route.params.mode ?? ''))
 const validMode = computed(() => modes.some(m => m.id === modeId.value))
-const drillMode = computed<DrillMode | undefined>(() => (modeId.value === '' ? undefined : modeId.value as DrillMode))
+// Listen reads the passage aloud on a loop: a reading mode, not a drill.
+const listening = computed(() => modeId.value === 'listen')
+const drillMode = computed<DrillMode | undefined>(() => (modeId.value === '' || listening.value ? undefined : modeId.value as DrillMode))
 const modeHref = (id: string) => `${base.value}/learn/${passageId.value}${id ? `/${id}` : ''}${route.query.beat ? `?beat=${route.query.beat}` : ''}`
 
 // ---- Load the work and the passage --------------------------------------------------
@@ -99,8 +104,34 @@ async function removeBeat(b: BeatRow) {
   if (beatId.value === b.id) setScope('')
 }
 
+// ---- Build: stages that add one group at a time ------------------------------------------
+const stage = ref(0)
+const stages = computed(() => {
+  const w = work.value
+  const s = scope.value
+  if (!w || !s) return []
+  // Over the whole passage the beats are the groups; within one beat, its lines.
+  const beatsInScope = beatId.value ? [] : beatRanges.value.map(b => [b.from, b.to] as [number, number])
+  return buildStages(buildGroups(w, s[0], s[1], beatsInScope, utenat.drills.buildGroupLines))
+})
+/** The range a drill covers: the current Build stage, or the scope. */
+const drillRange = computed<[number, number] | undefined>(() => (drillMode.value === 'build' ? stages.value[stage.value] : scope.value))
+const stageNoun = computed(() => (beatId.value || beatRanges.value.length < 2 ? 'lines' : 'beat'))
+const nextStageLabel = computed(() => {
+  if (drillMode.value !== 'build' || stage.value + 1 >= stages.value.length) return undefined
+  return stageNoun.value === 'beat' ? `add beat ${stage.value + 2}` : 'add the next lines'
+})
+function nextStage() {
+  if (stage.value + 1 >= stages.value.length) return
+  stage.value++
+  begin()
+}
+
+// ---- Listen: the passage (or beat) read aloud on a loop ---------------------------------
+const listenChunks = computed(() => (work.value && scope.value ? chunks(work.value, scope.value[0], scope.value[1], sayIt.respell) : []))
+
 // ---- Rows and trouble spots --------------------------------------------------------------
-const rows = computed(() => (work.value && scope.value ? rangeRows(work.value, scope.value[0], scope.value[1]) : []))
+const rows = computed(() => (work.value && drillRange.value ? rangeRows(work.value, drillRange.value[0], drillRange.value[1]) : []))
 const trouble = shallowRef<Map<number, number>>(new Map())
 async function refreshTrouble() {
   if (work.value) trouble.value = await troubleByLine(work.value)
@@ -115,7 +146,7 @@ const nothingDue = ref('')
 
 async function begin() {
   const w = work.value
-  const s = scope.value
+  const s = drillRange.value
   const m = drillMode.value
   state.value = undefined
   nothingDue.value = ''
@@ -134,7 +165,10 @@ async function begin() {
   state.value = startDrill(drillItems(w, s[0], s[1], passage.value.speaker, isDue))
   announce.value = ''
 }
-watch([work, drillMode, scope], begin, { immediate: true })
+watch([work, drillMode, scope], () => {
+  stage.value = 0
+  begin()
+}, { immediate: true })
 
 const counted = computed(() => state.value?.items.map((it, k) => ({ it, k })).filter(x => x.it.counted) ?? [])
 const position = computed(() => counted.value.findIndex(x => x.k === state.value?.current))
@@ -393,7 +427,8 @@ const modeLabel = computed(() => modes.find(m => m.id === modeId.value)?.label ?
       <!-- Drawn from the start, before the passage loads, so the text column never changes width. -->
       <aside class="panel desk-only" :aria-label="drillMode ? 'Drill' : 'Say it and beats'">
         <template v-if="work">
-        <template v-if="!drillMode">
+        <ListenPanel v-if="listening && work && scope" :library="libraryId" :chunks="listenChunks" @voice="voiceOpen = true" />
+        <template v-else-if="!drillMode">
           <SayItPanel :library="libraryId" target="Plays this passage" @play="playPassage" @voice="voiceOpen = true" />
           <section class="beats" aria-labelledby="beats-label">
             <div id="beats-label" class="label">02 · Beats</div>
@@ -405,15 +440,16 @@ const modeLabel = computed(() => modes.find(m => m.id === modeId.value)?.label ?
             </div>
           </section>
         </template>
-        <DrillPanel v-else-if="state" :state="state" :position="position" :total="counted.length" :beat="beatRanges.find(b => b.beat.id === beatId)?.beat.name" :summary="summary" :memorized="memorized" @line="line" @check="check" @next="next" @missed="missed" @again="begin" />
+        <DrillPanel v-else-if="state" :state="state" :position="position" :total="counted.length" :beat="drillMode === 'build' ? `Build · stage ${stage + 1} of ${stages.length}` : beatRanges.find(b => b.beat.id === beatId)?.beat.name" :summary="summary" :memorized="memorized" :next-stage="nextStageLabel" @line="line" @check="check" @next="next" @missed="missed" @again="begin" @next-stage="nextStage" />
         </template>
       </aside>
     </div>
 
     <!-- Phone: the drill controls in the lower third, then the mode bar -->
     <div v-if="work && !notFound" class="phone-only phone-bottom">
-      <SayItStrip v-if="!drillMode" :library="libraryId" @play="playPassage" @voice="voiceOpen = true" />
-      <DrillPanel v-else-if="state" phone :state="state" :position="position" :total="counted.length" :summary="summary" :memorized="memorized" @line="line" @check="check" @next="next" @missed="missed" @again="begin" />
+      <ListenPanel v-if="listening && work && scope" phone :library="libraryId" :chunks="listenChunks" @voice="voiceOpen = true" />
+      <SayItStrip v-else-if="!drillMode" :library="libraryId" @play="playPassage" @voice="voiceOpen = true" />
+      <DrillPanel v-else-if="state" phone :state="state" :position="position" :total="counted.length" :summary="summary" :memorized="memorized" :next-stage="nextStageLabel" @line="line" @check="check" @next="next" @missed="missed" @again="begin" @next-stage="nextStage" />
       <nav class="modebar" aria-label="Practice">
         <NuxtLink v-for="m in modes" :key="m.id" :to="modeHref(m.id)" :aria-current="m.id === modeId ? 'page' : undefined">{{ m.label }}</NuxtLink>
       </nav>

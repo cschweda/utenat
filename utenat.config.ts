@@ -168,6 +168,13 @@ const config = {
      */
     reviewIntervalsDays: [0, 1, 3, 7, 21],
     /**
+     * [safe] Build: for a passage without beats, how many printed lines each stage adds.
+     * A passage with two or more beats adds a beat at a time instead.
+     */
+    buildGroupLines: 4,
+    /** [safe] Listen: how many times a passage is read by default, and the pause between readings. */
+    listen: { repeats: 5, gapSeconds: 2, repeatChoices: [1, 3, 5, 10], gapChoices: [0, 2, 5] },
+    /**
      * [care] A passage counts as memorized when every unit in it has reached this box
      * (1-based). Box 4 means clean recitals on at least three separate days. This is
      * the measure for the phase 1 test.

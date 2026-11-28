@@ -79,7 +79,8 @@ export interface ReviewRow {
   sourceVersion: string
 }
 
-export type DrillMode = 'read' | 'hide' | 'recite' | 'review'
+// 'build' added in phase 2; not indexed, so no schema version.
+export type DrillMode = 'read' | 'hide' | 'recite' | 'review' | 'build'
 
 /** One unit, one drill run: the history the trouble-spot bar reads. */
 export interface ResultRow {
