@@ -36,6 +36,7 @@ All notable changes to Utenat are recorded here. The format follows [Keep a Chan
 
 ### Changed
 
+- The top bar carries a mark before the wordmark: an 18px accent square with a `--fg` outline, the scene grid's current-scene square ("you are here"). It is in the app, the desktop mockup, and `docs/UI.md`, and works in both themes. Rising bars and stepped bars were tried first; they read as a signal icon and as "III".
 - The README and the social preview image present Utenat as a memorization app for Shakespeare, Donne, Milton, and your own texts. The README has a Sources section with the Folger Digital Texts and the planned Donne and Milton editions, and a status table. The og image's tagline now reads "Read it, hear it, drill it, and learn it by heart."
 - The schema gains a `continues` field on lines (for turned-under rows) and a `gap` mark (for editorial blanks). The line counts in `docs/SOURCES.md` are corrected: Macbeth has 2,453 lines, not 2,456.
 - Files arranged into folders: documents in `docs/`, the mockups in `design/`, fonts, the og image, diagrams, and screenshots in `assets/`. The duplicate og images at the root are removed. The README opens with the og image and maps the layout.

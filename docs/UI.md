@@ -89,7 +89,7 @@ Check every text pair at 4.5:1 or better, including the 12px labels.
 
 ### Top bar
 
-Wordmark, then the location in mono ("Shakespeare / Macbeth / 1.7 / lines 1–7"), then the theme button. One hairline rule below.
+The mark (an 18px square in the accent with a 2px `--fg` outline: the scene grid's current-scene square, "you are here"), the wordmark, then the location in mono ("Shakespeare / Macbeth / 1.7 / lines 1–7"), then the theme button. One hairline rule below.
 
 ### Left rail
 
