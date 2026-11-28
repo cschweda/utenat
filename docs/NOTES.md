@@ -26,11 +26,12 @@ Decisions made and questions still open, so a new session can pick up where the 
 
 - 2026-11-28: the Netlify teaser site was deleted at Chris's request. utenat.com serves nothing until the droplet is set up (`docs/DEPLOY.md`).
 - 2026-11-28: the repository is public at https://github.com/cschweda/utenat.
+- 2026-11-28: utenat.com is live on the droplet through Forge. A push to main deploys, checked before and after the switch (`docs/DEPLOY.md`).
 - Deploys: Forge Quick Deploy on push to `main` runs `rebuild.sh`. Static releases, checked before the `live` symlink switches, with version.json for verification.
 
 ## Open
 
-- DNSimple and Forge setup for utenat.com: steps 2 to 6 in `docs/DEPLOY.md`.
+- Optional: an AAAA record for utenat.com (`2604:a880:400:d1:0:5:54e2:b001`, the droplet's IPv6, as w1913.com uses).
 
 - Editions for Donne and Milton: chosen at the start of milestone 9.
 - 
