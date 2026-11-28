@@ -129,6 +129,12 @@ Same grid as the reader. The rail: the passage's title and span, "Back to the sc
 
 Recite leaves hidden lines empty, with the cursor on the line being said. Hide draws hidden words as underlined boxes about their width; level 2 keeps the first letter (and a leading apostrophe). Lines already said, cues, and stage directions are in `--mu`; the line being said has the panel color.
 
+### Modern meaning and Settings
+
+The selection bar gains **Modern meaning** (between Listen again and Learn this) while it is on; each line's and speech's menu offers "Modern meaning of this line/speech", the keyboard and screen-reader way in. It opens a modal (a sheet on the phone): the selected words, muted, beside a 3px `--ol` rule; then the meaning at 20px; then a mono byline naming the model and provider, "on your API key", and the caveat. Problems (no key, a rejected key, no credit, your own text not allowed) are an alert with **Open Settings →** in the accent. **Turn Modern meaning off** sits at the right of every state.
+
+`/settings` follows the Backup page: numbered sections under hairline rules. Modern meaning first, its on/off switch at the top; provider radios marked "key saved" or "no key"; the model with its prices; a password field for the key ("Kept only in this browser…", with a link to get one); then Usage and cost (model, calls, approximate cost, total), Text, and Backup. The top bar carries a **Settings** link before the theme button; on the phone reader it is at the foot of the scenes sheet.
+
 ### Select and listen
 
 Selecting words in the reader reads exactly them once. A small bar appears just above the selection, on the panel color with an `--ol` outline: "Listen again" and "Learn this" (the accent). It follows the selection as the page scrolls and goes when the selection does. Speaker names and line numbers cannot be selected.

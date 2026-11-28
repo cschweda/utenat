@@ -76,6 +76,25 @@ const styleVars = computed(() => ({ '--text-scale': String(textScale.value), '--
 
 const sceneRoot = ref<HTMLElement>()
 
+// ---- Modern meaning ----------------------------------------------------------------------
+const meaningOn = useMeaning().on
+const meaningParts = shallowRef<{ line: number, text: string }[]>([])
+const meaningOpen = ref(false)
+function openMeaning(parts: { line: number, text: string }[]) {
+  meaningParts.value = parts
+  meaningOpen.value = true
+}
+/** Modern meaning of a line or a whole speech, from its menu: the keyboard and screen-reader way in. */
+function meaningTarget(t: MenuTarget) {
+  const w = work.value!
+  const [from, to] = t.type === 'line' ? [w.file.lines[t.line]![3], w.file.lines[t.line]![4]] : [w.file.speeches[t.speech]![1], w.file.speeches[t.speech]![2]]
+  const parts: { line: number, text: string }[] = []
+  w.file.lines.forEach((l, i) => {
+    if (l[3] >= from && l[4] <= to) parts.push({ line: i, text: w.text(l[3], l[4]) })
+  })
+  openMeaning(parts)
+}
+
 // ---- Passages and trouble spots ---------------------------------------------------------
 const passages = ref<PassageSummary[]>([])
 const trouble = shallowRef<Map<number, number>>(new Map())
@@ -227,6 +246,7 @@ const menuItems = computed(() => {
   return [
     { label: `Say this ${what}`, action: () => { const t = menu.value; closeMenu(); if (t) sayTarget(t) } },
     { label: `Learn this ${what}`, action: () => { const t = menu.value; closeMenu(); if (t) learnTarget(t) } },
+    ...(meaningOn.value ? [{ label: `${utenat.meaning.label} of this ${what}`, action: () => { const t = menu.value; closeMenu(); if (t) meaningTarget(t) } }] : []),
     { label: `Copy this ${what}`, action: () => copy('text') },
     { label: `Copy a link to this ${what}`, action: () => copy('link') },
   ]
@@ -291,7 +311,8 @@ const menuItems = computed(() => {
         <div v-else ref="sceneRoot">
           <SceneText :rows="rows" :target="target" :speaking="sayIt.speakingLines.value" :trouble="trouble" @menu="openMenu" />
         </div>
-        <SelectionBar :root="sceneRoot" :work="work" :library="libraryId" @learn="learnSelection" />
+        <SelectionBar :root="sceneRoot" :work="work" :library="libraryId" @learn="learnSelection" @meaning="openMeaning" />
+        <MeaningDialog v-if="work && meaningParts.length" v-model:open="meaningOpen" :work="work" :parts="meaningParts" :section-name="sceneName" :mine="!!meta?.mine" />
 
         <nav v-if="work" class="pager" :aria-label="`${cap(noun)}s before and after`">
           <NuxtLink v-if="prev" :to="prev.to" class="pg">← {{ prev.label }}</NuxtLink>
@@ -367,6 +388,7 @@ const menuItems = computed(() => {
           </template>
           <div class="label sheet-gap">Text</div>
           <TextSettings />
+          <NuxtLink to="/settings" class="sheet-settings" @click="scenesOpen = false">Settings: Modern meaning, API keys →</NuxtLink>
         </div>
       </template>
     </UDrawer>
@@ -378,6 +400,7 @@ const menuItems = computed(() => {
 .cols { display: flex; flex-grow: 1; }
 /* A fixed width: the rail's lists fill in after the work loads, and must not push the text across. */
 .rail { flex: 0 0 var(--rail-w); width: var(--rail-w); min-width: 0; padding: var(--s10) var(--s8); border-right: var(--rule-w) solid var(--ru); display: flex; flex-direction: column; gap: var(--s8); }
+.sheet-settings { display: inline-flex; align-items: center; min-height: var(--target); margin-top: var(--s4); color: var(--fg); }
 /* A poem's title, above its first line. */
 .poem-title { margin: 0 0 var(--s6); font-size: calc(30px * var(--text-scale)); font-weight: 800; letter-spacing: -.02em; line-height: 1.15; }
 .text { flex: 1 1 auto; min-width: 0; padding: var(--s10); max-width: 64rem; }

@@ -458,6 +458,71 @@ const config = {
   },
 
   // ---------------------------------------------------------------------------------
+  // Modern meaning: what a selected passage means in plain present-day English, asked
+  // live, from the reader's own browser, of the AI provider the reader chooses, with the
+  // reader's own API key (entered on /settings, kept only in that browser, never in a
+  // backup). Utenat holds no key and pays for nothing: every query is billed to the
+  // reader's own account with the provider.
+  // ---------------------------------------------------------------------------------
+  meaning: {
+    /**
+     * [safe] The providers a reader can choose on /settings, and each one's models with
+     * standard prices per million tokens [input, output]. The default model is always
+     * the cheapest listed (by input plus output price), whatever the order here.
+     * Prices from the providers' pages, November 2026: Anthropic,
+     * https://platform.claude.com/docs/en/about-claude/pricing; OpenAI,
+     * https://developers.openai.com/api/docs/pricing. Check them before relying on them.
+     * [fixed] `api` is the host the browser calls; it must also be in
+     * headers.contentSecurityPolicy's connect-src.
+     */
+    providers: {
+      anthropic: {
+        name: 'Anthropic',
+        api: 'https://api.anthropic.com',
+        keyUrl: 'https://platform.claude.com/settings/keys',
+        keyHint: 'sk-ant-…',
+        models: [
+          { id: 'claude-haiku-5-5', name: 'Claude Haiku 5.5', price: [0.10, 0.50] },
+          { id: 'claude-sonnet-5-5', name: 'Claude Sonnet 5.5', price: [2, 10] },
+          { id: 'claude-opus-5-5', name: 'Claude Opus 5.5', price: [4, 20] },
+        ],
+      },
+      openai: {
+        name: 'OpenAI',
+        api: 'https://api.openai.com',
+        keyUrl: 'https://platform.openai.com/api-keys',
+        keyHint: 'sk-…',
+        models: [
+          { id: 'gpt-5-nano', name: 'GPT-5 nano', price: [0.05, 0.40] },
+          { id: 'gpt-6-luna', name: 'GPT-6 Luna', price: [0.10, 0.50] },
+          { id: 'gpt-6.1-terra', name: 'GPT-6.1 Terra', price: [1, 5] },
+          { id: 'gpt-6.2-sol', name: 'GPT-6.2 Sol', price: [2, 10] },
+        ],
+      },
+    } as Record<string, { name: string, api: string, keyUrl: string, keyHint: string, models: { id: string, name: string, price: [number, number] }[] }>,
+    /** [safe] The provider chosen until the reader picks one. */
+    defaultProvider: 'anthropic',
+    /** [safe] How hard the model thinks: 'low' | 'medium' | 'high'. Higher is slower and costs more. */
+    effort: 'low' as 'low' | 'medium' | 'high',
+    /** [safe] The longest answer, in tokens. A long speech's meaning fits in well under this. */
+    maxTokens: 4000,
+    /** [safe] Printed lines before and after the selection sent with it as context. */
+    contextBefore: 20,
+    contextAfter: 4,
+    /** [safe] The most characters a selection may have, to keep a mistaken select-all from costing money. */
+    maxSelection: 6000,
+    /**
+     * [fixed] Your own texts are never sent anywhere unless the reader turns this on in
+     * /settings (docs/DESIGN.md, Privacy: a pasted text may be copyrighted).
+     */
+    mineOffByDefault: true,
+    /** [safe] The label over every meaning. */
+    label: 'Modern meaning',
+    /** [safe] Said under every meaning: what it is and that it can be wrong. */
+    caveat: 'A plain-English paraphrase by a language model. It can be wrong; the text is what you learn.',
+  },
+
+  // ---------------------------------------------------------------------------------
   // My texts: what you paste or upload. Stored only in this browser and your backups.
   // ---------------------------------------------------------------------------------
   mine: {
@@ -494,9 +559,11 @@ const config = {
   // ---------------------------------------------------------------------------------
   headers: {
     /**
-     * [care] The Content Security Policy. connect-src 'self' is how the browser
-     * enforces "the app talks only to this site" (docs/DESIGN.md, Privacy). Loosening
-     * it is a privacy decision, not a setting: add a source only with a reason.
+     * [care] The Content Security Policy. connect-src is how the browser enforces
+     * "the app talks only to this site" (docs/DESIGN.md, Privacy). Loosening it is a
+     * privacy decision, not a setting: add a source only with a reason. The one source
+     * beyond this site is https://api.anthropic.com, for Modern meaning: called only
+     * when a reader asks for a meaning, with the key they entered.
      * 'unsafe-inline' on scripts is needed by the small inline scripts Nuxt and the
      * theme loader put in the page.
      */
@@ -506,7 +573,7 @@ const config = {
       "style-src 'self' 'unsafe-inline'",
       "img-src 'self' data: blob:",
       "font-src 'self'",
-      "connect-src 'self'",
+      "connect-src 'self' https://api.anthropic.com https://api.openai.com",
       "media-src 'self' blob:",
       "object-src 'none'",
       "base-uri 'self'",

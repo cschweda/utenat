@@ -7,6 +7,7 @@ Decisions made and questions still open, so a new session can pick up where the 
 - 2026-11-28: milestone 9 (Donne and Milton) done, and select-and-listen. Phase 1 is ready for its test: one speech from each play, and one monologue, memorized using only the app.
 - 2026-11-28: milestone 9 brought into line with the kickoff (id maps in steps of 10, the Arguments, license files). Blake added at Chris's request (Copy Z). A /health route for UptimeRobot.
 - Open: the poem layout (docs/UI.md, Poems) was decided while building, not approved from a mockup; Chris to confirm.
+- 2026-11-28: Modern meaning, live on the visitor's own key (Anthropic or OpenAI), chosen by Chris over build-time stored meanings; a build-time pipeline was built and dropped unshipped. Settings page added. The CSP's connect-src names api.anthropic.com and api.openai.com. Phase 2 (DESIGN.md order) continues after this.
 
 ## Decided
 

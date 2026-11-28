@@ -9,6 +9,7 @@ defineProps<{ location?: string }>()
     </NuxtLink>
     <nav v-if="location" class="where" aria-label="Location">{{ location }}</nav>
     <span v-else class="where" />
+    <NuxtLink to="/settings" class="settings">Settings</NuxtLink>
     <ThemeButton />
   </header>
 </template>
@@ -27,6 +28,8 @@ defineProps<{ location?: string }>()
 /* The mark: the scene grid's current-scene square, the app's "you are here", filled with
    the accent and outlined in --fg as in the mockups, so it holds in both themes. */
 .mark { display: inline-block; width: 18px; height: 18px; margin-right: 10px; background: var(--ac); outline: 2px solid var(--fg); outline-offset: -2px; }
+.settings { color: var(--fg); font-family: var(--mono); font-size: 13px; min-height: var(--target); display: inline-flex; align-items: center; text-underline-offset: 4px; }
+.settings.router-link-active { text-decoration: underline; text-decoration-thickness: 2px; }
 .where { flex-grow: 1; font-family: var(--mono); font-size: 13px; color: var(--mu); }
 @media (max-width: 600px) {
   .topbar { padding: var(--s3) var(--s4); gap: var(--s3); }

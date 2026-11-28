@@ -4,6 +4,16 @@ All notable changes to Utenat are recorded here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Added
+
+- **Modern meaning.** Select words (or open a line's or speech's menu) and press Modern meaning: an AI model puts exactly those words into plain present-day English, using a few lines around them as context. It runs live, from the reader's own browser, on the reader's own API key, and the reader's provider bills them; Utenat holds no key and pays for nothing.
+  - Providers: Anthropic and OpenAI. The model defaults to each provider's cheapest (Claude Haiku 5.5; GPT-5 nano), and can be changed.
+  - With no key, a key the provider rejects, or no credit, it says so and links to Settings. Your own texts are never sent unless you allow it.
+  - One press in the dialog turns it off everywhere; Settings turns it back on.
+- **Settings** (`/settings`, linked in the top bar): Modern meaning on or off, provider, model with its prices, the API key per provider, your own texts allowed or not, a usage and approximate-cost count per model (with reset), text size and spacing, and backup.
+  - API keys are kept only in this browser (localStorage): never in IndexedDB, so never in a backup file (tested), and sent only to their own provider.
+- The content security policy allows `https://api.anthropic.com` and `https://api.openai.com`, the only hosts beyond this site, for Modern meaning alone. Re-paste the nginx config into Forge.
+
 ### Changed
 
 - The reader's "Act · Scene" (or "Book", "Poem") label is larger and bold, so it reads with the numeral below it.

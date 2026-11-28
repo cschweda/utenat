@@ -21,6 +21,7 @@
     "nginx-conf": "node scripts/nginx-conf.ts"
   },
   "dependencies": {
+    "@anthropic-ai/sdk": "^1.14.0",
     "@iconify-json/lucide": "^1.2.160",
     "@nuxt/ui": "^4.13.1",
     "dexie": "^4.4.7",
