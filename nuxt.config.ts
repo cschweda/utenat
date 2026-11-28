@@ -89,6 +89,13 @@ export default defineNuxtConfig({
     },
   },
 
+  nitro: {
+    // "/" already writes index.html. Prerendering "/index.html" as well wrote the same
+    // file twice at once, and the race could leave stray bytes after </html>, shown as
+    // text that pushed phone pages wider than the screen.
+    prerender: { ignore: ['/index.html'] },
+  },
+
   runtimeConfig: {
     // Filled in at build time by publishData (above): work id → hashed /data/ URL.
     public: { workUrls: {} as Record<string, string> },

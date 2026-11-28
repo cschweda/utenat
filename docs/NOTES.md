@@ -4,7 +4,7 @@ Decisions made and questions still open, so a new session can pick up where the 
 
 ## Where we are
 
-- 2026-11-28: milestone 7 (My texts) done. Next: milestone 8, backup.
+- 2026-11-28: milestone 8 (backup) done. Next: milestone 9, Donne and Milton; then select-and-listen (Chris's request: say exactly the selected words, with Listen again).
 
 ## Decided
 
@@ -56,6 +56,9 @@ Decisions made and questions still open, so a new session can pick up where the 
 - A passage's speaker (the part being learned) is the speaker with the most words in it, stored on the passage (an unindexed field, so no schema version change). Choosing another speaker is not offered yet; later.
 - Deleting a passage keeps its lines' review state and results: they belong to the lines, which other passages may share.
 - Beats run from their start line to the next beat; a drill's scope is the whole passage or one beat (`?beat=<id>`, a query, not part of the address).
+
+- Restore replaces everything in the browser rather than merging: simplest to trust for moving between phone and computer. Merging is later, if wanted.
+- Anything handed to IndexedDB must be plain data, never a Vue reactive proxy: settings and restore make plain copies (both bugs were real).
 
 ## Open
 

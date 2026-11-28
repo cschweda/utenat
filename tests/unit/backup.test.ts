@@ -1,0 +1,106 @@
+import 'fake-indexeddb/auto'
+import { readFileSync } from 'node:fs'
+import { afterEach, beforeEach, describe, expect, it } from 'vitest'
+import { importText } from '../../core/import.ts'
+import { toStored, unitKey } from '../../core/ranges.ts'
+import { loadWork, unitsWithin } from '../../core/work.ts'
+import { backupDue, backupFileName, BackupError, makeBackup, markBackedUp, parseBackup, restoreBackup, summarize } from '../../app/storage/backup.ts'
+import { UtenatDB } from '../../app/storage/db.ts'
+import { addBeat, recordResult, savePassage, saveText, setSetting } from '../../app/storage/repo.ts'
+import utenat from '../../utenat.config.ts'
+
+const work = loadWork(JSON.parse(readFileSync('libraries/shakespeare/macbeth.json', 'utf8')))
+const a = work.line('1.7.1')!
+const units = unitsWithin(work, a[3], work.line('1.7.3')![4]).map(u => unitKey(work, u))
+
+let db: UtenatDB
+let other: UtenatDB
+let n = 0
+beforeEach(async () => {
+  db = new UtenatDB(`backup-a-${n}`)
+  other = new UtenatDB(`backup-b-${n++}`)
+  await Promise.all([db.open(), other.open()])
+})
+afterEach(async () => {
+  db.close()
+  other.close()
+  await Promise.all([db.delete(), other.delete()])
+})
+
+async function fill(target: UtenatDB) {
+  const file = importText('My own line.\nAnother.', { id: 'mine/abcdefgh', title: 'Mine', author: 'Me', version: 'v' }, utenat.mine)
+  await saveText(target, { id: 'abcdefgh', title: 'Mine', author: 'Me', created: '2026-12-01T00:00:00Z', file })
+  const p = await savePassage(target, toStored(work, a[3], work.line('1.7.3')![4]), 'If it were done', 2)
+  await addBeat(target, p.id, 'w0066730', 'The deed')
+  await recordResult(target, { workId: work.file.work.id, unitKey: units[0]!, passageId: p.id, mode: 'recite', result: 'prompted', sourceVersion: work.sourceVersion, day: '2026-12-01' })
+  await setSetting(target, 'textScale', 1.2)
+}
+
+describe('backups', () => {
+  it('carries everything to another browser exactly, through a file', async () => {
+    await fill(db)
+    const file = JSON.stringify(await makeBackup(db))
+    const b = parseBackup(file)
+    expect(summarize(b)).toMatchObject({ texts: 1, passages: 1, results: 1 })
+    await restoreBackup(other, b)
+    for (const t of ['texts', 'passages', 'beats', 'reviews', 'results'] as const) {
+      expect(await other.table(t).toArray(), t).toEqual(await db.table(t).toArray())
+    }
+    expect((await other.settings.get('textScale'))?.value).toBe(1.2)
+  })
+
+  it('restores rows held in reactive proxies, as a page’s state would hold them', async () => {
+    await fill(db)
+    const b = await makeBackup(db)
+    const proxied = { ...b, tables: Object.fromEntries(Object.entries(b.tables).map(([t, rows]) => [t, rows.map(r => new Proxy(r as object, {}))])) } as typeof b
+    await restoreBackup(other, proxied)
+    expect(await other.passages.count()).toBe(1)
+  })
+
+  it('replaces what was in the browser rather than mixing it in', async () => {
+    await fill(other)
+    await savePassage(other, toStored(work, a[3], a[4]), 'Extra')
+    const empty = await makeBackup(db)
+    await restoreBackup(other, empty)
+    expect(await other.passages.count()).toBe(0)
+    expect(await other.texts.count()).toBe(0)
+  })
+
+  it('refuses files that are not backups, are incomplete, or come from a newer version', () => {
+    expect(() => parseBackup('not json')).toThrow(BackupError)
+    expect(() => parseBackup('{"app":"other","tables":{}}')).toThrow('not a Utenat backup')
+    expect(() => parseBackup(JSON.stringify({ app: 'utenat', format: 1, tables: { settings: [] } }))).toThrow('incomplete')
+    expect(() => parseBackup(JSON.stringify({ app: 'utenat', format: 99, tables: {} }))).toThrow('newer version')
+  })
+
+  it('names the file by date', () => {
+    expect(backupFileName(new Date(2026, 11, 1))).toBe('utenat-backup-2026-12-01.json')
+  })
+
+  it('suggests a backup after enough new results, and not right after one', async () => {
+    await fill(db)
+    expect((await backupDue(db)).due).toBe(true) // a text and a passage, never backed up
+    await markBackedUp(db)
+    expect((await backupDue(db)).due).toBe(false)
+    const p = (await db.passages.toArray())[0]!
+    for (let k = 0; k < utenat.backup.promptAfterResults; k++) {
+      await recordResult(db, { workId: work.file.work.id, unitKey: units[1]!, passageId: p.id, mode: 'recite', result: 'clean', sourceVersion: work.sourceVersion, day: '2026-12-02' })
+    }
+    expect(await backupDue(db)).toEqual({ due: true, newResults: utenat.backup.promptAfterResults })
+  })
+
+  it('suggests a backup after a week if anything new was saved', async () => {
+    await fill(db)
+    await markBackedUp(db, new Date('2026-12-01T00:00:00Z'))
+    const p = (await db.passages.toArray())[0]!
+    await recordResult(db, { workId: work.file.work.id, unitKey: units[1]!, passageId: p.id, mode: 'recite', result: 'clean', sourceVersion: work.sourceVersion, day: '2026-12-02' })
+    expect((await backupDue(db, new Date('2026-12-03T00:00:00Z'))).due).toBe(false)
+    expect((await backupDue(db, new Date('2026-12-09T00:00:00Z'))).due).toBe(true)
+  })
+
+  it('does not include the time of the backup in the backup', async () => {
+    await markBackedUp(db)
+    const b = await makeBackup(db)
+    expect(b.tables.settings.some(r => (r as { key: string }).key === 'lastBackup')).toBe(false)
+  })
+})

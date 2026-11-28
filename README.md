@@ -44,7 +44,8 @@ Phase 1 is the memorizing loop on six plays (Macbeth, Hamlet, King Lear, As You 
 | 5 | Say it | Done |
 | 6 | Passages and drills | Done |
 | 7 | Your own texts | Done |
-| 8 | Backup | Next |
+| 8 | Backup | Done |
+| 9 | Donne and Milton | Next |
 | 9 | Donne and Milton | To come |
 
 Later phases add your own recorded voice, stress marks for verse, word glosses, plain-English paraphrase, and scene work for actors (`docs/ROADMAP.md`).

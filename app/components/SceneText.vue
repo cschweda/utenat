@@ -42,7 +42,10 @@ function stepShares() {
     if (!text || !prev) continue
     text.style.paddingLeft = '0px'
     const offset = prev.getBoundingClientRect().right - text.getBoundingClientRect().left
-    text.style.paddingLeft = `${Math.max(0, Math.round(offset)) + 6}px`
+    // On a narrow screen the first share can end near the edge; cap the step so the
+    // second share still fits, rather than running off the screen.
+    const room = text.parentElement!.getBoundingClientRect().width * 0.6
+    text.style.paddingLeft = `${Math.min(room, Math.max(0, Math.round(offset)) + 6)}px`
   }
 }
 

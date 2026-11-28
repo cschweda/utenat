@@ -6,6 +6,17 @@ All notable changes to Utenat are recorded here. The format follows [Keep a Chan
 
 ### Added
 
+- **Milestone 8, backup.**
+  - `/backup` downloads one file with everything saved in this browser: texts, passages, beats, review state, results, and settings. Nothing is uploaded.
+  - Restoring checks the file and says what it holds, then replaces everything in this browser after a second press, in one transaction (all or nothing).
+  - A reminder on the library page and at the end of a drill suggests a backup once there is work to keep: after 25 new results, or a week with anything new (`backup` in `utenat.config.ts`).
+  - Unit-tested end to end (backup, file, restore into a second browser, identical). Browser tests cover the download, restore in a fresh browser, and a file that is not a backup.
+
+### Fixed
+
+- The build prerendered "/" and "/index.html" at the same time, and both write `index.html`. The race could leave stray bytes after `</html>`, shown as a line of text that made phone pages wider than the screen. Found through the phone backup tests. A test now checks every generated page ends at `</html>`, and that no page is wider than a phone.
+- A stepped shared line no longer runs off a narrow screen: the step is capped.
+- Restoring a backup held in a page's state failed: Vue's reactive proxies cannot be stored in IndexedDB. Restore now writes plain copies, as settings already do.
 - **Milestone 7, My texts.**
   - Add a text at `/mine/new`: paste it, or choose a `.txt` file (the title comes from the file name), and give it a title and author. A preview says how its lines will be drilled.
   - It opens at `/mine/<id>` with the same reader, Say it, Learn this, and drills as a play, and is listed in the library under "My texts".

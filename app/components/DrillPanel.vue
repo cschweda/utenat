@@ -37,6 +37,7 @@ const done = computed(() => props.state.phase === 'done')
     <template v-if="done">
       <p class="memo" :class="{ yes: memorized }">{{ memorized ? 'This passage is memorized.' : 'Not memorized yet: come back when lines are due.' }}</p>
       <button type="button" class="again" @click="emit('again')">Again</button>
+      <BackupNudge :check="Object.keys(state.results).length" />
     </template>
     <template v-else-if="total">
       <button type="button" class="linebtn" :disabled="!saying" @click="emit('line')">Line!</button>

@@ -64,3 +64,19 @@ test.describe('in iPhone Safari', () => {
     await expectNoAxeViolations(page)
   })
 })
+
+test('every generated page ends at </html>, with nothing after it', async ({ request }) => {
+  for (const path of ['/', '/200.html', '/404.html']) {
+    const html = await (await request.get(path)).text()
+    expect(html.trimEnd().endsWith('</html>'), path).toBe(true)
+  }
+})
+
+test('no page is wider than a phone screen', async ({ page }) => {
+  for (const path of ['/', '/shakespeare/macbeth/1.7', '/mine/new', '/backup']) {
+    await page.goto(path)
+    await page.waitForLoadState('networkidle')
+    const width = await page.evaluate(() => document.documentElement.scrollWidth)
+    expect(width, path).toBeLessThanOrEqual(page.viewportSize()!.width)
+  }
+})

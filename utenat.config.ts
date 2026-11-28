@@ -213,6 +213,21 @@ const config = {
   },
 
   // ---------------------------------------------------------------------------------
+  // Backups: one file holding everything saved in this browser.
+  // ---------------------------------------------------------------------------------
+  backup: {
+    /**
+     * [safe] Suggest a backup once this many drill results have been recorded since the
+     * last one (or since the start, if there has never been one).
+     */
+    promptAfterResults: 25,
+    /** [safe] Or once this many days have passed since the last backup, if anything new was saved. */
+    promptAfterDays: 7,
+    /** [fixed] The backup file's format version. Raise it only with a migration in app/storage/backup.ts. */
+    formatVersion: 1,
+  },
+
+  // ---------------------------------------------------------------------------------
   // HTTP headers, served by nginx in production and by scripts/serve-static.mjs in
   // the tests. After a change: pnpm nginx-conf, then paste the result into Forge.
   // ---------------------------------------------------------------------------------

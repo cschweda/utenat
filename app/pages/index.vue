@@ -50,7 +50,9 @@ useHead({ title: 'Library · Utenat' })
         <p v-else-if="texts" class="empty">Anything you want to learn by heart: a monologue, a poem, a speech. It stays in this browser.</p>
         <NuxtLink to="/mine/new" class="addlink">Add a text →</NuxtLink>
       </section>
+      <BackupNudge />
       <AddToHomeScreen />
+      <p class="tools"><NuxtLink to="/backup">Backup and restore</NuxtLink></p>
       <p class="credit">
         {{ library.credit }}
         <a :href="library.licenseUrl">{{ library.license }}</a>.
@@ -84,6 +86,8 @@ useHead({ title: 'Library · Utenat' })
   border: var(--rule-w) solid var(--fg); color: var(--fg); text-decoration: none; font-weight: 700;
 }
 .addlink:hover { background: var(--pn); }
+.tools { margin: 0; }
+.tools a { color: var(--fg); display: inline-flex; align-items: center; min-height: var(--target); }
 .credit { font-size: 13px; color: var(--mu); max-width: 40rem; margin: 0; }
 .credit a { color: var(--fg); }
 @media (max-width: 600px) {

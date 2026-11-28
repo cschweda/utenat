@@ -46,7 +46,7 @@ Thumbs.db
 .claude/settings.local.json
 
 # Private texts and backups must never be committed (most are under copyright)
-*.utenat-backup.json
+utenat-backup-*.json
 private/
 
 # Note: sources/folger/ and libraries/shakespeare/ ARE committed (CC BY-NC 3.0 allows it).
