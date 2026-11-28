@@ -5,10 +5,10 @@ export default defineConfig({
   testDir: 'tests/e2e',
   fullyParallel: true,
   reporter: [['list']],
-  use: { baseURL: 'http://localhost:4173' },
+  use: { baseURL: 'http://127.0.0.1:4173' },
   webServer: {
     command: 'node scripts/serve-static.mjs .output/public 4173',
-    url: 'http://localhost:4173',
+    url: 'http://127.0.0.1:4173',
     reuseExistingServer: false,
   },
   projects: [

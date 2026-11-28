@@ -3,10 +3,12 @@
 // Used by the Playwright tests and `pnpm serve`. Not for production.
 import { createServer } from 'node:http'
 import { readFile, stat } from 'node:fs/promises'
-import { extname, join, normalize, resolve } from 'node:path'
+import { extname, join, normalize, resolve, sep } from 'node:path'
 
 const root = resolve(process.argv[2] ?? '.output/public')
 const port = Number(process.argv[3] ?? 4173)
+// Loopback only: this is for tests and the pre-switch check in rebuild.sh, never for visitors.
+const host = process.env.HOST ?? '127.0.0.1'
 const types = {
   '.html': 'text/html; charset=utf-8', '.js': 'text/javascript', '.css': 'text/css',
   '.json': 'application/json', '.webmanifest': 'application/manifest+json',
@@ -25,11 +27,12 @@ async function file(path) {
 }
 
 createServer(async (req, res) => {
-  const url = decodeURIComponent(new URL(req.url, 'http://x').pathname)
+  let url
+  try { url = decodeURIComponent(new URL(req.url, 'http://x').pathname) } catch { res.writeHead(400).end(); return }
   const asked = normalize(join(root, url))
-  if (!asked.startsWith(root)) { res.writeHead(400).end(); return }
+  if (asked !== root && !asked.startsWith(root + sep)) { res.writeHead(400).end(); return }
   const path = await file(asked) ?? await file(join(asked, 'index.html')) ?? join(root, '200.html')
   const cache = /^\/(_nuxt|data)\//.test(url) ? 'public, max-age=31536000, immutable' : 'no-cache'
   res.writeHead(200, { 'Content-Type': types[extname(path)] ?? 'application/octet-stream', 'Cache-Control': cache, ...security })
   res.end(await readFile(path))
-}).listen(port, () => console.log(`Serving ${root} on http://localhost:${port}`))
+}).listen(port, host, () => console.log(`Serving ${root} on http://${host}:${port}`))
