@@ -136,6 +136,18 @@ export default defineNuxtConfig({
       title: utenat.site.name,
       meta: [
         { name: 'description', content: utenat.site.description },
+        // The social card. No og:url: a shared page keeps its own address. The hash makes
+        // sites that cache the image by address fetch a new one when it changes.
+        { property: 'og:type', content: 'website' },
+        { property: 'og:site_name', content: utenat.site.name },
+        { property: 'og:title', content: 'Utenat: learn it by heart' },
+        { property: 'og:description', content: utenat.site.description },
+        { property: 'og:image', content: `${utenat.site.url}/${utenat.site.card.file}?v=${createHash('sha256').update(readFileSync(`public/${utenat.site.card.file}`)).digest('hex').slice(0, 12)}` },
+        { property: 'og:image:type', content: 'image/png' },
+        { property: 'og:image:width', content: String(utenat.site.card.width) },
+        { property: 'og:image:height', content: String(utenat.site.card.height) },
+        { property: 'og:image:alt', content: utenat.site.card.alt },
+        { name: 'twitter:card', content: 'summary_large_image' },
         { name: 'apple-mobile-web-app-capable', content: 'yes' },
         { name: 'mobile-web-app-capable', content: 'yes' },
         { name: 'apple-mobile-web-app-title', content: utenat.site.shortName },

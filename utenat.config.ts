@@ -40,7 +40,18 @@ const config = {
     /** [safe] The name under the Home Screen icon. Keep it short: iOS cuts it at about 12 characters. */
     shortName: 'utenat',
     /** [safe] The description in the page head and the manifest. */
-    description: 'Read Shakespeare, Donne, Milton, Blake, and your own texts, and learn them by heart.',
+    description: 'Read Shakespeare, Donne, Milton, Blake, the King James Bible, and your own texts, and learn them by heart.',
+    /**
+     * [care] The social card shown when a link is shared: a file in public/, drawn from
+     * assets/og/og.html by `node assets/og/render.mjs`, which also writes the README's copy.
+     * `alt` says what it shows; change both together.
+     */
+    card: {
+      file: 'og-image.png',
+      width: 1200,
+      height: 630,
+      alt: 'utenat: read it, hear it, drill it, and learn it by heart. Shakespeare, Donne, Milton, Blake, KJV, plus your own texts. Two lines of Macbeth with their stress marks, and the play’s scenes as a grid of boxes.',
+    },
     /**
      * [care] The public address. rebuild.sh checks it after every deploy, so it must
      * be the address nginx serves. Change it only when the domain changes, together
@@ -849,7 +860,7 @@ const config = {
      * [safe] Paths that must answer 200, before and after a release goes live. Add a
      * path when a new kind of page appears (a play's reading view, for example).
      */
-    smokePaths: ['/', '/200.html', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/apple-touch-icon.png', '/version.json', '/health', '/shakespeare/macbeth/1.7', '/donne/poems/the-flea', '/milton/paradise-lost/1', '/blake/songs/the-tyger', '/king-james/psalms/23'],
+    smokePaths: ['/', '/200.html', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/apple-touch-icon.png', '/og-image.png', '/version.json', '/health', '/shakespeare/macbeth/1.7', '/donne/poems/the-flea', '/milton/paradise-lost/1', '/blake/songs/the-tyger', '/king-james/psalms/23'],
     /**
      * [fixed] The Forge site's id, used in its nginx include and log lines. It
      * changes only if the site is deleted and created again in Forge.

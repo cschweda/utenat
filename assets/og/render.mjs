@@ -1,4 +1,5 @@
 // Draws og.html to the two social cards: node assets/og/render.mjs
+import { copyFileSync } from 'node:fs'
 import { fileURLToPath, pathToFileURL } from 'node:url'
 import { chromium } from '@playwright/test'
 
@@ -13,3 +14,5 @@ for (const theme of ['dark', 'light']) {
   await p.screenshot({ path: at(`og-image-${theme}.png`) })
 }
 await b.close()
+// The dark card is the site's og:image.
+copyFileSync(at('og-image-dark.png'), at('../../public/og-image.png'))
