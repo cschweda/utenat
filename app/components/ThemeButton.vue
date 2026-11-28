@@ -1,8 +1,8 @@
 <script setup lang="ts">
-import { otherTheme, type Theme } from '~/utils/theme'
+import { asTheme, otherTheme, themeName, type Theme } from '~/utils/theme'
 
 const colorMode = useColorMode()
-const theme = computed<Theme>(() => (colorMode.value === 'light' ? 'light' : 'dark'))
+const theme = computed<Theme>(() => asTheme(colorMode.value))
 
 function toggleTheme() {
   colorMode.preference = otherTheme(theme.value)
@@ -13,7 +13,7 @@ function toggleTheme() {
   <button
     type="button"
     class="theme"
-    :aria-label="`Theme: ${theme}. Switch to ${otherTheme(theme)}`"
+    :aria-label="`Theme: ${themeName[theme]}. Switch to ${themeName[otherTheme(theme)]}`"
     @click="toggleTheme"
   >
     Theme

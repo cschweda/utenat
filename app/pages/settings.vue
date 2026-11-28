@@ -2,10 +2,13 @@
 import utenat from '~~/utenat.config'
 import type { ProviderId } from '~/composables/useMeaning'
 import { modelFor, providerIds } from '~/composables/useMeaning'
+import { asTheme, THEMES } from '~/utils/theme'
 
 useHead({ title: `Settings · ${utenat.site.name}` })
 
 const cfg = utenat.meaning
+const colorMode = useColorMode()
+const currentTheme = computed(() => asTheme(colorMode.value))
 const m = useMeaning()
 const keyInput = ref('')
 const remember = ref(true)
@@ -166,8 +169,15 @@ const when = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(und
         <button v-if="rows.length" type="button" class="link" @click="reset">{{ confirmReset ? 'Press again to set the count back to zero' : 'Reset the count' }}</button>
       </Shelf>
 
-      <Shelf id="text" n="03" title="Text" byline="Size and spacing in the reader">
+      <Shelf id="text" n="03" title="Text and theme" byline="Size, spacing, and colors">
         <TextSettings />
+        <fieldset class="field">
+          <legend class="label">Theme</legend>
+          <label v-for="t in THEMES" :key="t" class="radio">
+            <input type="radio" name="theme" :value="t" :checked="currentTheme === t" @change="colorMode.preference = t">
+            <span>{{ t === 'dark' ? 'Dark (the default)' : t === 'light' ? 'Light' : 'High contrast: black and white, heavier rules' }}</span>
+          </label>
+        </fieldset>
       </Shelf>
 
       <Shelf id="offline" n="04" title="Offline" byline="Read and drill with no connection">

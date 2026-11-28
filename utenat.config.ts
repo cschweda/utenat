@@ -53,14 +53,14 @@ const config = {
   // Themes. The colors themselves are in design/tokens.css.
   // ---------------------------------------------------------------------------------
   theme: {
-    /** [safe] The theme a first-time visitor sees: 'dark' or 'light'. */
-    default: 'dark' as 'dark' | 'light',
+    /** [safe] The theme a first-time visitor sees: 'dark', 'light', or 'contrast'. */
+    default: 'dark' as 'dark' | 'light' | 'contrast',
     /**
      * [care] The browser chrome color for each theme (the theme-color tag and the
      * manifest). Each must equal --bg for that theme in design/tokens.css; a unit test
      * fails if they drift. Change tokens.css first, then these.
      */
-    chrome: { dark: '#0B0B0C', light: '#F4F4F2' },
+    chrome: { dark: '#0B0B0C', light: '#F4F4F2', contrast: '#000000' },
     /**
      * [fixed] Where the chosen theme is remembered in the browser. Changing it makes
      * every returning visitor's choice reset to the default once.
