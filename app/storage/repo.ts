@@ -7,7 +7,7 @@ import type { Day, Result, ReviewState } from '../../core/scheduler.ts'
 import type { StoredRange } from '../../core/ranges.ts'
 import utenat from '../../utenat.config.ts'
 import Dexie from 'dexie'
-import type { BeatRow, DrillMode, PassageRow, ResultRow, ReviewRow, TextRow, UtenatDB } from './db.ts'
+import type { NoteRow, BeatRow, DrillMode, PassageRow, ResultRow, ReviewRow, TextRow, UtenatDB } from './db.ts'
 
 const settings = utenat.drills
 
@@ -104,14 +104,46 @@ export async function listTexts(db: UtenatDB): Promise<Omit<TextRow, 'file'>[]> 
 /** Deletes a text and everything made from it: passages, beats, review state, results. */
 export async function deleteText(db: UtenatDB, id: string): Promise<void> {
   const workId = `mine/${id}`
-  await db.transaction('rw', [db.texts, db.passages, db.beats, db.reviews, db.results], async () => {
+  await db.transaction('rw', [db.texts, db.passages, db.beats, db.reviews, db.results, db.notes], async () => {
     const passages = await db.passages.where('workId').equals(workId).primaryKeys()
+    await db.notes.where('workId').equals(workId).delete()
     await db.beats.where('passageId').anyOf(passages).delete()
     await db.passages.where('workId').equals(workId).delete()
     await db.reviews.where('workId').equals(workId).delete()
     await db.results.where('[workId+unitKey]').between([workId, Dexie.minKey], [workId, Dexie.maxKey]).delete()
     await db.texts.delete(id)
   })
+}
+
+// ---- Notes -----------------------------------------------------------------------------
+
+/** Saves a new note on a range of words. */
+export async function saveNote(db: UtenatDB, range: StoredRange, text: string): Promise<NoteRow> {
+  const now = new Date().toISOString()
+  for (let attempt = 0; ; attempt++) {
+    const row: NoteRow = { id: shortId(), workId: range.workId, from: range.from, to: range.to, sourceVersion: range.sourceVersion, text: text.slice(0, utenat.notes.maxChars), created: now, updated: now }
+    try {
+      await db.notes.add(row)
+      return row
+    }
+    catch (e) {
+      if ((e as Error).name !== 'ConstraintError' || attempt > 4) throw e
+    }
+  }
+}
+
+/** Changes a note's text. */
+export async function updateNote(db: UtenatDB, id: string, text: string): Promise<void> {
+  await db.notes.update(id, { text: text.slice(0, utenat.notes.maxChars), updated: new Date().toISOString() })
+}
+
+export async function deleteNote(db: UtenatDB, id: string): Promise<void> {
+  await db.notes.delete(id)
+}
+
+/** A work's notes, oldest first. */
+export async function notesFor(db: UtenatDB, workId: string): Promise<NoteRow[]> {
+  return (await db.notes.where('workId').equals(workId).toArray()).sort((a, b) => a.created.localeCompare(b.created))
 }
 
 /** The trouble-spot step (0 to 5) of every drilled unit of a work, by unit key, in one query. */

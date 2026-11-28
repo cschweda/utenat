@@ -76,6 +76,51 @@ const styleVars = computed(() => ({ '--text-scale': String(textScale.value), '--
 
 const sceneRoot = ref<HTMLElement>()
 
+// ---- Notes ---------------------------------------------------------------------------------
+const notes = useNotes(work)
+const noteCounts = computed(() => new Map([...notes.byLine.value].map(([l, list]) => [l, list.length])))
+const noteOpen = ref(false)
+const noteList = shallowRef<import('~/storage/db').NoteRow[]>([])
+const noteAdding = shallowRef<{ from: number, to: number }>()
+/** Opens the notes on a line (from its mark or the rail). */
+function openNotesOn(line: number) {
+  noteList.value = notes.byLine.value.get(line) ?? []
+  noteAdding.value = undefined
+  noteOpen.value = true
+}
+/** Opens a new note on tokens from..to, with any notes already starting on its first line. */
+function startNote(from: number, to: number) {
+  noteList.value = notes.byLine.value.get(work.value!.lineAt(from)) ?? []
+  noteAdding.value = { from, to }
+  noteOpen.value = true
+}
+function noteFromParts(parts: { line: number, text: string }[]) {
+  const w = work.value
+  if (!w || !parts.length) return
+  startNote(w.file.lines[parts[0]!.line]![3], w.file.lines[parts[parts.length - 1]!.line]![4])
+}
+function noteTarget(t: MenuTarget) {
+  const w = work.value!
+  const [from, to] = t.type === 'line' ? [w.file.lines[t.line]![3], w.file.lines[t.line]![4]] : [w.file.speeches[t.speech]![1], w.file.speeches[t.speech]![2]]
+  startNote(from, to)
+}
+async function onNoteSave(id: string, text: string) {
+  await notes.save(id, text)
+  noteList.value = noteList.value.map(n => (n.id === id ? { ...n, text, updated: new Date().toISOString() } : n)).filter(n => n.text.trim())
+}
+async function onNoteRemove(id: string) {
+  await notes.remove(id)
+  noteList.value = noteList.value.filter(n => n.id !== id)
+}
+/** The rail's list: each note with its line, in reading order. */
+const noteItems = computed(() => {
+  const w = work.value
+  if (!w) return []
+  return notes.notes.value.map(n => ({ n, line: notes.lineOf(n) })).filter(x => x.line >= 0)
+    .sort((a, b) => a.line - b.line)
+    .map(({ n, line }) => ({ id: n.id, line, label: lineLabel(w, line), text: n.text.length > 80 ? `${n.text.slice(0, 80)}…` : n.text }))
+})
+
 // ---- Modern meaning ----------------------------------------------------------------------
 const meaningOn = useMeaning().on
 const meaningParts = shallowRef<{ line: number, text: string }[]>([])
@@ -247,6 +292,7 @@ const menuItems = computed(() => {
     { label: `Say this ${what}`, action: () => { const t = menu.value; closeMenu(); if (t) sayTarget(t) } },
     { label: `Learn this ${what}`, action: () => { const t = menu.value; closeMenu(); if (t) learnTarget(t) } },
     ...(meaningOn.value ? [{ label: `${utenat.meaning.label} of this ${what}`, action: () => { const t = menu.value; closeMenu(); if (t) meaningTarget(t) } }] : []),
+    { label: `Add a note to this ${what}`, action: () => { const t = menu.value; closeMenu(); if (t) noteTarget(t) } },
     { label: `Copy this ${what}`, action: () => copy('text') },
     { label: `Copy a link to this ${what}`, action: () => copy('link') },
   ]
@@ -292,6 +338,10 @@ const menuItems = computed(() => {
           <div class="label">Your passages</div>
           <PassageList :passages="passages" :base="base" />
         </div>
+        <div v-if="work && noteItems.length">
+          <div class="label">Your notes</div>
+          <NoteList :items="noteItems" @open="openNotesOn" />
+        </div>
         <div v-if="work && !meta?.mine">
           <div class="label">Famous passages</div>
           <FamousPassages :work="work" :base="base" :slug="workSlug" :library="libraryId" />
@@ -309,9 +359,10 @@ const menuItems = computed(() => {
         <h1 :class="poemTitle ? 'poem-title' : 'sr-only'"><span class="sr-only">{{ meta?.title }}, </span>{{ sceneName }}</h1>
         <p v-if="!work" class="mono loading">Loading {{ meta?.title }}…</p>
         <div v-else ref="sceneRoot">
-          <SceneText :rows="rows" :target="target" :speaking="sayIt.speakingLines.value" :trouble="trouble" @menu="openMenu" />
+          <SceneText :rows="rows" :target="target" :speaking="sayIt.speakingLines.value" :trouble="trouble" :notes="noteCounts" @menu="openMenu" @note="openNotesOn" />
         </div>
-        <SelectionBar :root="sceneRoot" :work="work" :library="libraryId" @learn="learnSelection" @meaning="openMeaning" />
+        <SelectionBar :root="sceneRoot" :work="work" :library="libraryId" @learn="learnSelection" @meaning="openMeaning" @note="noteFromParts" />
+        <NoteDialog v-if="work" v-model:open="noteOpen" :work="work" :notes="noteList" :adding="noteAdding" @add="(a, b, t) => notes.add(a, b, t)" @save="onNoteSave" @remove="onNoteRemove" />
         <MeaningDialog v-if="work && meaningParts.length" v-model:open="meaningOpen" :work="work" :parts="meaningParts" :section-name="sceneName" :library="libraryId" />
 
         <nav v-if="work" class="pager" :aria-label="`${cap(noun)}s before and after`">
@@ -381,6 +432,10 @@ const menuItems = computed(() => {
           <template v-if="work">
             <div class="label sheet-gap">Your passages</div>
             <PassageList :passages="passages" :base="base" @go="scenesOpen = false" />
+            <template v-if="noteItems.length">
+              <div class="label sheet-gap">Your notes</div>
+              <NoteList :items="noteItems" @open="(l: number) => { scenesOpen = false; openNotesOn(l) }" />
+            </template>
             <template v-if="!meta?.mine">
               <div class="label sheet-gap">Famous passages</div>
               <FamousPassages :work="work" :base="base" :slug="workSlug" :library="libraryId" @go="scenesOpen = false" />

@@ -41,7 +41,7 @@ const when = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(und
 
       <Shelf id="what-leaves" n="02" title="What leaves your browser" byline="Only what you ask for">
         <ul class="points">
-          <li><strong>Your texts, passages, and progress</strong> never leave your browser, except in a backup file you download yourself.</li>
+          <li><strong>Your texts, passages, notes, and progress</strong> never leave your browser, except in a backup file you download yourself.</li>
           <li><strong>Modern meaning</strong> sends the words you selected and a few lines around them to your chosen provider, with your key, when you press it. Your own pasted texts are never sent unless you allow it in Settings.</li>
           <li><strong>Say it</strong> uses your device's voices. A voice computed on a vendor's servers is used only if you switch online voices on, and for your own texts only with a second opt-in.</li>
           <li><strong>No analytics, no trackers, no cookies.</strong> utenat.com keeps no access log of your visits.</li>

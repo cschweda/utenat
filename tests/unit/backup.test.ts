@@ -167,3 +167,21 @@ describe('the usage count’s check (review of the audit fixes, F3)', () => {
     expect(isUsage(null)).toBe(false)
   })
 })
+
+describe('notes in backups', () => {
+  it('a format 1 backup (made before notes) restores, with no notes', async () => {
+    const text = JSON.stringify({ app: 'utenat', format: 1, schema: 1, exported: new Date().toISOString(), tables: { settings: [], texts: [], passages: [], beats: [], reviews: [], results: [] } })
+    const b = parseBackup(text)
+    expect(b.tables.notes).toEqual([])
+    const db = new UtenatDB(`format1-${Math.random()}`)
+    await restoreBackup(db, b)
+    expect(await db.notes.count()).toBe(0)
+  })
+  it('keeps only well-formed notes', async () => {
+    const db = new UtenatDB(`notes-${Math.random()}`)
+    const good = { id: 'abcdefgh', workId: 'shakespeare/macbeth', from: 'w0066730', to: 'w0066790', sourceVersion: 'x', text: 'A note.', created: '2026-11-28', updated: '2026-11-28' }
+    await restoreBackup(db, { app: 'utenat', format: 2, schema: 2, exported: new Date().toISOString(),
+      tables: { settings: [], texts: [], passages: [], beats: [], reviews: [], results: [], notes: [good, { ...good, id: 'bad id!' }, { ...good, id: 'zzzzzzzz', from: '<script>' }, { ...good, id: 'yyyyyyyy', text: 'x'.repeat(30000) }] } } as never)
+    expect((await db.notes.toArray()).map(n => n.id)).toEqual(['abcdefgh'])
+  })
+})

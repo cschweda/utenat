@@ -7,7 +7,7 @@
       "title": "Review of the audit fixes",
       "method": "Automated security review of the commit that fixed the red and blue team findings.",
       "scope": "rebuild.sh, app/storage/backup.ts, app/composables/useMeaning.ts.",
-      "summary": "Fifteen findings in the fixes themselves, over six commits, all about failing closed and keeping secrets and text out of logs. All fixed or mitigated the same day.",
+      "summary": "Sixteen findings in the fixes themselves, over seven commits, all about failing closed and keeping secrets and text out of logs. All fixed or mitigated the same day.",
       "findings": [
         {
           "id": "F1",
@@ -127,6 +127,14 @@
           "title": "Key pieces could survive redaction between two replacements",
           "issue": "Redaction replaced key pieces one after another, so a short run of the key could remain between two replacements, and the patterns ran on the already-changed text.",
           "fix": "Every pattern match and every 6-character run of the key in use is found on the original text, overlapping spans are merged, and each merged span is replaced once; asterisks, bullets (•, ●), and ellipses between characters count as masks. Exact unit tests restored.",
+          "status": "fixed"
+        },
+        {
+          "id": "F16",
+          "severity": "low",
+          "title": "Masks on one side of a key, and short key ends",
+          "issue": "A key shown as \"…wxyz\" or \"ab12…\", or a few characters of the key in use beside a mask (\"****wxyz\"), could reach the log.",
+          "fix": "One-sided ellipses next to key characters count as masks (ordinary text like \"Retrying...\" is left alone), middle dots count as mask characters, and any 3-to-5-character start or end of the key in use beside a mask is removed. Unit-tested.",
           "status": "fixed"
         }
       ],

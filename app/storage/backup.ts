@@ -4,7 +4,9 @@
 import utenat from '../../utenat.config.ts'
 import type { UtenatDB } from './db.ts'
 
-export const TABLES = ['settings', 'texts', 'passages', 'beats', 'reviews', 'results'] as const
+export const TABLES = ['settings', 'texts', 'passages', 'beats', 'reviews', 'results', 'notes'] as const
+/** Tables a backup of an earlier format may lack: restored as empty. */
+const ADDED_LATER: Partial<Record<TableName, number>> = { notes: 2 }
 export type TableName = (typeof TABLES)[number]
 
 export interface Backup {
@@ -55,6 +57,8 @@ export function parseBackup(text: string): Backup {
   if (!b || b.app !== 'utenat' || typeof b.tables !== 'object' || !b.tables) throw new BackupError('This file is not a Utenat backup.')
   if (typeof b.format !== 'number' || b.format > utenat.backup.formatVersion) throw new BackupError('This backup was made by a newer version of Utenat. Reload the page to update it, then try again.')
   for (const t of TABLES) {
+    // A table added after the backup's format was made is simply empty (format 1 had no notes).
+    if (b.tables[t] === undefined && (ADDED_LATER[t] ?? 0) > b.format) (b.tables as Record<string, unknown[]>)[t] = []
     if (!Array.isArray(b.tables[t])) throw new BackupError(`This backup is incomplete: it has no ${t}.`)
   }
   // Checked here, before anything is replaced (security audit 2026-11-28, R3).
@@ -63,8 +67,8 @@ export function parseBackup(text: string): Backup {
 }
 
 /** How much a backup holds, for the summary before restoring. */
-export function summarize(b: Backup): { texts: number, passages: number, results: number, exported: string } {
-  return { texts: b.tables.texts.length, passages: b.tables.passages.length, results: b.tables.results.length, exported: b.exported }
+export function summarize(b: Backup): { texts: number, passages: number, notes: number, results: number, exported: string } {
+  return { texts: b.tables.texts.length, passages: b.tables.passages.length, notes: b.tables.notes?.length ?? 0, results: b.tables.results.length, exported: b.exported }
 }
 
 /**
@@ -110,6 +114,12 @@ export const RESTORABLE: Record<string, (v: unknown) => boolean> = {
 
 export async function restoreBackup(db: UtenatDB, b: Backup): Promise<void> {
   const tables = JSON.parse(JSON.stringify(b.tables)) as Backup['tables']
+  // Notes are kept only when well formed: word ids, a known shape, a length limit.
+  const wordId = (v: unknown) => typeof v === 'string' && /^[wpc]\d{1,12}$/.test(v)
+  tables.notes = ((tables.notes ?? []) as Record<string, unknown>[]).filter(n => !!n && typeof n === 'object'
+    && typeof n.id === 'string' && /^[a-z0-9]{1,32}$/i.test(n.id) && typeof n.workId === 'string' && n.workId.length <= 200
+    && wordId(n.from) && wordId(n.to) && typeof n.text === 'string' && n.text.length <= utenat.notes.maxChars
+    && typeof n.sourceVersion === 'string' && typeof n.created === 'string' && typeof n.updated === 'string') as Backup['tables']['notes']
   tables.settings = (tables.settings as { key?: unknown, value?: unknown }[]).filter(r =>
     typeof r?.key === 'string' && Object.hasOwn(RESTORABLE, r.key) && RESTORABLE[r.key]!(r.value)) as Backup['tables']['settings']
   // A text in the texts table is always your own, whatever the file claims: its work is

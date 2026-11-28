@@ -137,6 +137,10 @@ Settings, Backup, Add a text, Security, and Technical details follow the library
 
 The wordmark, where you are (mono), then **Security**, **Technical**, **Settings**, and the theme button. Below 760px the links and the theme button fold into **Menu** (three bars and the word, with `aria-expanded`): a panel under the bar, the links at 24px weight 800, the current one marked by an accent bar; it closes on Escape (focus back on Menu) and when a link is followed. The phone reader keeps its own bar; the same pages are linked from its scenes sheet.
 
+### Notes
+
+The selection bar offers **Note**; each line's and speech's menu offers "Add a note to this line/speech". A line with notes ends in a small tag ("note", or "note 2"), mono 11px with a 3px accent bar on its left, which opens them. The note dialog (a modal; a sheet on the phone) shows the words each note is on, muted beside a 3px `--ol` rule, then the note in an editable box with Save and Delete (press twice); a new note gets its own box and **Save note**. The rail and the phone's scenes sheet list **Your notes** in reading order (line, then the note's start), each opening its note. Notes show in the reader and in a passage's Read mode only.
+
 ### Bottom bar and Logs
 
 Every page ends with a bar under a 2px `--fg` rule, in mono 13px: **GitHub**, **Changelog**, **Logs** on the left; the running version and its commit (a link to it) on the right, read from the deployed `version.json`. On the phone it clears the Say it strip. **Logs** (`/logs`) is an internal page: one shelf with the always-on note about API errors, the switch for everything else, and the log (newest first, each entry's details in a scrollable block), with Download and Clear.

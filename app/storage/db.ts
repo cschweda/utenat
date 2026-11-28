@@ -45,6 +45,19 @@ export interface PassageRow {
   speaker?: number
 }
 
+/** Your note on some words: tied to them by their word ids, so it survives a rebuild. */
+export interface NoteRow {
+  id: string
+  workId: string
+  /** First and last word ids, inclusive. */
+  from: string
+  to: string
+  sourceVersion: string
+  text: string
+  created: string
+  updated: string
+}
+
 /** A named stretch inside a passage. */
 export interface BeatRow {
   id: string
@@ -87,6 +100,7 @@ export class UtenatDB extends Dexie {
   beats!: Table<BeatRow, string>
   reviews!: Table<ReviewRow, [string, string]>
   results!: Table<ResultRow, number>
+  notes!: Table<NoteRow, string>
 
   constructor(name = DB_NAME) {
     super(name)
@@ -98,5 +112,7 @@ export class UtenatDB extends Dexie {
       reviews: '[workId+unitKey], workId, due',
       results: '++id, [workId+unitKey], day, passageId',
     })
+    // Version 2 adds notes (approved 2026-11-28); everything else is unchanged.
+    this.version(2).stores({ notes: 'id, workId' })
   }
 }

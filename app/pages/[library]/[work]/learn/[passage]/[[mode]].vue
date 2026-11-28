@@ -260,6 +260,31 @@ watch([menuOpen, sheetOpen], ([a, b]) => {
   if (!a && !b) nextTick(() => opener?.focus())
 })
 const menuTitle = computed(() => (menu.value?.type === 'line' && work.value ? `Line ${lineLabel(work.value, menu.value.line)}` : 'Speech'))
+// ---- Notes: shown in Read mode only, never while drilling ---------------------------------
+const notes = useNotes(work)
+const noteCounts = computed(() => new Map([...notes.byLine.value].map(([l, list]) => [l, list.length])))
+const noteOpen = ref(false)
+const noteList = shallowRef<import('~/storage/db').NoteRow[]>([])
+const noteAdding = shallowRef<{ from: number, to: number }>()
+function openNotesOn(line: number) {
+  noteList.value = notes.byLine.value.get(line) ?? []
+  noteAdding.value = undefined
+  noteOpen.value = true
+}
+function startNote(from: number, to: number) {
+  noteList.value = notes.byLine.value.get(work.value!.lineAt(from)) ?? []
+  noteAdding.value = { from, to }
+  noteOpen.value = true
+}
+async function onNoteSave(id: string, text: string) {
+  await notes.save(id, text)
+  noteList.value = noteList.value.map(n => (n.id === id ? { ...n, text, updated: new Date().toISOString() } : n)).filter(n => n.text.trim())
+}
+async function onNoteRemove(id: string) {
+  await notes.remove(id)
+  noteList.value = noteList.value.filter(n => n.id !== id)
+}
+
 const menuItems = computed(() => {
   const t = menu.value
   if (!t) return []
@@ -269,9 +294,11 @@ const menuItems = computed(() => {
     const [a, b] = t.type === 'line' ? [w.file.lines[t.line]![3], w.file.lines[t.line]![4]] : [w.file.speeches[t.speech]![1], w.file.speeches[t.speech]![2]]
     sayIt.play(chunks(w, a, b, sayIt.respell))
   }
+  const [na, nb] = t.type === 'line' ? [w.file.lines[t.line]![3], w.file.lines[t.line]![4]] : [w.file.speeches[t.speech]![1], w.file.speeches[t.speech]![2]]
+  const note = { label: `Add a note to this ${t.type}`, action: () => { closeMenu(); startNote(na, nb) } }
   return t.type === 'line'
-    ? [{ label: 'Say this line', action: say }, { label: 'Start a beat here', action: () => beatHere(t) }]
-    : [{ label: 'Say this speech', action: say }]
+    ? [{ label: 'Say this line', action: say }, { label: 'Start a beat here', action: () => beatHere(t) }, note]
+    : [{ label: 'Say this speech', action: say }, note]
 })
 
 const sceneLink = computed(() => {
@@ -353,11 +380,12 @@ const modeLabel = computed(() => modes.find(m => m.id === modeId.value)?.label ?
         <h1 class="sr-only">{{ passage?.title }}: {{ modeLabel }}</h1>
         <p v-if="sourceChanged" class="note">The play's text has been updated since this passage was saved. Check that it still starts and ends where you meant.</p>
         <p v-if="!work" class="mono">Loading…</p>
-        <SceneText v-else-if="!drillMode" :rows="rows" :speaking="sayIt.speakingLines.value" :trouble="trouble" @menu="openMenu" />
+        <SceneText v-else-if="!drillMode" :rows="rows" :speaking="sayIt.speakingLines.value" :trouble="trouble" :notes="noteCounts" @menu="openMenu" @note="openNotesOn" />
         <template v-else-if="state">
           <p v-if="nothingDue" class="note">{{ nothingDue }}</p>
           <DrillText :work="work" :rows="rows" :state="state" :mode="drillMode" :level="level" :item-of="itemOf" :trouble="trouble" />
         </template>
+        <NoteDialog v-if="work && !drillMode" v-model:open="noteOpen" :work="work" :notes="noteList" :adding="noteAdding" @add="(a, b, t) => notes.add(a, b, t)" @save="onNoteSave" @remove="onNoteRemove" />
         <div class="sr-only" aria-live="polite">{{ announce }}</div>
       </main>
 

@@ -16,5 +16,12 @@ describe('the debug log never keeps a key', () => {
     expect(redact('the key ends in jkl:mnopqr.', [key])).toBe('the key ends in [redacted].')
     expect(redact('masked AIza••••Xy9 and sk-**ab', [])).toBe('masked [redacted] and [redacted]')
     expect(redact('Retrying... the request', [])).toBe('Retrying... the request')
+    expect(redact('key ending …wxyz was rejected', [])).toBe('key ending [redacted] was rejected')
+    expect(redact('key starting ab12… was rejected', [])).toBe('key starting [redacted] was rejected')
+  })
+  it('removes a short start or end of the key in use beside a mask', () => {
+    const key = 'qrst-0123456789-wxyz'
+    expect(redact('Incorrect key: ****wxyz', [key])).toBe('Incorrect key: [redacted]')
+    expect(redact('Incorrect key: qrst····', [key])).toBe('Incorrect key: [redacted]')
   })
 })

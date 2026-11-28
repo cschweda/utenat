@@ -5,7 +5,7 @@ export type MenuTarget =
   | { type: 'line', line: number, el: HTMLElement }
   | { type: 'speech', speech: number, el: HTMLElement }
 
-const props = defineProps<{ rows: Row[], target?: string, speaking?: ReadonlySet<number>, trouble?: ReadonlyMap<number, number> }>()
+const props = defineProps<{ rows: Row[], target?: string, speaking?: ReadonlySet<number>, trouble?: ReadonlyMap<number, number>, notes?: ReadonlyMap<number, number> }>()
 
 /** The trouble-spot bar's style for a line: one of five steps of --mark, or nothing. */
 const heat = (line: number) => {
@@ -16,7 +16,9 @@ const heatLabel = (line: number) => {
   const step = props.trouble?.get(line)
   return step ? `Trouble spot: ${step} of 5` : undefined
 }
-const emit = defineEmits<{ menu: [MenuTarget] }>()
+const emit = defineEmits<{ menu: [MenuTarget], note: [line: number] }>()
+/** How many of your notes start on a line (0 for none). */
+const noteCount = (line: number) => props.notes?.get(line) ?? 0
 
 const root = ref<HTMLElement>()
 
@@ -116,6 +118,7 @@ watch(() => props.speaking, (lines) => {
               <template v-else>{{ s.text }}</template>
             </template>
           </span>
+          <button v-if="noteCount(row.printed.line)" type="button" class="notemark" :aria-label="`Your ${noteCount(row.printed.line) === 1 ? 'note' : `${noteCount(row.printed.line)} notes`} on line ${row.printed.anchor}`" @click="emit('note', row.printed.line)">note<template v-if="noteCount(row.printed.line) > 1"> {{ noteCount(row.printed.line) }}</template></button>
         </div>
       </div>
 
@@ -137,6 +140,7 @@ watch(() => props.speaking, (lines) => {
                 <span v-else-if="s.stage" class="sd">{{ s.text }}</span>
                 <template v-else>{{ s.text }}</template>
               </template>
+              <button v-if="noteCount(p.line)" type="button" class="notemark" :aria-label="`Your ${noteCount(p.line) === 1 ? 'note' : `${noteCount(p.line)} notes`} on line ${p.anchor}`" @click="emit('note', p.line)">note<template v-if="noteCount(p.line) > 1"> {{ noteCount(p.line) }}</template></button>
             </span>
           </template>
         </p>
@@ -161,6 +165,14 @@ watch(() => props.speaking, (lines) => {
 /* Stage directions: italic, secondary color. */
 .sd-row { margin: 12px 0 12px 72px; font-style: italic; color: var(--mu); font-size: calc(18px * var(--text-scale)); line-height: 1.4; }
 .sd { font-style: italic; color: var(--mu); }
+
+/* A line with your notes: a small accent-ruled tag after its words, opening them. */
+.notemark {
+  margin-left: .5em; padding: 0 6px; vertical-align: .15em; min-height: 24px; min-width: 24px;
+  background: transparent; color: var(--fg); border: 0; border-left: 3px solid var(--ac);
+  font-family: var(--mono); font-size: 11px; letter-spacing: .04em; text-transform: uppercase; cursor: pointer; text-indent: 0;
+}
+.notemark:hover { background: var(--pn); }
 
 /* Verse: one ruled row per line: [number 44px] [trouble bar 12px] [text]. */
 .line {

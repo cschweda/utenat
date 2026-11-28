@@ -8,7 +8,7 @@ import type { Work } from '../../core/work.ts'
  * reads exactly them once; this bar, by the selection, repeats them on demand.
  */
 const props = defineProps<{ root?: HTMLElement, work?: Work, library: string }>()
-const emit = defineEmits<{ learn: [], meaning: [parts: { line: number, text: string }[]] }>()
+const emit = defineEmits<{ learn: [], meaning: [parts: { line: number, text: string }[]], note: [parts: { line: number, text: string }[]] }>()
 const meaning = useMeaning()
 const sayIt = useSayIt(computed(() => props.library))
 const last = shallowRef<Chunk[]>([])
@@ -32,7 +32,7 @@ function place() {
     return
   }
   const r = sel.getRangeAt(0).getBoundingClientRect()
-  pos.value = { top: Math.max(8, r.top - 56), left: Math.min(window.innerWidth - 380, Math.max(8, r.left)) }
+  pos.value = { top: Math.max(8, r.top - 56), left: Math.min(window.innerWidth - 460, Math.max(8, r.left)) }
 }
 
 let timer: ReturnType<typeof setTimeout> | undefined
@@ -78,6 +78,7 @@ const preview = computed(() => {
   <div v-if="pos && last.length" class="selbar" role="toolbar" aria-label="Selection" :style="{ top: `${pos.top}px`, left: `${pos.left}px` }">
     <button type="button" class="b" @pointerdown.prevent @click="sayIt.play(last)">Listen again<span class="sr-only">: {{ preview }}</span></button>
     <button v-if="meaning.on.value" type="button" class="b" @pointerdown.prevent @click="emit('meaning', last.map(c => ({ line: c.lines[0]!, text: c.text })))">{{ utenat.meaning.label }}</button>
+    <button type="button" class="b" @pointerdown.prevent @click="emit('note', last.map(c => ({ line: c.lines[0]!, text: c.text })))">Note</button>
     <button type="button" class="b learn" @pointerdown.prevent @click="emit('learn')">Learn this</button>
   </div>
 </template>

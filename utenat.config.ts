@@ -548,6 +548,15 @@ const config = {
   },
 
   // ---------------------------------------------------------------------------------
+  // Notes: your own notes on any words of any text, kept in this browser and in your
+  // backups, never sent anywhere. Shown when reading; hidden in the drills.
+  // ---------------------------------------------------------------------------------
+  notes: {
+    /** [safe] The longest note, in characters. */
+    maxChars: 20000,
+  },
+
+  // ---------------------------------------------------------------------------------
   // Debug log: kept in the visitor's own browser, off until they turn it on in Settings,
   // never sent anywhere (they can download it to send it themselves). No API keys and none
   // of their text are ever in it.
@@ -586,8 +595,11 @@ const config = {
     promptAfterResults: 25,
     /** [safe] Or once this many days have passed since the last backup, if anything new was saved. */
     promptAfterDays: 7,
-    /** [fixed] The backup file's format version. Raise it only with a migration in app/storage/backup.ts. */
-    formatVersion: 1,
+    /**
+     * [fixed] The backup file's format version. Raise it only with a migration in
+     * app/storage/backup.ts. 2 added notes; a format 1 backup restores with no notes.
+     */
+    formatVersion: 2,
   },
 
   // ---------------------------------------------------------------------------------

@@ -31,10 +31,19 @@ export function redact(s: string, secrets: readonly string[] = []): string {
   for (const re of [SECRET, MASKED]) {
     for (const m of s.matchAll(re)) if (m[0]) spans.push([m.index!, m.index! + m[0].length])
   }
+  const maskChar = /[*•●·….]/
   for (const secret of secrets.filter(x => x && x.length >= 6)) {
     for (let i = 0; i + 6 <= secret.length; i++) {
       const piece = secret.slice(i, i + 6)
       for (let at = s.indexOf(piece); at >= 0; at = s.indexOf(piece, at + 1)) spans.push([at, at + 6])
+    }
+    // A short start or end of the key beside a mask ("sk-p…" or "****wxyz") identifies it too.
+    for (let n = 3; n <= 5; n++) {
+      for (const piece of [secret.slice(0, n), secret.slice(-n)]) {
+        for (let at = s.indexOf(piece); at >= 0; at = s.indexOf(piece, at + 1)) {
+          if (maskChar.test(s[at - 1] ?? '') || maskChar.test(s[at + n] ?? '')) spans.push([at, at + n])
+        }
+      }
     }
   }
   if (!spans.length) return s
@@ -55,7 +64,12 @@ export function redact(s: string, secrets: readonly string[] = []): string {
 }
 // Asterisks or dots-as-bullets mask a key on their own; an ellipsis only between characters
 // ("abc…xyz"), so an ordinary trailing "..." in a message is left alone.
-const MASKED = /[A-Za-z0-9_.-]*(?:\*{2,}|[•●]+)[A-Za-z0-9_-]*|[A-Za-z0-9_-]+(?:…|\.{3,})[A-Za-z0-9_-]+/g
+const MASKED = new RegExp([
+  '[A-Za-z0-9_.-]*(?:\\*{2,}|[•●·]+)[A-Za-z0-9_-]*', // sk-proj-****abcd, AIza••••Xy9
+  '[A-Za-z0-9_.-]+(?:…|\\.{3,})[A-Za-z0-9_-]+', //     abc…xyz
+  '(?:…|\\.{3,})[A-Za-z0-9_-]+', //                    …abcd (a key's last characters)
+  '[A-Za-z0-9_-]*\\d[A-Za-z0-9_-]*(?:…|\\.{3,})', //  ab12… (a key's first characters)
+].join('|'), 'g')
 let secretsNow: readonly string[] = []
 function clean(v: unknown, depth = 0): unknown {
   if (typeof v === 'string') return redact(v, secretsNow).slice(0, 4000)
