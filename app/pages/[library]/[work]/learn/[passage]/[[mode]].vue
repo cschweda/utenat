@@ -16,8 +16,7 @@ const route = useRoute()
 const libraryId = computed(() => String(route.params.library))
 const workSlug = computed(() => String(route.params.work))
 const base = computed(() => `/${libraryId.value}/${workSlug.value}`)
-const library = computed(() => (utenat.libraries as Record<string, (typeof utenat.libraries)['shakespeare']>)[libraryId.value])
-const meta = computed(() => library.value?.works.find(w => w.slug === workSlug.value))
+const { info: meta, missing } = useWorkInfo(libraryId, workSlug)
 const passageId = computed(() => String(route.params.passage))
 const modes = [
   { id: '', label: 'Read' },
@@ -57,7 +56,7 @@ watch(passageId, async () => {
   }
 }, { immediate: true })
 
-const notFound = computed(() => failed.value || !validMode.value || !meta.value)
+const notFound = computed(() => failed.value || !validMode.value || missing.value)
 useHead(() => ({ title: passage.value ? `${passage.value.title} · ${modes.find(m => m.id === modeId.value)?.label ?? ''} · ${utenat.site.name}` : utenat.site.name }))
 
 // ---- Beats: named stretches; a drill can run on one ------------------------------------
@@ -302,7 +301,7 @@ const modeLabel = computed(() => modes.find(m => m.id === modeId.value)?.label ?
 
 <template>
   <div class="app" :style="styleVars">
-    <TopBar class="desk-only" :location="meta && passage ? `${library?.title} / ${meta.title} / ${span}` : 'Not found'" />
+    <TopBar class="desk-only" :location="meta && passage ? `${meta.libraryTitle} / ${meta.title} / ${span}` : notFound ? 'Not found' : ''" />
 
     <header class="phonebar phone-only">
       <div class="ptitle">

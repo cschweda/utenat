@@ -4,7 +4,7 @@ Decisions made and questions still open, so a new session can pick up where the 
 
 ## Where we are
 
-- 2026-11-28: milestone 6 (passages and drills) done. Next: milestone 7, My texts.
+- 2026-11-28: milestone 7 (My texts) done. Next: milestone 8, backup.
 
 ## Decided
 
@@ -64,6 +64,9 @@ Decisions made and questions still open, so a new session can pick up where the 
 - Editions for Donne and Milton: chosen at the start of milestone 9.
 - 
 ## Later
+
+- My texts: keep blank lines as stanza or paragraph breaks, and runs of spaces as indentation (milestone 7 drops both: layout, not wording).
+- My texts: several speakers in a pasted script (phase 5); editing a text after import (phase 5, as a new version).
 
 - Glosses and paraphrase for Donne and Milton (phase 8).
 - Lemmas from TEI Simple as a sidecar file for the phase 2 gloss.

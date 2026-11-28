@@ -7,7 +7,7 @@ import type { Day, Result, ReviewState } from '../../core/scheduler.ts'
 import type { StoredRange } from '../../core/ranges.ts'
 import utenat from '../../utenat.config.ts'
 import Dexie from 'dexie'
-import type { BeatRow, DrillMode, PassageRow, ResultRow, ReviewRow, UtenatDB } from './db.ts'
+import type { BeatRow, DrillMode, PassageRow, ResultRow, ReviewRow, TextRow, UtenatDB } from './db.ts'
 
 const settings = utenat.drills
 
@@ -83,6 +83,35 @@ export async function renameBeat(db: UtenatDB, id: string, name: string): Promis
 
 export async function deleteBeat(db: UtenatDB, id: string): Promise<void> {
   await db.beats.delete(id)
+}
+
+/** Saves one of your own texts (already built into a work by core/import.ts). */
+export async function saveText(db: UtenatDB, row: TextRow): Promise<void> {
+  await db.texts.add(row)
+  await firstSave()
+}
+
+export function getText(db: UtenatDB, id: string): Promise<TextRow | undefined> {
+  return db.texts.get(id)
+}
+
+/** Your texts, newest first, without their content. */
+export async function listTexts(db: UtenatDB): Promise<Omit<TextRow, 'file'>[]> {
+  const rows = await db.texts.toArray()
+  return rows.map(({ file: _file, ...rest }) => rest).sort((a, b) => b.created.localeCompare(a.created))
+}
+
+/** Deletes a text and everything made from it: passages, beats, review state, results. */
+export async function deleteText(db: UtenatDB, id: string): Promise<void> {
+  const workId = `mine/${id}`
+  await db.transaction('rw', [db.texts, db.passages, db.beats, db.reviews, db.results], async () => {
+    const passages = await db.passages.where('workId').equals(workId).primaryKeys()
+    await db.beats.where('passageId').anyOf(passages).delete()
+    await db.passages.where('workId').equals(workId).delete()
+    await db.reviews.where('workId').equals(workId).delete()
+    await db.results.where('[workId+unitKey]').between([workId, Dexie.minKey], [workId, Dexie.maxKey]).delete()
+    await db.texts.delete(id)
+  })
 }
 
 /** The trouble-spot step (0 to 5) of every drilled unit of a work, by unit key, in one query. */

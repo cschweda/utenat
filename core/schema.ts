@@ -14,7 +14,8 @@ export type LineKind = 'v' | 's' | 'p'
 
 export interface WorkSource {
   name: string
-  format: 'folger-xml'
+  /** folger-xml: converted at build time; text: your own text, built in the browser at import. */
+  format: 'folger-xml' | 'text'
   file: string
   /** The edition number the source declares, e.g. "0.9.2.1". */
   edition: string
@@ -28,7 +29,7 @@ export interface WorkMeta {
   title: string
   author: string
   library: string
-  kind: 'play'
+  kind: 'play' | 'text'
   source: WorkSource
   license: string
 }

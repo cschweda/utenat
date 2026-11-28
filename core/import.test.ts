@@ -1,0 +1,66 @@
+import { describe, expect, it } from 'vitest'
+import { importText, ImportError } from './import.ts'
+import { chunks, respeller } from './speech.ts'
+import { decodeTokens } from './text.ts'
+import { loadWork } from './work.ts'
+
+const S = { proseLineLength: 100, maxLength: 200_000 }
+const opts = { id: 'mine/abc12345', title: 'A test', author: 'Someone', version: 'v1' }
+const make = (raw: string) => loadWork(importText(raw, opts, S))
+
+describe('importing your own text', () => {
+  it('keeps every word and mark exactly, and each line break as a line', () => {
+    const raw = 'Now is the winter of our discontent\nMade glorious summer by this son of York;\n“Don’t—” she said… ’Tis well-a-day!'
+    const w = make(raw)
+    expect(w.file.lines.map(l => w.text(l[3], l[4]))).toEqual(raw.split('\n'))
+  })
+
+  it('treats short lines as verse, one drill unit each', () => {
+    const w = make('Shall I compare thee to a summer’s day?\nThou art more lovely and more temperate.')
+    expect(w.file.lines.map(l => l[2])).toEqual(['v', 'v'])
+    expect(w.file.units.map(([a, b]) => w.text(a, b))).toEqual(['Shall I compare thee to a summer’s day?', 'Thou art more lovely and more temperate.'])
+  })
+
+  it('treats a long unbroken paragraph as prose, drilled a sentence at a time', () => {
+    const para = 'I knew these people. These two people. They lived in a house. I don’t know what happened to them, but I remember the light in the kitchen and the sound of the radio late at night.'
+    const w = make(para)
+    expect(w.file.lines[0]![2]).toBe('p')
+    expect(w.file.units.map(([a, b]) => w.text(a, b))).toEqual([
+      'I knew these people.',
+      'These two people.',
+      'They lived in a house.',
+      'I don’t know what happened to them, but I remember the light in the kitchen and the sound of the radio late at night.',
+    ])
+  })
+
+  it('tokenizes apostrophes, hyphens, and runs of punctuation as written', () => {
+    const w = make('’Tis th’ end—well-a-day... “Yes!?”')
+    const t = decodeTokens(w.file)
+    const visible = t.text.filter((_, i) => t.kind[i] !== 's')
+    expect(visible).toEqual(['’Tis', 'th’', 'end', '—', 'well-a-day', '...', '“', 'Yes', '!', '?', '”'])
+  })
+
+  it('drops blank lines and extra spaces, and accepts Windows line endings', () => {
+    const w = make('  First   line  \r\n\r\n\r\nSecond line\r\n')
+    expect(w.file.lines.map(l => w.text(l[3], l[4]))).toEqual(['First line', 'Second line'])
+  })
+
+  it('gives every token a unique id, in steps of 10, assigned once', () => {
+    const file = importText('One two, three.\nFour.', opts, S)
+    const t = decodeTokens(file)
+    expect(t.id.slice(0, 4)).toEqual(['w0000010', 'c0000020', 'w0000030', 'p0000040'])
+    expect(new Set(t.id).size).toBe(t.id.length)
+    expect(JSON.stringify(importText('One two, three.\nFour.', opts, S))).toBe(JSON.stringify(file))
+  })
+
+  it('works with Say it and the drill units like a play', () => {
+    const w = make('If it were done when ’tis done, then ’twere well\nIt were done quickly.')
+    const cs = chunks(w, 0, w.tokens.kind.length - 1, respeller({ pronunciation: [['’tis', 'tiz']], sayAccentedEd: true }))
+    expect(cs.map(c => c.say)).toEqual(['If it were done when tiz done, then ’twere well', 'It were done quickly.'])
+  })
+
+  it('refuses an empty or oversized text with a plain message', () => {
+    expect(() => importText(' \n \n', opts, S)).toThrow(ImportError)
+    expect(() => importText('x'.repeat(11), opts, { ...S, maxLength: 10 })).toThrow(/too long/)
+  })
+})

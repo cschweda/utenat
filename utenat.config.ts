@@ -197,6 +197,22 @@ const config = {
   },
 
   // ---------------------------------------------------------------------------------
+  // My texts: what you paste or upload. Stored only in this browser and your backups.
+  // ---------------------------------------------------------------------------------
+  mine: {
+    /** [safe] The library's name as shown. */
+    title: 'My texts',
+    /**
+     * [safe] A line longer than this many characters is taken as unbroken prose and
+     * drilled a sentence at a time; shorter lines are drilled a line at a time. Applies
+     * when a text is added; texts already added keep how they were split.
+     */
+    proseLineLength: 100,
+    /** [safe] The longest text accepted, in characters (about 40 pages). */
+    maxLength: 200_000,
+  },
+
+  // ---------------------------------------------------------------------------------
   // HTTP headers, served by nginx in production and by scripts/serve-static.mjs in
   // the tests. After a change: pnpm nginx-conf, then paste the result into Forge.
   // ---------------------------------------------------------------------------------

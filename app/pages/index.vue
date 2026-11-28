@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import utenat from '~~/utenat.config'
-import { progressFor } from '~/storage/repo'
+import { listTexts, progressFor } from '~/storage/repo'
 
 // The phase 1 library. The plays open once the reader exists (milestone 4).
 const library = utenat.libraries.shakespeare
@@ -8,8 +8,11 @@ const works = library.works
 
 /** Saved progress per work, read from this browser's storage once the page is open. */
 const progress = ref<Record<string, number>>({})
+/** Your own texts, from this browser's storage. */
+const texts = ref<Awaited<ReturnType<typeof listTexts>>>()
 onMounted(async () => {
   const db = useDb()
+  texts.value = await listTexts(db)
   const entries = await Promise.all(works.map(async w => [w.slug, (await progressFor(db, `shakespeare/${w.slug}`)).passages] as const))
   progress.value = Object.fromEntries(entries)
 })
@@ -35,6 +38,18 @@ useHead({ title: 'Library · Utenat' })
           <span class="saved" :data-testid="`progress-${work.slug}`">{{ caption(work.slug) }}</span>
         </li>
       </ol>
+      <section aria-labelledby="mine-label">
+        <h2 id="mine-label" class="label">02 · {{ utenat.mine.title }}</h2>
+        <ol v-if="texts?.length" class="works">
+          <li v-for="(t, i) in texts" :key="t.id" class="work">
+            <span class="n">{{ String(i + 1).padStart(2, '0') }}</span>
+            <NuxtLink class="title" :to="`/mine/${t.id}`">{{ t.title }}</NuxtLink>
+            <span class="author">{{ t.author }}</span>
+          </li>
+        </ol>
+        <p v-else-if="texts" class="empty">Anything you want to learn by heart: a monologue, a poem, a speech. It stays in this browser.</p>
+        <NuxtLink to="/mine/new" class="addlink">Add a text →</NuxtLink>
+      </section>
       <AddToHomeScreen />
       <p class="credit">
         {{ library.credit }}
@@ -63,6 +78,12 @@ useHead({ title: 'Library · Utenat' })
 .title { font-size: var(--fs-verse); font-weight: 800; font-stretch: 85%; letter-spacing: -.01em; line-height: 1.1; }
 .author { font-family: var(--mono); font-size: var(--fs-label); color: var(--mu); }
 .saved { grid-column: 2 / -1; font-family: var(--mono); font-size: var(--fs-label); color: var(--mu); min-height: 1.3em; }
+.empty { margin: var(--s3) 0; color: var(--mu); font-size: 15px; }
+.addlink {
+  display: inline-flex; align-items: center; min-height: var(--target); margin-top: var(--s4); padding: 0 var(--s4);
+  border: var(--rule-w) solid var(--fg); color: var(--fg); text-decoration: none; font-weight: 700;
+}
+.addlink:hover { background: var(--pn); }
 .credit { font-size: 13px; color: var(--mu); max-width: 40rem; margin: 0; }
 .credit a { color: var(--fg); }
 @media (max-width: 600px) {

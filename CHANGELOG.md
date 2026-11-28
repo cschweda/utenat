@@ -6,6 +6,13 @@ All notable changes to Utenat are recorded here. The format follows [Keep a Chan
 
 ### Added
 
+- **Milestone 7, My texts.**
+  - Add a text at `/mine/new`: paste it, or choose a `.txt` file (the title comes from the file name), and give it a title and author. A preview says how its lines will be drilled.
+  - It opens at `/mine/<id>` with the same reader, Say it, Learn this, and drills as a play, and is listed in the library under "My texts".
+  - `core/import.ts` builds the text into a work in the plays' format. The wording and punctuation are kept exactly, and each line break is a line. A long line is prose, drilled a sentence at a time; a short line is drilled whole. Word ids are assigned once, in steps of 10.
+  - The text is kept only in this browser's storage and backups, never sent anywhere: a browser test watches the network while a text is added and read. Online voices need the second opt-in for your texts.
+  - Delete a text from its rail, with its passages, beats, and history.
+  - The sentence splitter moved to `core/sentences.ts`, shared by the Folger converter and the importer; the committed play data is unchanged. New settings: `mine` in `utenat.config.ts`.
 - **Milestone 6, passages and drills.**
   - Learn this: from a selection (the panel's full-width button, the phone strip), or a line or speech menu. The range is widened to whole lines, the speaker with the most words becomes the part being learned, and the passage opens at `/shakespeare/<play>/learn/<id>` (approved).
   - Four modes. Read: the passage, with Say it and beats you start from a line's menu, rename, and remove. Hide: every third word blank, then first letters, then nothing, with punctuation kept in the first two. Recite: a blank screen with "Line!", which shows three words at a time and never goes past the line. Review: only the lines that are due, drilled in their passage.

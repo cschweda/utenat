@@ -4,14 +4,14 @@ import { sectionIndex, sectionRows, sectionSlug } from '../../../../core/layout.
 import type { Work } from '../../../../core/work.ts'
 import { chunks } from '../../../../core/speech.ts'
 import type { PassageSummary } from '~/composables/usePassages'
+import { deleteText } from '~/storage/repo'
 import type { MenuTarget } from '~/components/SceneText.vue'
 
 const route = useRoute()
 const libraryId = computed(() => String(route.params.library))
 const workSlug = computed(() => String(route.params.work))
 const workId = computed(() => `${libraryId.value}/${workSlug.value}`)
-const library = computed(() => (utenat.libraries as Record<string, (typeof utenat.libraries)['shakespeare']>)[libraryId.value])
-const meta = computed(() => library.value?.works.find(w => w.slug === workSlug.value))
+const { info: meta, missing } = useWorkInfo(libraryId, workSlug)
 const base = computed(() => `/${libraryId.value}/${workSlug.value}`)
 
 const work = shallowRef<Work>()
@@ -20,10 +20,6 @@ const failed = ref(false)
 watch(workId, async (id) => {
   work.value = undefined
   failed.value = false
-  if (!meta.value) {
-    failed.value = true
-    return
-  }
   try {
     work.value = await fetchWork(id)
   }
@@ -39,14 +35,16 @@ const sectionIdx = computed(() => {
 })
 const section = computed(() => (work.value && sectionIdx.value >= 0 ? work.value.file.sections[sectionIdx.value] : undefined))
 const rows = computed(() => (work.value && sectionIdx.value >= 0 ? sectionRows(work.value, sectionIdx.value) : []))
-const notFound = computed(() => failed.value || (!!work.value && sectionIdx.value < 0))
+const notFound = computed(() => failed.value || missing.value || (!!work.value && sectionIdx.value < 0))
 
 const sceneName = computed(() => {
   const s = section.value
   if (!s) return ''
   return s[2] === 0 ? s[0] : `Act ${s[1]}, Scene ${s[2]}`
 })
-const numeral = computed(() => section.value?.[0] === 'Epilogue' ? 'Epi.' : section.value?.[0] === 'Prologue' ? 'Pro.' : section.value?.[0] ?? '')
+// Your own text shows its initials in the numeral's place (docs/UI.md).
+const initials = (t: string) => t.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]!.toUpperCase()).join('')
+const numeral = computed(() => meta.value?.mine ? initials(meta.value.title) : section.value?.[0] === 'Epilogue' ? 'Epi.' : section.value?.[0] === 'Prologue' ? 'Pro.' : section.value?.[0] ?? '')
 const neighbor = (d: -1 | 1) => {
   const s = work.value?.file.sections[sectionIdx.value + d]
   return s ? { label: s[0], to: `${base.value}/${sectionSlug(s[0])}` } : undefined
@@ -98,6 +96,18 @@ function learnSelection() {
   }
   learnProblem.value = ''
   learn(w.file.lines[sel[0]]![3], w.file.lines[sel[1]]![4])
+}
+
+// ---- Your own text: delete it, with everything learned from it ---------------------------
+const confirmDelete = ref(false)
+async function removeText() {
+  if (!confirmDelete.value) {
+    confirmDelete.value = true
+    return
+  }
+  await deleteText(useDb(), workSlug.value)
+  forgetWork(workId.value)
+  await navigateTo('/')
 }
 
 // ---- Say it -------------------------------------------------------------------------
@@ -217,7 +227,7 @@ const menuItems = computed(() => {
 <template>
   <div class="app" :style="styleVars">
     <!-- Desktop top bar -->
-    <TopBar class="desk-only" :location="meta ? `${library?.title} / ${meta.title}${section ? ` / ${section[0]}` : ''}` : 'Not found'" />
+    <TopBar class="desk-only" :location="meta ? `${meta.libraryTitle} / ${meta.title}${section && !meta.mine ? ` / ${section[0]}` : ''}` : notFound ? 'Not found' : ''" />
 
     <!-- Phone top bar: the scene numeral opens the scene sheet -->
     <header class="phonebar phone-only">
@@ -237,10 +247,14 @@ const menuItems = computed(() => {
     <div v-else class="cols">
       <aside class="rail desk-only" aria-label="Scene and settings">
         <div>
-          <div class="label">{{ section && section[2] === 0 ? 'Part' : 'Act · Scene' }}</div>
+          <div class="label">{{ meta?.mine ? 'Your text' : section && section[2] === 0 ? 'Part' : 'Act · Scene' }}</div>
           <div class="numeral" aria-hidden="true">{{ numeral }}</div>
         </div>
-        <div v-if="work">
+        <div v-if="work && meta?.mine">
+          <div class="label">{{ meta.author || 'Your text' }}</div>
+          <p class="mono">{{ work.file.lines.length }} lines</p>
+        </div>
+        <div v-if="work && !meta?.mine">
           <div class="label">The play, by scene</div>
           <SceneGrid :sections="work.file.sections" :current="sectionIdx" :base="base" />
         </div>
@@ -248,9 +262,12 @@ const menuItems = computed(() => {
           <div class="label">Your passages</div>
           <PassageList :passages="passages" :base="base" />
         </div>
-        <div v-if="work">
+        <div v-if="work && !meta?.mine">
           <div class="label">Famous passages</div>
           <FamousPassages :work="work" :base="base" :slug="workSlug" />
+        </div>
+        <div v-if="meta?.mine" class="danger">
+          <button type="button" class="link" @click="removeText">{{ confirmDelete ? 'Press again to delete this text and everything learned from it' : 'Delete this text' }}</button>
         </div>
         <div>
           <div class="label">Text</div>
@@ -268,7 +285,8 @@ const menuItems = computed(() => {
           <span v-else />
           <NuxtLink v-if="next" :to="next.to" class="pg">{{ next.label }} →</NuxtLink>
         </nav>
-        <p v-if="work && library" class="credit">{{ library.credit }} <a :href="library.licenseUrl">{{ library.license }}</a>.</p>
+        <p v-if="work && meta?.credit" class="credit">{{ meta.credit }} <a :href="meta.licenseUrl">{{ meta.license }}</a>.</p>
+        <p v-if="work && meta?.mine" class="credit">Your text. It is kept only in this browser and your backup files.</p>
       </main>
 
       <aside v-if="work" class="panel desk-only" aria-label="Say it">
@@ -320,13 +338,17 @@ const menuItems = computed(() => {
     <UDrawer v-model:open="scenesOpen" title="Scenes" description="Choose a scene, or change the text size.">
       <template #content>
         <div class="sheet">
-          <div class="label">The play, by scene</div>
-          <SceneGrid v-if="work" :sections="work.file.sections" :current="sectionIdx" :base="base" @click="scenesOpen = false" />
+          <template v-if="!meta?.mine">
+            <div class="label">The play, by scene</div>
+            <SceneGrid v-if="work" :sections="work.file.sections" :current="sectionIdx" :base="base" @click="scenesOpen = false" />
+          </template>
           <template v-if="work">
             <div class="label sheet-gap">Your passages</div>
             <PassageList :passages="passages" :base="base" @go="scenesOpen = false" />
-            <div class="label sheet-gap">Famous passages</div>
-            <FamousPassages :work="work" :base="base" :slug="workSlug" @go="scenesOpen = false" />
+            <template v-if="!meta?.mine">
+              <div class="label sheet-gap">Famous passages</div>
+              <FamousPassages :work="work" :base="base" :slug="workSlug" @go="scenesOpen = false" />
+            </template>
           </template>
           <div class="label sheet-gap">Text</div>
           <TextSettings />
@@ -363,6 +385,9 @@ const menuItems = computed(() => {
 .credit { font-size: 13px; color: var(--mu); margin: var(--s8) 0 0; max-width: 40rem; }
 .credit a { color: var(--fg); }
 .missing { padding: var(--s10); }
+.danger { margin-top: auto; }
+.link { background: none; border: 0; padding: 0; color: var(--mu); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font: inherit; font-size: 13px; min-height: var(--target); text-align: left; }
+.link:hover { color: var(--fg); }
 .missing a { color: var(--fg); }
 
 .menu { min-width: 240px; padding: var(--s2) 0; background: var(--pn); border: var(--rule-w) solid var(--ol); }

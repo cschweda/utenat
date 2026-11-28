@@ -16,6 +16,7 @@ import { basename, join } from 'node:path'
 import { SCHEMA_VERSION } from '../core/schema.ts'
 import type { DrillUnit, Line, LineKind, Mark, Section, Speaker, Speech, StageDirection, TokenKind, WorkFile } from '../core/schema.ts'
 import utenat from '../utenat.config.ts'
+import { splitSentences } from '../core/sentences.ts'
 import { descendants, find, parseXml, textOf } from './xml.ts'
 import type { XmlElement } from './xml.ts'
 
@@ -38,8 +39,6 @@ const notText = new Set(['speaker', 'head', 'fw'])
 const isCurrentReading = (el: XmlElement) => el.name === 'rdg' && (el.attrs.wit ?? '').split(/\s+/).includes('#lemma')
 const lineKinds: Record<string, LineKind> = { '#verse': 'v', '#short': 's', '#prose': 'p' }
 const markKinds = new Set(['emend', 'texta', 'textb'])
-const sentenceEnd = /[.?!]$/
-const closers = /^[’”'")\]]+$/
 
 export interface ConvertOptions {
   file: string
@@ -197,6 +196,7 @@ export function convertFolger(xml: string, opts: ConvertOptions): WorkFile {
     while (to >= from && (kind[to] === 's' || isStage[to])) to--
     return from <= to ? [from, to] : null
   }
+  const sentences = (idx: number[]) => splitSentences(idx, kind, text, trim)
   const unitOfLine = new Map<number, number>() // ftln → index in units, for turned-under rows
   let run: number[] = []
   let runSpeech = -2
@@ -226,33 +226,6 @@ export function convertFolger(xml: string, opts: ConvertOptions): WorkFile {
   }
   flush()
 
-  function sentences(idx: number[]): DrillUnit[] {
-    const out: DrillUnit[] = []
-    let start = -1
-    let last = -1
-    for (let j = 0; j < idx.length; j++) {
-      const i = idx[j]!
-      if (kind[i] === 's' && start < 0) continue
-      if (start < 0) start = i
-      if (kind[i] !== 's') last = i
-      if (kind[i] !== 'p' || !sentenceEnd.test(text[i]!)) continue
-      let k = j
-      while (k + 1 < idx.length && kind[idx[k + 1]!] === 'p' && closers.test(text[idx[k + 1]!]!)) k++
-      // A sentence ends only where the next word starts with a capital, or the speech ends.
-      // "What, ho? young man" stays one sentence.
-      const nextWord = idx.slice(k + 1).find(n => kind[n] === 'w')
-      if (nextWord !== undefined && !/^\p{Lu}/u.test(text[nextWord]!)) continue
-      const u = trim(start, idx[k]!)
-      if (u) out.push(u)
-      start = -1
-      j = k
-    }
-    if (start >= 0) {
-      const u = trim(start, last)
-      if (u) out.push(u)
-    }
-    return out
-  }
 
   // ---- Marks: emendations and text found in one early printing only --------------------
   const marks: Mark[] = []
