@@ -7,7 +7,7 @@ import type { Day, Result, ReviewState } from '../../core/scheduler.ts'
 import type { StoredRange } from '../../core/ranges.ts'
 import utenat from '../../utenat.config.ts'
 import Dexie from 'dexie'
-import type { NoteRow, BeatRow, DrillMode, PassageRow, ResultRow, ReviewRow, TextRow, UtenatDB } from './db.ts'
+import type { ScansionRow, NoteRow, BeatRow, DrillMode, PassageRow, ResultRow, ReviewRow, TextRow, UtenatDB } from './db.ts'
 
 const settings = utenat.drills
 
@@ -104,15 +104,31 @@ export async function listTexts(db: UtenatDB): Promise<Omit<TextRow, 'file'>[]> 
 /** Deletes a text and everything made from it: passages, beats, review state, results. */
 export async function deleteText(db: UtenatDB, id: string): Promise<void> {
   const workId = `mine/${id}`
-  await db.transaction('rw', [db.texts, db.passages, db.beats, db.reviews, db.results, db.notes], async () => {
+  await db.transaction('rw', [db.texts, db.passages, db.beats, db.reviews, db.results, db.notes, db.scansion, db.recordings], async () => {
     const passages = await db.passages.where('workId').equals(workId).primaryKeys()
     await db.notes.where('workId').equals(workId).delete()
+    await db.scansion.where('workId').equals(workId).delete()
+    await db.recordings.where('passageId').anyOf(passages).delete()
     await db.beats.where('passageId').anyOf(passages).delete()
     await db.passages.where('workId').equals(workId).delete()
     await db.reviews.where('workId').equals(workId).delete()
     await db.results.where('[workId+unitKey]').between([workId, Dexie.minKey], [workId, Dexie.maxKey]).delete()
     await db.texts.delete(id)
   })
+}
+
+// ---- Stress marks ----------------------------------------------------------------------
+
+/** Your own marks for a work's lines: first word id → packed marks. */
+export async function scansionEdits(db: UtenatDB, workId: string): Promise<Map<string, string>> {
+  const rows = await db.scansion.where('workId').equals(workId).toArray()
+  return new Map(rows.map(r => [r.key.slice(workId.length + 1), r.marks]))
+}
+export async function saveScansionEdit(db: UtenatDB, workId: string, firstId: string, marks: string): Promise<void> {
+  await db.scansion.put({ key: `${workId}|${firstId}`, workId, marks, updated: new Date().toISOString() })
+}
+export async function deleteScansionEdit(db: UtenatDB, workId: string, firstId: string): Promise<void> {
+  await db.scansion.delete(`${workId}|${firstId}`)
 }
 
 // ---- Notes -----------------------------------------------------------------------------

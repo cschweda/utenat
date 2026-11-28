@@ -58,6 +58,29 @@ export interface NoteRow {
   updated: string
 }
 
+/** Your own stress marks for one verse line, where they differ from the suggestion. */
+export interface ScansionRow {
+  /** "<workId>|<first word id of the line>" */
+  key: string
+  workId: string
+  /** Packed marks (core/scansion.ts): words separated by ".", w weak, S strong, "-" none. */
+  marks: string
+  updated: string
+}
+
+/** One line of your own reading of a passage (phase 2, My voice). */
+export interface RecordingRow {
+  id: string
+  passageId: string
+  /** The first and last word ids of the line or unit recorded. */
+  from: string
+  to: string
+  audio: Blob
+  mime: string
+  ms: number
+  created: string
+}
+
 /** A named stretch inside a passage. */
 export interface BeatRow {
   id: string
@@ -102,6 +125,8 @@ export class UtenatDB extends Dexie {
   reviews!: Table<ReviewRow, [string, string]>
   results!: Table<ResultRow, number>
   notes!: Table<NoteRow, string>
+  scansion!: Table<ScansionRow, string>
+  recordings!: Table<RecordingRow, string>
 
   constructor(name = DB_NAME) {
     super(name)
@@ -115,5 +140,7 @@ export class UtenatDB extends Dexie {
     })
     // Version 2 adds notes (approved 2026-11-28); everything else is unchanged.
     this.version(2).stores({ notes: 'id, workId' })
+    // Version 3 adds your stress-mark edits and your recordings (approved 2026-11-28).
+    this.version(3).stores({ scansion: 'key, workId', recordings: 'id, passageId' })
   }
 }

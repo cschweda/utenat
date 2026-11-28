@@ -76,6 +76,36 @@ const styleVars = computed(() => ({ '--text-scale': String(textScale.value), '--
 
 const sceneRoot = ref<HTMLElement>()
 
+// ---- Stress marks (phase 2) ---------------------------------------------------------------
+const scansion = useScansion(work)
+const { stressMarks } = useReaderSettings()
+/** A stretch of a line as words with their marks, when marks are shown. */
+const stressPieces = computed(() => {
+  const w = work.value
+  if (!w || !stressMarks.value || !scansion.byToken.value.size) return undefined
+  const marks = scansion.byToken.value
+  return (from: number, to: number) => {
+    const out: { text: string, marks?: string }[] = []
+    for (let i = from; i <= to; i++) {
+      const m = marks.get(i)
+      if (m) out.push({ text: w.tokens.text[i]!, marks: m })
+      else if (out.length && !out[out.length - 1]!.marks) out[out.length - 1]!.text += w.tokens.text[i]!
+      else out.push({ text: w.tokens.text[i]! })
+    }
+    return out
+  }
+})
+const scanOpen = ref(false)
+const scanLine = ref(-1)
+const scanWords = computed(() => {
+  const w = work.value
+  return w && scanLine.value >= 0 ? (scansion.lineMarks(scanLine.value) ?? []).map(x => ({ text: w.tokens.text[x.token]!, marks: x.marks })) : []
+})
+function editStress(line: number) {
+  scanLine.value = line
+  scanOpen.value = true
+}
+
 // ---- Notes ---------------------------------------------------------------------------------
 const notes = useNotes(work)
 const noteCounts = computed(() => new Map([...notes.byLine.value].map(([l, list]) => [l, list.length])))
@@ -293,6 +323,7 @@ const menuItems = computed(() => {
     { label: `Learn this ${what}`, action: () => { const t = menu.value; closeMenu(); if (t) learnTarget(t) } },
     ...(meaningOn.value ? [{ label: `${utenat.meaning.label} of this ${what}`, action: () => { const t = menu.value; closeMenu(); if (t) meaningTarget(t) } }] : []),
     { label: `Add a note to this ${what}`, action: () => { const t = menu.value; closeMenu(); if (t) noteTarget(t) } },
+    ...(menu.value?.type === 'line' && scansion.hasMarks(menu.value.line) ? [{ label: 'Edit stress marks', action: () => { const t = menu.value; closeMenu(); if (t?.type === 'line') editStress(t.line) } }] : []),
     { label: `Copy this ${what}`, action: () => copy('text') },
     { label: `Copy a link to this ${what}`, action: () => copy('link') },
   ]
@@ -359,7 +390,8 @@ const menuItems = computed(() => {
         <h1 :class="poemTitle ? 'poem-title' : 'sr-only'"><span class="sr-only">{{ meta?.title }}, </span>{{ sceneName }}</h1>
         <p v-if="!work" class="mono loading">Loading {{ meta?.title }}…</p>
         <div v-else ref="sceneRoot">
-          <SceneText :rows="rows" :target="target" :speaking="sayIt.speakingLines.value" :trouble="trouble" :notes="noteCounts" @menu="openMenu" @note="openNotesOn" />
+          <SceneText :rows="rows" :target="target" :speaking="sayIt.speakingLines.value" :trouble="trouble" :notes="noteCounts" :pieces="stressPieces" @menu="openMenu" @note="openNotesOn" />
+        <ScansionDialog v-if="work && scanLine >= 0" v-model:open="scanOpen" :words="scanWords" :suggested="scansion.suggestedFor(scanLine)" :edited="scansion.isEdited(scanLine)" :label="`line ${lineLabel(work, scanLine)}`" @save="(m) => scansion.save(scanLine, m)" @reset="scansion.reset(scanLine)" />
         </div>
         <SelectionBar :root="sceneRoot" :work="work" :library="libraryId" @learn="learnSelection" @meaning="openMeaning" @note="noteFromParts" />
         <NoteDialog v-if="work" v-model:open="noteOpen" :work="work" :notes="noteList" :adding="noteAdding" @add="(a, b, t) => notes.add(a, b, t)" @save="onNoteSave" @remove="onNoteRemove" />

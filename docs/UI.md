@@ -141,6 +141,10 @@ The wordmark, where you are (mono), then **Security**, **Technical**, **Settings
 
 **Build** and **Listen** join Read, Hide, Recite, and Review in the passage page's Practice grid. Build runs as Recite on a growing stretch: the drill panel's label reads "Build · stage 2 of 4", and when a stage is done a large accent **Next: add beat 3** (or "add the next lines") sits above Again. **Listen** shows the text as in Read, with the line being read highlighted, and puts a Listen panel where Say it and the beats were (at the foot of the screen on the phone): a large **Listen** button (Stop while reading), the reading count ("Reading 2 of 5"), and two choices, Readings (1, 3, 5, 10, or until stopped) and Pause (none, 2 or 5 seconds).
 
+### Stress marks
+
+With **Stress marks over verse** on (the Text settings, or Settings), each word of a verse line carries its marks above it as ruby text: ˘ weak, / strong, mono 13px in `--mu`, the verse's line height raised to make room. Prose has none. A verse line's menu offers **Edit stress marks**: a dialog listing the line's words, each syllable a 36px square button (filled when strong, `aria-pressed`), with Save and, once edited, **Back to the suggestion**. The marks are labelled approximate wherever they are offered.
+
 ### Notes
 
 The selection bar offers **Note**; each line's and speech's menu offers "Add a note to this line/speech". A line with notes ends in a small tag ("note", or "note 2"), mono 11px with a 3px accent bar on its left, which opens them. The note dialog (a modal; a sheet on the phone) shows the words each note is on, muted beside a 3px `--ol` rule, then the note in an editable box with Save and Delete (press twice); a new note gets its own box and **Save note**. The rail and the phone's scenes sheet list **Your notes** in reading order (line, then the note's start), each opening its note. Notes show in the reader and in a passage's Read mode only.

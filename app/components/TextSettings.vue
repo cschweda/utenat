@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { textScale, lineSpacing, ranges, step } = useReaderSettings()
+const { textScale, lineSpacing, ranges, step, stressMarks, setStressMarks } = useReaderSettings()
 const pct = (v: number) => `${Math.round(v * 100)}%`
 </script>
 
@@ -17,6 +17,10 @@ const pct = (v: number) => `${Math.round(v * 100)}%`
       <output class="val" aria-live="polite">{{ pct(lineSpacing) }}</output>
       <button type="button" class="btn" :disabled="lineSpacing >= ranges.lineSpacing.max" @click="step('lineSpacing', 1)">+<span class="sr-only"> looser line spacing</span></button>
     </div>
+    <label class="stress">
+      <input type="checkbox" :checked="stressMarks" @change="setStressMarks(($event.target as HTMLInputElement).checked)">
+      <span>Stress marks over verse <span class="approx">(˘ weak, / strong; approximate)</span></span>
+    </label>
   </div>
 </template>
 
@@ -31,4 +35,7 @@ const pct = (v: number) => `${Math.round(v * 100)}%`
 }
 .btn:hover:not(:disabled) { border-color: var(--fg); }
 .btn:disabled { color: var(--mu); cursor: default; }
+.stress { display: flex; align-items: center; gap: 10px; min-height: var(--target); cursor: pointer; font-size: 14px; }
+.stress input { width: 20px; height: 20px; accent-color: var(--ac); }
+.approx { color: var(--mu); font-family: var(--mono); font-size: 12px; }
 </style>

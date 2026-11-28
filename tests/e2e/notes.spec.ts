@@ -68,7 +68,7 @@ test('a note can be added from a selection, and goes into a backup', async ({ pa
   await page.getByRole('button', { name: 'Download a backup' }).click()
   const { readFileSync } = await import('node:fs')
   const backup = JSON.parse(readFileSync((await (await download).path())!, 'utf8'))
-  expect(backup.format).toBe(2)
+  expect(backup.format).toBeGreaterThanOrEqual(3) // format 2 added notes; 3 stress-mark edits
   expect(backup.tables.notes.map((n: { text: string }) => n.text)).toEqual(['The question of whether to go on.'])
 })
 

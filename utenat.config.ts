@@ -604,9 +604,10 @@ const config = {
     promptAfterDays: 7,
     /**
      * [fixed] The backup file's format version. Raise it only with a migration in
-     * app/storage/backup.ts. 2 added notes; a format 1 backup restores with no notes.
+     * app/storage/backup.ts. 2 added notes, 3 stress-mark edits; an older backup restores
+     * with none of what it lacks.
      */
-    formatVersion: 2,
+    formatVersion: 3,
   },
 
   // ---------------------------------------------------------------------------------

@@ -67,6 +67,7 @@ const tools = [
   { area: 'Speech', items: 'The browser\'s Web Speech API, with device voices' },
   { area: 'Modern meaning', items: `${providers.map(p => p.name).join(' and ')}, called from the browser with your key (the Anthropic TypeScript SDK; OpenAI's REST API)` },
   { area: 'Diagrams', items: 'Mermaid, drawn in your browser on this page only' },
+  { area: 'Stress marks', items: 'The CMU Pronouncing Dictionary (BSD license), fitted to the meter at build time; approximate' },
   { area: 'Tests', items: 'Vitest (unit), Playwright (browser, desktop and phone), axe-core (accessibility)' },
   { area: 'Build', items: 'Node 24, pnpm 12, converters in TypeScript for the texts' },
   { area: 'Hosting', items: 'A DigitalOcean droplet run with Laravel Forge; nginx; Let\'s Encrypt certificates; DNS at DNSimple' },

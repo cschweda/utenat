@@ -36,3 +36,18 @@ export function fetchWork(workId: string): Promise<Work> {
 export function forgetWork(workId: string) {
   cache.delete(workId)
 }
+
+const scansionCache = new Map<string, Promise<Record<string, string> | undefined>>()
+/** The suggested stress marks of a bundled work (scripts/scansion.ts), or none. */
+export function fetchScansion(workId: string): Promise<Record<string, string> | undefined> {
+  let p = scansionCache.get(workId)
+  if (!p) {
+    const url = (useRuntimeConfig().public.scansionUrls as Record<string, string> | undefined)?.[workId]
+    p = url
+      ? fetch(url).then(r => (r.ok ? r.json() : undefined)).then((f: { lines?: Record<string, string> } | undefined) => f?.lines)
+      : Promise.resolve(undefined)
+    p.catch(() => scansionCache.delete(workId))
+    scansionCache.set(workId, p)
+  }
+  return p
+}

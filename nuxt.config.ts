@@ -1,5 +1,5 @@
 import { createHash } from 'node:crypto'
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import utenat from './utenat.config'
 
@@ -21,18 +21,25 @@ const uiIcons = [
  * so nginx can cache it for a year (utenat.config.ts, headers.cache). Returns the
  * table the app uses to find each work: "shakespeare/macbeth" → "/data/shakespeare/macbeth.1a2b3c4d5e6f.json".
  */
-function publishData(publicDir: string): Record<string, string> {
-  const urls: Record<string, string> = {}
+function publishData(publicDir: string): { works: Record<string, string>, scansion: Record<string, string> } {
+  const works: Record<string, string> = {}
+  const scansion: Record<string, string> = {}
+  const publish = (library: string, file: string, stem: string) => {
+    const buf = readFileSync(file)
+    const name = `${stem}.${createHash('sha256').update(buf).digest('hex').slice(0, 12)}.json`
+    writeFileSync(join(publicDir, 'data', library, name), buf)
+    return `/data/${library}/${name}`
+  }
   for (const [library, lib] of Object.entries(utenat.libraries)) {
     mkdirSync(join(publicDir, 'data', library), { recursive: true })
     for (const w of lib.works) {
-      const buf = readFileSync(join(lib.outDir, `${w.slug}.json`))
-      const name = `${w.slug}.${createHash('sha256').update(buf).digest('hex').slice(0, 12)}.json`
-      writeFileSync(join(publicDir, 'data', library, name), buf)
-      urls[`${library}/${w.slug}`] = `/data/${library}/${name}`
+      works[`${library}/${w.slug}`] = publish(library, join(lib.outDir, `${w.slug}.json`), w.slug)
+      // The suggested stress marks (scripts/scansion.ts), when the work has verse.
+      const marks = join(lib.outDir, `${w.slug}.scansion.json`)
+      if (existsSync(marks)) scansion[`${library}/${w.slug}`] = publish(library, marks, `${w.slug}.scansion`)
     }
   }
-  return urls
+  return { works, scansion }
 }
 
 /** The web app manifest, written at build time from utenat.config.ts. */
@@ -64,7 +71,9 @@ export default defineNuxtConfig({
       const dir = join(nuxt.options.rootDir, 'node_modules/.cache/utenat-public')
       mkdirSync(dir, { recursive: true })
       // Nuxt types runtime config from its values; the table is keyed by any work id.
-      ;(nuxt.options.runtimeConfig.public as Record<string, unknown>).workUrls = publishData(dir)
+      const published = publishData(dir)
+      ;(nuxt.options.runtimeConfig.public as Record<string, unknown>).workUrls = published.works
+      ;(nuxt.options.runtimeConfig.public as Record<string, unknown>).scansionUrls = published.scansion
       ;(nuxt.options.runtimeConfig.public as Record<string, unknown>).appVersion = JSON.parse(readFileSync(join(nuxt.options.rootDir, 'package.json'), 'utf8')).version
       nuxt.hook('nitro:config', (nitro) => {
         writeFileSync(join(dir, 'manifest.webmanifest'), JSON.stringify(manifest(), null, 2) + '\n')

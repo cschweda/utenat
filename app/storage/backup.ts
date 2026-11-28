@@ -4,9 +4,9 @@
 import utenat from '../../utenat.config.ts'
 import type { UtenatDB } from './db.ts'
 
-export const TABLES = ['settings', 'texts', 'passages', 'beats', 'reviews', 'results', 'notes'] as const
+export const TABLES = ['settings', 'texts', 'passages', 'beats', 'reviews', 'results', 'notes', 'scansion'] as const
 /** Tables a backup of an earlier format may lack: restored as empty. */
-const ADDED_LATER: Partial<Record<TableName, number>> = { notes: 2 }
+const ADDED_LATER: Partial<Record<TableName, number>> = { notes: 2, scansion: 3 }
 export type TableName = (typeof TABLES)[number]
 
 export interface Backup {
@@ -100,6 +100,7 @@ export function isUsage(v: unknown): boolean {
  */
 export const RESTORABLE: Record<string, (v: unknown) => boolean> = {
   textScale: inRange(utenat.reader.textScale),
+  stressMarks: isBool,
   lineSpacing: inRange(utenat.reader.lineSpacing),
   voiceRate: inRange(utenat.voice.rate),
   alternateVoices: isBool,
@@ -120,6 +121,11 @@ export async function restoreBackup(db: UtenatDB, b: Backup): Promise<void> {
     && typeof n.id === 'string' && /^[a-z0-9]{1,32}$/i.test(n.id) && typeof n.workId === 'string' && n.workId.length <= 200
     && wordId(n.from) && wordId(n.to) && typeof n.text === 'string' && n.text.length <= utenat.notes.maxChars
     && typeof n.sourceVersion === 'string' && typeof n.created === 'string' && typeof n.updated === 'string') as Backup['tables']['notes']
+  // Stress-mark edits: a known key shape and marks made only of w, S, "-", and ".".
+  tables.scansion = ((tables.scansion ?? []) as Record<string, unknown>[]).filter(r => !!r && typeof r === 'object'
+    && typeof r.key === 'string' && r.key.length <= 260 && typeof r.workId === 'string' && r.key.startsWith(`${r.workId}|`)
+    && wordId(r.key.slice(r.workId.length + 1)) && typeof r.marks === 'string' && /^[wS.-]{1,400}$/.test(r.marks)
+    && typeof r.updated === 'string') as Backup['tables']['scansion']
   tables.settings = (tables.settings as { key?: unknown, value?: unknown }[]).filter(r =>
     typeof r?.key === 'string' && Object.hasOwn(RESTORABLE, r.key) && RESTORABLE[r.key]!(r.value)) as Backup['tables']['settings']
   // A text in the texts table is always your own, whatever the file claims: its work is

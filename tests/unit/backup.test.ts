@@ -185,3 +185,13 @@ describe('notes in backups', () => {
     expect((await db.notes.toArray()).map(n => n.id)).toEqual(['abcdefgh'])
   })
 })
+
+describe('stress-mark edits in backups', () => {
+  it('keeps only well-formed edits', async () => {
+    const db = new UtenatDB(`scan-${Math.random()}`)
+    const good = { key: 'shakespeare/hamlet|w0012340', workId: 'shakespeare/hamlet', marks: 'w.S.w.Sw', updated: '2026-11-28' }
+    await restoreBackup(db, { app: 'utenat', format: 3, schema: 3, exported: new Date().toISOString(),
+      tables: { settings: [], texts: [], passages: [], beats: [], reviews: [], results: [], notes: [], scansion: [good, { ...good, key: 'other|w1', marks: 'w' }, { ...good, key: 'shakespeare/hamlet|w0012350', marks: '<b>' }] } } as never)
+    expect((await db.scansion.toArray()).map(r => r.key)).toEqual(['shakespeare/hamlet|w0012340'])
+  })
+})

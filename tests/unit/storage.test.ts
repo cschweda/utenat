@@ -30,9 +30,9 @@ afterEach(async () => {
 })
 
 describe('storage', () => {
-  it('opens with schema version 2 and the seven approved tables (notes added 2026-11-28)', () => {
-    expect(db.verno).toBe(2)
-    expect(db.tables.map(t => t.name).sort()).toEqual(['beats', 'notes', 'passages', 'results', 'reviews', 'settings', 'texts'])
+  it('opens with schema version 3 and the nine approved tables (notes, scansion, recordings added 2026-11-28)', () => {
+    expect(db.verno).toBe(3)
+    expect(db.tables.map(t => t.name).sort()).toEqual(['beats', 'notes', 'passages', 'recordings', 'results', 'reviews', 'scansion', 'settings', 'texts'])
   })
 
   it('saves a passage by word id with its source version, and lists it for the work', async () => {

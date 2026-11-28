@@ -5,7 +5,15 @@ export type MenuTarget =
   | { type: 'line', line: number, el: HTMLElement }
   | { type: 'speech', speech: number, el: HTMLElement }
 
-const props = defineProps<{ rows: Row[], target?: string, speaking?: ReadonlySet<number>, trouble?: ReadonlyMap<number, number>, notes?: ReadonlyMap<number, number> }>()
+const props = defineProps<{
+  rows: Row[]
+  target?: string
+  speaking?: ReadonlySet<number>
+  trouble?: ReadonlyMap<number, number>
+  notes?: ReadonlyMap<number, number>
+  /** Stress marks (when shown): a stretch of a verse line as words, each with its marks. */
+  pieces?: (from: number, to: number) => { text: string, marks?: string }[]
+}>()
 
 /** The trouble-spot bar's style for a line: one of five steps of --mark, or nothing. */
 const heat = (line: number) => {
@@ -111,10 +119,13 @@ watch(() => props.speaking, (lines) => {
         </button>
         <div class="heat" :style="heat(row.printed.line)" :role="heatLabel(row.printed.line) ? 'img' : undefined" :aria-label="heatLabel(row.printed.line)" :aria-hidden="heatLabel(row.printed.line) ? undefined : 'true'" />
         <div class="verse">
-          <span class="t">
+          <span class="t" :class="{ marked: !!pieces }">
             <template v-for="s in row.printed.segments" :key="segKey(s)">
               <span v-if="s.gap" class="gap" role="img" aria-label="a blank the editors left in the text" />
               <span v-else-if="s.stage" class="sd">{{ s.text }}</span>
+              <template v-else-if="pieces">
+                <template v-for="(pc, k) in pieces(s.from, s.to)" :key="k"><ruby v-if="pc.marks">{{ pc.text }}<rp>(</rp><rt aria-hidden="true">{{ pc.marks }}</rt><rp>)</rp></ruby><template v-else>{{ pc.text }}</template></template>
+              </template>
               <template v-else>{{ s.text }}</template>
             </template>
           </span>
@@ -165,6 +176,11 @@ watch(() => props.speaking, (lines) => {
 /* Stage directions: italic, secondary color. */
 .sd-row { margin: 12px 0 12px 72px; font-style: italic; color: var(--mu); font-size: calc(18px * var(--text-scale)); line-height: 1.4; }
 .sd { font-style: italic; color: var(--mu); }
+
+/* Stress marks: drawn above each word (˘ weak, / strong), in the secondary color. */
+.t.marked { line-height: calc(var(--lh, 1.35) * 1.6); }
+.t ruby { ruby-position: over; }
+.t rt { font-family: var(--mono); font-size: 13px; font-weight: 400; color: var(--mu); letter-spacing: .3em; }
 
 /* A line with your notes: a small accent-ruled tag after its words, opening them. */
 .notemark {

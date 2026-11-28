@@ -19,7 +19,8 @@
     "check": "pnpm typecheck && pnpm test && pnpm generate && pnpm test:e2e",
     "convert": "node scripts/convert-folger.ts && node scripts/convert-poems.ts",
     "nginx-conf": "node scripts/nginx-conf.ts",
-    "security-readme": "node scripts/security-readme.ts"
+    "security-readme": "node scripts/security-readme.ts",
+    "scansion": "node scripts/scansion.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
