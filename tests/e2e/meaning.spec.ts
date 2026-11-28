@@ -235,10 +235,10 @@ test('an API error is always logged, with everything the provider said, and neve
   await expect(page.getByRole('dialog').getByRole('alert')).toBeVisible()
   await page.goto('/logs')
   const log = page.locator('#log')
-  await expect(log).toContainText('API error (bad-key): Anthropic did not accept this API key')
+  await expect(log).toContainText('API error (bad-key): The provider did not accept the API key.')
   await expect(log).toContainText('"status": 401')
   await expect(log).toContainText('"type": "authentication_error"')
-  await expect(log).toContainText('"message": "invalid x-api-key"')
+  await expect(log).not.toContainText('invalid x-api-key') // a rejected key's message is not kept
   await expect(log).toContainText('"model": "claude-haiku-5-5"')
   const stored = await page.evaluate(() => localStorage.getItem('utenat-debug-log') ?? '')
   expect(stored).not.toContain('loggedNeverEver')
@@ -246,4 +246,19 @@ test('an API error is always logged, with everything the provider said, and neve
   const download = page.waitForEvent('download')
   await log.getByRole('button', { name: 'Download the log' }).click()
   expect((await download).suggestedFilename()).toMatch(/^utenat-debug-\d{4}-\d{2}-\d{2}\.json$/)
+})
+
+test('an out-of-credit error is logged with the provider’s own message', async ({ page }) => {
+  await page.route('https://api.openai.com/**', async (route: Route) => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors })
+    await route.fulfill({ status: 429, headers: cors, contentType: 'application/json', body: JSON.stringify({ error: { message: 'You exceeded your current quota, please check your plan and billing details.', type: 'insufficient_quota', code: 'insufficient_quota' } }) })
+  })
+  await saveKey(page, 'OpenAI', 'sk-openai-broke-logged')
+  await askAboutToBe(page)
+  await expect(page.getByRole('dialog').getByRole('alert')).toBeVisible()
+  await page.goto('/logs')
+  const log = page.locator('#log')
+  await expect(log).toContainText('API error (credit)')
+  await expect(log).toContainText('You exceeded your current quota')
+  await expect(log).toContainText('"code": "insufficient_quota"')
 })

@@ -27,10 +27,17 @@ const SECRET = /\b(sk-[^\s"'`,;)]*[A-Za-z0-9*]|Bearer\s+[A-Za-z0-9._~+/=-]{8,}|[
 export function redact(s: string, secrets: readonly string[] = []): string {
   let out = s
   for (const secret of secrets.filter(Boolean)) {
-    for (const piece of [secret, ...secret.split(/[^A-Za-z0-9_-]+/).filter(x => x.length >= 6)]) out = out.split(piece).join('[redacted]')
+    // The whole key, then every 6-character run of it, wherever it appears.
+    out = out.split(secret).join('[redacted]')
+    for (let i = 0; i + 6 <= secret.length; i++) {
+      const piece = secret.slice(i, i + 6)
+      if (out.includes(piece)) out = out.split(piece).join('[redacted]')
+    }
   }
-  return out.replace(SECRET, '[redacted]')
+  // A masked token of any prefix ("sk-proj-****abcd", "abc…xyz") goes too.
+  return out.replace(MASKED, '[redacted]').replace(SECRET, '[redacted]')
 }
+const MASKED = /[A-Za-z0-9_.-]*(?:\*{3,}|…|\.{3,})[A-Za-z0-9_-]*/g
 let secretsNow: readonly string[] = []
 function clean(v: unknown, depth = 0): unknown {
   if (typeof v === 'string') return redact(v, secretsNow).slice(0, 4000)

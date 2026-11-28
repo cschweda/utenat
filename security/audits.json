@@ -7,7 +7,7 @@
       "title": "Review of the audit fixes",
       "method": "Automated security review of the commit that fixed the red and blue team findings.",
       "scope": "rebuild.sh, app/storage/backup.ts, app/composables/useMeaning.ts.",
-      "summary": "Twelve findings in the fixes themselves, over four commits, all about failing closed and keeping secrets out of logs. All fixed or mitigated the same day.",
+      "summary": "Fourteen findings in the fixes themselves, over five commits, all about failing closed and keeping secrets and text out of logs. All fixed or mitigated the same day.",
       "findings": [
         {
           "id": "F1",
@@ -104,6 +104,22 @@
           "issue": "A key in an unusual shape, or a provider message quoting a masked key (sk-proj-****abcd), could get past the pattern.",
           "fix": "The key in use is removed from every logged string by its exact value and by its longer pieces, and the pattern also covers masked keys. Unit-tested.",
           "status": "fixed"
+        },
+        {
+          "id": "F13",
+          "severity": "medium",
+          "title": "A masked or partly quoted key could reach the log",
+          "issue": "A provider message quoting a masked key with an unfamiliar prefix, or a short piece of the key, could get past the redaction.",
+          "fix": "Masked tokens of any prefix (****, …) are removed, and so is every 6-character run of the key in use. For a rejected key the log keeps only the status, type, code, and request id, not the provider's message.",
+          "status": "fixed"
+        },
+        {
+          "id": "F14",
+          "severity": "medium",
+          "title": "Provider free text in the always-on log",
+          "issue": "The always-on API error log kept the provider's message for every kind of error, including requests about the reader's own texts, where it could echo part of the text.",
+          "fix": "For the reader's own texts, a rejected key, or a refusal, the log keeps a fixed summary with the status, type, code, and request id only. For bundled texts the provider's own message is kept for other errors (no credit, rate limits, bad requests), because it is what tells the cause apart, as the reader asked.",
+          "status": "mitigated"
         }
       ],
       "verified": []

@@ -8,9 +8,11 @@ describe('the debug log never keeps a key', () => {
     expect(redact('sk-ant-api03-xyzXYZ0987654321')).toBe('[redacted]')
     expect(redact('invalid x-api-key')).toBe('invalid x-api-key')
     expect(redact('Incorrect API key provided: sk-proj-****abcd.')).toBe('Incorrect API key provided: [redacted].')
+    expect(redact('key AIza****Xy9 rejected')).toBe('key [redacted] rejected')
   })
   it('removes the exact key in use, and pieces of it, whatever their shape', () => {
     const key = 'abc.def-ghijkl:mnopqr'
-    expect(redact(`key was abc.def-ghijkl:mnopqr and def-ghijkl was seen`, [key])).toBe('key was [redacted] and [redacted] was seen')
+    expect(redact(`key was abc.def-ghijkl:mnopqr and def-ghijkl was seen`, [key])).not.toMatch(/ghijkl|mnopqr/)
+    expect(redact('the key ends in jkl:mnopqr', [key])).not.toContain('mnopqr')
   })
 })

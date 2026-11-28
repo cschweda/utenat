@@ -335,15 +335,28 @@ export function useMeaning() {
         // request id); its full response body is not, and for a refusal neither is the
         // model's own explanation, which could echo the text. The key in use is scrubbed
         // by its exact value as well as by pattern.
+        // The provider's own words are kept only where they tell the cause and cannot hold
+        // the key or the reader's own text: not for a rejected key (status and type say it),
+        // not for a refusal, and not for the reader's own texts.
         const d = pr?.detail
+        const freeText = !opts.mine && pr && !['bad-key', 'refused'].includes(pr.kind)
         const said = d && {
           status: d.status,
           type: d.type,
           code: d.code,
-          message: pr?.kind === 'refused' ? undefined : d.message,
+          message: freeText ? d.message : undefined,
           requestId: d.requestId,
         }
-        debugLog('meaning', `API error (${pr?.kind ?? 'unknown'}): ${pr?.kind === 'refused' ? 'The model declined to answer for this passage.' : (pr?.message ?? String(e))}`, { ...about, ms: Math.round(performance.now() - started), kind: pr?.kind, provider_said: said }, { always: true, secrets: [key] })
+        const summary: Record<string, string> = {
+          'bad-key': 'The provider did not accept the API key.',
+          'refused': 'The model declined to answer for this passage.',
+          'credit': 'The provider account cannot pay for this request.',
+          'rate': 'The provider is limiting requests.',
+          'network': 'The provider could not be reached.',
+          'no-key': 'No API key is set.',
+        }
+        const msg = freeText ? (pr?.message ?? String(e)) : (summary[pr?.kind ?? ''] ?? 'The request failed.')
+        debugLog('meaning', `API error (${pr?.kind ?? 'unknown'}): ${msg}`, { ...about, ms: Math.round(performance.now() - started), kind: pr?.kind, provider_said: said }, { always: true, secrets: [key] })
         throw e
       }
     },

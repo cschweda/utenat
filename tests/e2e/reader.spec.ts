@@ -74,7 +74,8 @@ test.describe('the line and speech menu', () => {
     await expect(item).toBeVisible()
     await expectNoAxeViolations(page)
     await item.click()
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe(`${baseURL}/shakespeare/macbeth/1.7#7`)
+    // Copying is asynchronous: wait for the clipboard rather than read it at once.
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe(`${baseURL}/shakespeare/macbeth/1.7#7`)
     await expect(opener).toBeFocused()
   })
 
@@ -82,7 +83,7 @@ test.describe('the line and speech menu', () => {
     await page.goto('/shakespeare/macbeth/1.1')
     await page.getByRole('button', { name: 'SECOND WITCH: speech options' }).first().click()
     await page.getByRole('menuitem', { name: 'Copy this speech' }).click()
-    expect(await page.evaluate(() => navigator.clipboard.readText())).toBe('When the hurly-burly’s done,\nWhen the battle’s lost and won.')
+    await expect.poll(() => page.evaluate(() => navigator.clipboard.readText())).toBe('When the hurly-burly’s done,\nWhen the battle’s lost and won.')
   })
 
   test('closes with Escape and returns focus to the line number', async ({ page }) => {
