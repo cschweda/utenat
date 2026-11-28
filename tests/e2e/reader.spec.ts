@@ -61,6 +61,21 @@ test.describe('the reader', () => {
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Epilogue/)
   })
 
+  test('every prose line’s number can be pressed: none lies on another', async ({ page }) => {
+    for (const path of ['/shakespeare/henry-v/3.4', '/shakespeare/the-taming-of-the-shrew/induction.1', '/shakespeare/hamlet/2.2']) {
+      await page.goto(path)
+      await page.locator('.pn').first().waitFor()
+      await page.waitForTimeout(400)
+      const covered = await page.locator('.pn').evaluateAll(els => els.flatMap((e) => {
+        e.scrollIntoView({ block: 'center', behavior: 'instant' })
+        const r = e.getBoundingClientRect()
+        const top = document.elementFromPoint(r.x + r.width / 2, r.y + r.height / 2)
+        return top && (e.contains(top) || top.contains(e)) ? [] : [`${e.getAttribute('aria-label')} under ${top?.getAttribute('aria-label')}`]
+      }))
+      expect(covered, path).toEqual([])
+    }
+  })
+
   test('says so when a play or scene does not exist', async ({ page }) => {
     await page.goto('/shakespeare/macbeth/9.9')
     await expect(page.getByRole('heading', { name: 'Not found' })).toBeVisible()

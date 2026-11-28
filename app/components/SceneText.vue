@@ -69,14 +69,43 @@ function stepShares() {
   }
 }
 
+/**
+ * Prose: printed lines can be short enough for two to begin on one row of a wide screen,
+ * which would put their numbers on top of each other. They share the margin side by side.
+ */
+function spreadNumbers() {
+  const el = root.value
+  if (!el) return
+  for (const box of el.querySelectorAll<HTMLElement>('.prose')) {
+    const all = [...box.querySelectorAll<HTMLElement>('.pn')]
+    for (const n of all) n.style.left = n.style.minWidth = n.style.width = ''
+    const gutter = parseFloat(getComputedStyle(box).paddingLeft) || 0
+    const tops = all.map(n => n.offsetTop)
+    const tall = all.map(n => n.offsetHeight)
+    for (let i = 0; i < all.length;) {
+      let j = i + 1
+      while (j < all.length && tops[j]! < tops[i]! + tall[i]! - 2) j++
+      if (j - i > 1) {
+        const w = Math.floor(gutter / (j - i))
+        for (let k = i; k < j; k++) Object.assign(all[k]!.style, { left: `${(k - i) * w}px`, minWidth: '0', width: `${w}px` })
+      }
+      i = j
+    }
+  }
+}
+function arrange() {
+  stepShares()
+  spreadNumbers()
+}
+
 let observer: ResizeObserver | undefined
 onMounted(() => {
-  nextTick(stepShares)
-  observer = new ResizeObserver(() => stepShares())
+  nextTick(arrange)
+  observer = new ResizeObserver(() => arrange())
   if (root.value) observer.observe(root.value)
 })
 onBeforeUnmount(() => observer?.disconnect())
-watch(() => props.rows, () => nextTick(stepShares))
+watch(() => [props.rows, props.runs, props.pieces], () => nextTick(arrange))
 
 // Keep the line being read in view, without animation when reduced motion is asked for.
 watch(() => props.speaking, (lines) => {
