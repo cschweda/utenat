@@ -51,7 +51,9 @@ function stressesOf(d: Dict, w: string): string | undefined {
 
 /** A rough syllable count for a word not in the dictionary: groups of vowels, less a silent final e. */
 function estimate(w: string): number {
-  const groups = w.toLowerCase().replace(/[^a-z]/g, '').match(/[aeiouy]+/g)?.length ?? 1
+  // "-ed" is silent unless it follows t or d ("untrimmed", but "wanted"); so is "-es" after most letters.
+  w = w.toLowerCase().replace(/[^a-z]/g, '').replace(/([^aeioutd])ed$/, '$1d').replace(/([^aeioucsxzgh])es$/, '$1s')
+  const groups = w.match(/[aeiouy]+/g)?.length ?? 1
   return Math.max(1, groups - (/[^aeiou]e$/.test(w) && groups > 1 ? 1 : 0))
 }
 
@@ -87,31 +89,81 @@ const iambic: Pattern = i => (i % 2 ? 'S' : 'w')
 const inverted: Pattern = i => (i === 0 ? 'S' : i === 1 ? 'w' : i % 2 ? 'S' : 'w')
 const trochaic: Pattern = i => (i % 2 ? 'w' : 'S')
 
+/**
+ * Other lengths a word is commonly said at in early modern verse, besides the dictionary's:
+ * "our", "fire", "heaven", "spirit" and "being" as one syllable, "every" as two, and "-ious",
+ * "-ience" and the like run together. Only these are tried, so a line is never made to fit
+ * by dropping a syllable anyone would sound.
+ */
+export function variants(printed: string, s: string): string[] {
+  const w = printed.toLowerCase().replace(/[‘’`]/g, '\'')
+  if (s.length === 2 && /^(our|ours|hours?|fires?|fired|desire|power|powers|flowers?|towers?|bowers?|showers?|tire|ire|lyre|choir|squire|heavens?|heav'n|heaven's|seven|eleven|even|evil|devils?|spirits?|either|neither|whether|being|doing|going|seeing|dying|lying|flying|having|given|driven|riven|stolen|fallen|prayers?|lower|higher|nearer|poet|poem|quiet|cruel|jewels?|dial|trial|lion|riot|iron|ruin|violet|over|ever|never)$/.test(w)) return [s, '?']
+  if (/^(desires?|desired|entire|retire|inspire|aspire|acquire|require|attire|admire)$/.test(w) && s.length === 3) return [s, '01']
+  if (s.length >= 3) {
+    const cut = (i: number) => s.slice(0, i) + s.slice(i + 1)
+    // every, several, flattering, temperate, memory, natural: the light middle syllable.
+    if (/(every|several|different|general|temperate|reverence|sovereign|interest|flattering|wandering|suffering|offering|whispering|glittering|slumbering|memory|victory|history|mystery|misery|enemy|enemies|natural|capital|marvelous|dangerous|prosperous|amorous|murderous|perilous|poisonous|ignorant|innocent|ministers?|unnatural|majesty|medicine|prisoner|prisoners|traveler|heavenly)$/.test(w)) {
+      const i = s.lastIndexOf('0', s.length - 2)
+      if (i > 0) return [s, cut(i)]
+    }
+    // -ious, -ience, -ient, -ion(s) after a vowel sound, -ual, -uous, -ier, -iest: two syllables said as one.
+    if (/(ious|eous|uous|ience|iences|ient|iance|iant|ual|ually|ial|ier|iest|ius|ium|ia|io|ian|ians|iage)('s)?$/.test(w) && s.endsWith('00')) return [s, s.slice(0, -1)]
+  }
+  return [s]
+}
+
 /** The marks for a line, one string per word, fitted to the best meter. */
 export function scanLine(d: Dict, words: readonly string[]): Marks[] {
-  const per = words.map(w => wordStresses(d, w))
-  const syl: { s: string, fn: boolean, mono: boolean }[] = []
-  per.forEach((s, k) => {
-    for (const c of s) syl.push({ s: c, fn: FUNCTION.has(words[k]!.toLowerCase().replace(/[‘’']/g, '\'')), mono: s.length === 1 })
+  const base = words.map(w => wordStresses(d, w))
+  const fn = words.map(w => FUNCTION.has(w.toLowerCase().replace(/[‘’']/g, '\'')))
+  let choices: { per: string[], cost: number }[] = [{ per: [], cost: 0 }]
+  base.forEach((s, k) => {
+    const v = variants(words[k]!, s)
+    // At most 64 readings of a line are tried.
+    const use = choices.length * v.length > 64 ? v.slice(0, 1) : v
+    choices = choices.flatMap(c => use.map((x, i) => ({ per: [...c.per, x], cost: c.cost + (i ? 0.3 : 0) })))
   })
-  const n = syl.length
-  const cost = (pat: Pattern) => syl.reduce((sum, x, i) => {
-    const want = pat(i, n)
-    if (!x.mono && x.s === '1' && want === 'w') return sum + 2
-    if (!x.mono && x.s === '0' && want === 'S') return sum + 1
-    if (x.mono && x.fn && want === 'S') return sum + 0.4
-    if (x.mono && !x.fn && x.s !== '?' && want === 'w') return sum + 0.2
-    return sum
-  }, 0)
   const pats: Pattern[] = [iambic, inverted, trochaic]
-  const best = pats.reduce((a, b) => (cost(b) < cost(a) ? b : a))
+  let best: { per: string[], pat: Pattern, cost: number } | undefined
+  for (const c of choices) {
+    const n = c.per.reduce((m, s) => m + s.length, 0)
+    for (const pat of pats) {
+      let cost = c.cost + (pat === inverted ? 0.5 : 0)
+      // A beat the line cannot fill, and forms English verse hardly uses: a trochaic line of
+      // five beats or more, an iambic line of six. Possible, but only with no better reading.
+      if (pat === trochaic) cost += n >= 9 ? 2.5 : 0
+      else if (n === 12 && !lastWeak(c.per)) cost += 0.6
+      let i = 0
+      c.per.forEach((s, k) => {
+        for (let j = 0; j < s.length; j++) {
+          const want = pat(i++, n)
+          const x = s[j]
+          const mono = s.length === 1
+          if (!mono && x === '1' && want === 'w') cost += 2
+          else if (!mono && x === '0' && want === 'S') cost += promotable(s, j) ? 0.3 : 1
+          else if (mono && fn[k] && want === 'S') cost += 0.4
+          else if (mono && !fn[k] && x !== '?' && want === 'w') cost += 0.4
+        }
+      })
+      if (!best || cost < best.cost - 1e-9) best = { per: c.per, pat, cost }
+    }
+  }
+  const { per, pat } = best!
+  const n = per.reduce((m, s) => m + s.length, 0)
   let i = 0
-  return per.map(s => [...s].map((c) => {
-    const want = best(i++, n)
+  return per.map(s => [...s].map((c, j) => {
+    const want = pat(i++, n)
     if (s.length > 1 && c === '1') return 'S'
-    if (s.length > 1 && c === '0') return 'w'
+    if (s.length > 1 && c === '0') return promotable(s, j) ? want : 'w'
     return want
   }).join(''))
+}
+
+/** A light syllable two away from its word's stress can carry a beat ("consequence", "harbinger"). */
+const promotable = (s: string, j: number) => s.length >= 3 && s[j - 1] !== '1' && s[j + 1] !== '1'
+const lastWeak = (per: readonly string[]) => {
+  const s = [...per].reverse().find(Boolean) ?? ''
+  return s.length > 1 && s.endsWith('0')
 }
 
 /** A line's marks as one string, words separated by "." ("w.S.w.Sw"); an elided word is "-". */

@@ -12,7 +12,7 @@ import { loadWork } from '../core/work.ts'
 import type { Work } from '../core/work.ts'
 import utenat from '../utenat.config.ts'
 
-export const METHOD = 'cmudict-meter-1'
+export const METHOD = 'cmudict-meter-2'
 
 export interface ScansionFile {
   schema: 1

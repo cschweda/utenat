@@ -6,6 +6,8 @@ All notable changes to Utenat are recorded here. The format follows [Keep a Chan
 
 ### Added
 
+- Fixed: on phones the selection bar could run off the left edge of the screen.
+- **Meter.** The reader names the meter of a line, a speech, a selection, or a whole scene or poem, with each line's marks. A Meter page explains meter and scansion. Stress marks are better: commonly contracted words ("heaven", "our", "every"), silent "-ed", and light endings that carry a beat. Your own edited marks are kept.
 - **Social card.** Shared links now show the card (`og:image`), which the site had never declared.
 - **The King James Bible**: all 66 books (1769 text, from eBible.org), a chapter at a time, drilled by the verse. The translators' added words are italic. With suggested passages, and a notice about printing in the United Kingdom.
 - **All of Shakespeare** (phase 4): 32 more plays, the sonnets, *Venus and Adonis*, *Lucrece*, and *The Phoenix and Turtle*, from Folger's XML, with stress marks and suggested passages. The library page groups the works. Prologues, choruses, and inductions have addresses of their own. Fixed: "Make every text available offline" left out stress marks.

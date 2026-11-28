@@ -30,7 +30,7 @@ test('no page breaks the content security policy', async ({ page }) => {
   page.on('console', (m) => {
     if (/Content Security Policy|Refused to/.test(m.text())) violations.push(m.text())
   })
-  for (const path of ['/', '/shakespeare/hamlet/3.1', '/blake/songs/the-tyger', '/settings', '/security', '/technical', '/backup', '/mine/new']) {
+  for (const path of ['/', '/shakespeare/hamlet/3.1', '/blake/songs/the-tyger', '/settings', '/security', '/technical', '/meter', '/backup', '/mine/new']) {
     await page.goto(path)
     await page.waitForLoadState('networkidle')
   }

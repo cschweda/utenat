@@ -54,6 +54,8 @@ export function useScansion(work: Ref<Work | undefined>) {
     lineMarks,
     isEdited,
     hasMarks: (line: number) => !!lineMarks(line),
+    /** A line's syllables, weak and strong, run together. */
+    syllables: (line: number) => lineMarks(line)?.map(x => x.marks).join(''),
     async save(line: number, marks: string[]) {
       const w = work.value!
       const first = w.tokens.id[lineWords(w, line)[0]!]!

@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import { judgeLines, summarizeMeter, summarySentence } from '../../../../core/meter.ts'
 import utenat from '~~/utenat.config'
 import { lineLabel, sectionIndex, sectionName, sectionNumeral, sectionRows, sectionShort, sectionSlug } from '../../../../core/layout.ts'
 import type { Work } from '../../../../core/work.ts'
@@ -105,6 +106,36 @@ function editStress(line: number) {
   scanLine.value = line
   scanOpen.value = true
 }
+
+// ---- Meter --------------------------------------------------------------------------------
+const meterLines = shallowRef<number[]>([])
+const meterOpen = ref(false)
+const judge = (lines: readonly number[]) => (work.value ? judgeLines(work.value, lines, scansion.syllables) : [])
+/** The whole section, for the rail. Texts with no marks (prose, the Bible, your own) have none. */
+const sectionMeter = computed(() => {
+  const w = work.value
+  const s = section.value
+  if (!w || !s || !scansion.byToken.value.size) return undefined
+  const lines = w.file.lines.flatMap((l, i) => (l[3] >= s[3] && l[4] <= s[4] ? [i] : []))
+  const judged = judge(lines)
+  return judged.length ? { lines, text: summarySentence(summarizeMeter(judged.map(j => j.meter))) } : undefined
+})
+function openMeter(lines: number[]) {
+  meterLines.value = lines
+  meterOpen.value = true
+}
+function meterTarget(t: MenuTarget) {
+  const w = work.value!
+  const [from, to] = t.type === 'line' ? [w.file.lines[t.line]![3], w.file.lines[t.line]![4]] : [w.file.speeches[t.speech]![1], w.file.speeches[t.speech]![2]]
+  openMeter(w.file.lines.flatMap((l, i) => (l[3] >= from && l[4] <= to ? [i] : [])))
+}
+const hasMeter = (t: MenuTarget | undefined) => {
+  if (!t || !work.value) return false
+  if (t.type === 'line') return scansion.hasMarks(t.line)
+  const [, a, b] = work.value.file.speeches[t.speech]!
+  return work.value.file.lines.some((l, i) => l[3] >= a && l[4] <= b && scansion.hasMarks(i))
+}
+const judgedLines = computed(() => (meterOpen.value ? judge(meterLines.value) : []))
 
 // ---- Notes ---------------------------------------------------------------------------------
 const notes = useNotes(work)
@@ -323,6 +354,7 @@ const menuItems = computed(() => {
     { label: `Learn this ${what}`, action: () => { const t = menu.value; closeMenu(); if (t) learnTarget(t) } },
     ...(meaningOn.value ? [{ label: `${utenat.meaning.label} of this ${what}`, action: () => { const t = menu.value; closeMenu(); if (t) meaningTarget(t) } }] : []),
     { label: `Add a note to this ${what}`, action: () => { const t = menu.value; closeMenu(); if (t) noteTarget(t) } },
+    ...(hasMeter(menu.value ?? undefined) ? [{ label: `Meter of this ${what}`, action: () => { const t = menu.value; closeMenu(); if (t) meterTarget(t) } }] : []),
     ...(menu.value?.type === 'line' && scansion.hasMarks(menu.value.line) ? [{ label: 'Edit stress marks', action: () => { const t = menu.value; closeMenu(); if (t?.type === 'line') editStress(t.line) } }] : []),
     { label: `Copy this ${what}`, action: () => copy('text') },
     { label: `Copy a link to this ${what}`, action: () => copy('link') },
@@ -365,6 +397,11 @@ const menuItems = computed(() => {
           <SectionList v-if="work.file.sectionTitles" :work="work" :current="sectionIdx" :base="base" />
           <SceneGrid v-else :sections="work.file.sections" :current="sectionIdx" :base="base" />
         </div>
+        <div v-if="sectionMeter">
+          <div class="label">Meter</div>
+          <p class="meter-sum">{{ sectionMeter.text }}</p>
+          <button type="button" class="meter-btn" @click="openMeter(sectionMeter.lines)">Line by line</button>
+        </div>
         <div v-if="work">
           <div class="label">Your passages</div>
           <PassageList :passages="passages" :base="base" />
@@ -393,7 +430,8 @@ const menuItems = computed(() => {
           <SceneText :rows="rows" :target="target" :speaking="sayIt.speakingLines.value" :trouble="trouble" :notes="noteCounts" :pieces="stressPieces" @menu="openMenu" @note="openNotesOn" />
         <ScansionDialog v-if="work && scanLine >= 0" v-model:open="scanOpen" :words="scanWords" :suggested="scansion.suggestedFor(scanLine)" :edited="scansion.isEdited(scanLine)" :label="`line ${lineLabel(work, scanLine)}`" @save="(m) => scansion.save(scanLine, m)" @reset="scansion.reset(scanLine)" />
         </div>
-        <SelectionBar :root="sceneRoot" :work="work" :library="libraryId" @learn="learnSelection" @meaning="openMeaning" @note="noteFromParts" />
+        <SelectionBar :root="sceneRoot" :work="work" :library="libraryId" @learn="learnSelection" @meaning="openMeaning" @note="noteFromParts" :meter="!!sectionMeter" @meter="openMeter" />
+        <MeterDialog v-if="work" v-model:open="meterOpen" :work="work" :judged="judgedLines" :syllables="scansion.lineMarks" />
         <NoteDialog v-if="work" v-model:open="noteOpen" :work="work" :notes="noteList" :adding="noteAdding" @add="(a, b, t) => notes.add(a, b, t)" @save="onNoteSave" @remove="onNoteRemove" />
         <MeaningDialog v-if="work && meaningParts.length" v-model:open="meaningOpen" :work="work" :parts="meaningParts" :section-name="sceneName" :library="libraryId" />
 
@@ -475,6 +513,11 @@ const menuItems = computed(() => {
           </template>
           <div class="label sheet-gap">Text</div>
           <TextSettings />
+          <div v-if="sectionMeter">
+            <div class="label">Meter</div>
+            <p class="meter-sum">{{ sectionMeter.text }}</p>
+            <button type="button" class="meter-btn" @click="scenesOpen = false; openMeter(sectionMeter.lines)">Line by line</button>
+          </div>
           <NuxtLink to="/settings" class="sheet-settings" @click="scenesOpen = false">Settings: Modern meaning, API keys →</NuxtLink>
         </div>
       </template>
@@ -506,6 +549,8 @@ const menuItems = computed(() => {
 .label { margin: 0; font-family: var(--mono); font-size: var(--fs-label); font-weight: 400; color: var(--mu); text-transform: uppercase; letter-spacing: .08em; }
 .mono { font-family: var(--mono); font-size: var(--fs-label); color: var(--mu); }
 /* What the numeral counts ("Act · Scene", "Book", "Poem"): larger than the other rail labels, so it reads with the numeral. */
+.meter-sum { margin: 8px 0 0; font-size: 15px; line-height: 1.4; }
+.meter-btn { background: none; border: 0; padding: 0; color: var(--fg); text-decoration: underline; font: inherit; font-size: 14px; cursor: pointer; min-height: var(--target); }
 .kind { font-size: 20px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--fg); line-height: 1.1; }
 .numeral { font-size: var(--fs-numeral); line-height: .9; font-weight: 800; font-stretch: 80%; letter-spacing: -.04em; margin-top: var(--s2); }
 .loading { padding: var(--s8) 0; }

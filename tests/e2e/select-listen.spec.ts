@@ -45,6 +45,28 @@ test('reads exactly the selected words once, and Listen again repeats them', asy
   await expect.poll(() => spoken(page)).toEqual(['To be or not to be', 'To be or not to be'])
 })
 
+test('the selection bar stays wholly on screen, and leaves the selected words in view', async ({ page }) => {
+  await fake(page)
+  await page.goto('/shakespeare/hamlet/3.1')
+  await page.locator('[id="64"]').waitFor()
+  for (const text of ['To be or not', 'the question']) {
+    await select(page, { line: '64', text }, { line: '64', text })
+    const toolbar = page.getByRole('toolbar', { name: 'Selection' })
+    await expect(toolbar).toBeVisible()
+    await page.waitForTimeout(400)
+    const r = await page.evaluate(() => {
+      const b = document.querySelector('.selbar')!.getBoundingClientRect()
+      const s = getSelection()!.getRangeAt(0).getBoundingClientRect()
+      return { left: b.left, right: innerWidth - b.right, top: b.top, bottom: innerHeight - b.bottom, covers: b.top < s.bottom && b.bottom > s.top && b.left < s.right && b.right > s.left }
+    })
+    expect(r.left).toBeGreaterThanOrEqual(0)
+    expect(r.right).toBeGreaterThanOrEqual(0)
+    expect(r.top).toBeGreaterThanOrEqual(0)
+    expect(r.bottom).toBeGreaterThanOrEqual(0)
+    expect(r.covers).toBe(false)
+  }
+})
+
 test('across lines, reads each line’s selected words, leaving out speaker names and stage directions', async ({ page }) => {
   await fake(page)
   await page.goto('/shakespeare/macbeth/1.7')

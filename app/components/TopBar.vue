@@ -3,6 +3,7 @@ defineProps<{ location?: string }>()
 
 /** The site's pages, in the order the bar shows them. */
 const links = [
+  { to: '/meter', label: 'Meter' },
   { to: '/security', label: 'Security' },
   { to: '/technical', label: 'Technical' },
   { to: '/settings', label: 'Settings' },
