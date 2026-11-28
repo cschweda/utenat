@@ -72,11 +72,16 @@ export async function deletePassage(db: UtenatDB, id: string): Promise<void> {
 export async function recordingsFor(db: UtenatDB, passageId: string): Promise<RecordingRow[]> {
   return db.recordings.where('passageId').equals(passageId).toArray()
 }
-/** Saves a clip for one unit, replacing any earlier clip of it. */
-export async function saveRecording(db: UtenatDB, row: Omit<RecordingRow, 'id' | 'created'>): Promise<void> {
-  await db.transaction('rw', db.recordings, async () => {
+/**
+ * Saves a clip for one unit, replacing any earlier clip of it. Nothing is saved if the
+ * passage has been deleted meanwhile (a clip finishing after its passage is gone).
+ */
+export async function saveRecording(db: UtenatDB, row: Omit<RecordingRow, 'id' | 'created'>): Promise<boolean> {
+  return db.transaction('rw', db.passages, db.recordings, async () => {
+    if (!(await db.passages.get(row.passageId))) return false
     await db.recordings.where('passageId').equals(row.passageId).filter(r => r.from === row.from).delete()
     await db.recordings.add({ ...row, id: shortId(), created: new Date().toISOString() })
+    return true
   })
 }
 export async function deleteRecordings(db: UtenatDB, passageId: string): Promise<void> {

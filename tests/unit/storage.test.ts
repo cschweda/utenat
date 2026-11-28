@@ -30,12 +30,16 @@ afterEach(async () => {
 })
 
 describe('storage', () => {
-  it('deleting a passage deletes its recordings', async () => {
+  it('deleting a passage deletes its recordings; a clip finishing after that is not kept', async () => {
     const { deletePassage, saveRecording, recordingsFor } = await import('../../app/storage/repo.ts')
-    await saveRecording(db, { passageId: 'p1', from: 'w0000010', to: 'w0000090', audio: new Blob(['x'], { type: 'audio/webm' }), mime: 'audio/webm', ms: 900 })
-    await saveRecording(db, { passageId: 'p1', from: 'w0000010', to: 'w0000090', audio: new Blob(['y'], { type: 'audio/webm' }), mime: 'audio/webm', ms: 800 })
+    await db.passages.add({ id: 'p1' } as never)
+    const clip = (b: string) => ({ passageId: 'p1', from: 'w0000010', to: 'w0000090', audio: new Blob([b], { type: 'audio/webm' }), mime: 'audio/webm', ms: 900 })
+    expect(await saveRecording(db, clip('x'))).toBe(true)
+    await saveRecording(db, clip('y'))
     expect(await recordingsFor(db, 'p1')).toHaveLength(1) // a re-recording replaces the earlier clip
     await deletePassage(db, 'p1')
+    expect(await recordingsFor(db, 'p1')).toHaveLength(0)
+    expect(await saveRecording(db, clip('z'))).toBe(false)
     expect(await recordingsFor(db, 'p1')).toHaveLength(0)
   })
 

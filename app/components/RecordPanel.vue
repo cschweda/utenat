@@ -15,7 +15,9 @@ import { lineLabel } from '../../core/layout.ts'
 const props = defineProps<{ work: Work, units: DrillItem[], passageId: string, recordings: RecordingRow[], phone?: boolean }>()
 const emit = defineEmits<{ changed: [], current: [lines: number[]] }>()
 
-const status = ref<'idle' | 'recording'>('idle')
+const status = ref<'idle' | 'starting' | 'recording'>('idle')
+/** Bumped on unmount and on stop: a microphone granted after either is let go at once. */
+let generation = 0
 const only = ref(false)
 const k = ref(0)
 const problem = ref('')
@@ -70,16 +72,21 @@ function beginClip() {
 }
 
 async function start(from = 0, one = false) {
+  if (status.value !== 'idle') return
   problem.value = ''
   if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
     problem.value = 'This browser cannot record. Try a recent Chrome, Edge, Firefox, or Safari.'
     debugLog('error', 'Recording not supported in this browser')
     return
   }
+  status.value = 'starting'
+  const gen = ++generation
+  let got: MediaStream
   try {
-    stream = await navigator.mediaDevices.getUserMedia({ audio: true })
+    got = await navigator.mediaDevices.getUserMedia({ audio: true })
   }
   catch (e) {
+    if (gen === generation) status.value = 'idle'
     const name = (e as Error).name
     problem.value = name === 'NotAllowedError'
       ? 'The browser was not allowed to use the microphone. Allow it for utenat.com in the browser\'s site settings, then try again.'
@@ -87,6 +94,12 @@ async function start(from = 0, one = false) {
     debugLog('error', `Recording: microphone refused (${name})`, { message: (e as Error).message })
     return
   }
+  // The panel was closed, or Stop pressed, while the browser was asking: release the microphone.
+  if (gen !== generation) {
+    got.getTracks().forEach(t => t.stop())
+    return
+  }
+  stream = got
   k.value = from
   only.value = one
   status.value = 'recording'
@@ -104,6 +117,7 @@ function next() {
 }
 /** Stop: keeps the line being read, and stops recording. */
 function finish() {
+  generation++
   clearTimeout(limit)
   if (recorder?.state === 'recording') recorder.stop()
   stream?.getTracks().forEach(t => t.stop())
@@ -134,6 +148,7 @@ function playOne(r: RecordingRow) {
   playing.play().catch(() => (problem.value = 'This recording could not be played.'))
 }
 async function removeAll() {
+  if (status.value !== 'idle') return
   if (!confirmDelete.value) {
     confirmDelete.value = true
     return
@@ -149,9 +164,9 @@ const secs = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.round(ms /
 <template>
   <section class="record" :class="{ phone }" aria-label="Record">
     <div class="label">My voice · {{ recorded }} of {{ units.length }} lines recorded</div>
-    <template v-if="status === 'idle'">
+    <template v-if="status !== 'recording'">
       <p class="hint">Read the passage aloud, pressing <strong>Next line</strong> (or Space) as you start each new line. Your recording becomes the voice of this passage in Say it and Listen; lines you have not recorded keep the device voice. It stays on this device and in your backups.</p>
-      <button type="button" class="go" :disabled="!units.length" @click="start(0)">{{ recorded ? 'Record it all again' : 'Record your reading' }}</button>
+      <button type="button" class="go" :disabled="!units.length || status !== 'idle'" @click="start(0)">{{ recorded ? 'Record it all again' : 'Record your reading' }}</button>
     </template>
     <template v-else>
       <p class="mono now" aria-live="polite">Recording line {{ k + 1 }} of {{ units.length }}</p>
@@ -166,10 +181,10 @@ const secs = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.round(ms /
         <span class="what">{{ labelOf(u) }}</span>
         <span class="mono len">{{ clipOf(u) ? secs(clipOf(u)!.ms) : '—' }}</span>
         <button v-if="clipOf(u)" type="button" class="small" :aria-label="`Play your recording of ${labelOf(u)}`" @click="playOne(clipOf(u)!)">▶</button>
-        <button type="button" class="small" :disabled="status === 'recording'" :aria-label="`Record ${labelOf(u)} again`" @click="start(i, true)">●</button>
+        <button type="button" class="small" :disabled="status !== 'idle'" :aria-label="`Record ${labelOf(u)} again`" @click="start(i, true)">●</button>
       </li>
     </ol>
-    <button v-if="recorded" type="button" class="link" @click="removeAll">{{ confirmDelete ? 'Press again to delete every recording of this passage' : 'Delete all recordings' }}</button>
+    <button v-if="recorded" type="button" class="link" :disabled="status !== 'idle'" @click="removeAll">{{ confirmDelete ? 'Press again to delete every recording of this passage' : 'Delete all recordings' }}</button>
   </section>
 </template>
 
