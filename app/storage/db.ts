@@ -38,6 +38,11 @@ export interface PassageRow {
   sourceVersion: string
   title: string
   created: string
+  /**
+   * The speaker index whose lines are learned; other speakers' lines are cues. Not
+   * indexed, so adding it needed no schema version.
+   */
+  speaker?: number
 }
 
 /** A named stretch inside a passage. */

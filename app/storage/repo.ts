@@ -6,7 +6,8 @@ import { fresh, isMemorized, review, today, troubleStep } from '../../core/sched
 import type { Day, Result, ReviewState } from '../../core/scheduler.ts'
 import type { StoredRange } from '../../core/ranges.ts'
 import utenat from '../../utenat.config.ts'
-import type { DrillMode, PassageRow, ResultRow, ReviewRow, UtenatDB } from './db.ts'
+import Dexie from 'dexie'
+import type { BeatRow, DrillMode, PassageRow, ResultRow, ReviewRow, UtenatDB } from './db.ts'
 
 const settings = utenat.drills
 
@@ -28,13 +29,83 @@ async function firstSave() {
   await requestPersistence().catch(() => undefined)
 }
 
-const newId = () => (globalThis.crypto?.randomUUID?.() ?? `${Date.now()}-${Math.random().toString(36).slice(2)}`)
+const ALPHABET = 'abcdefghijkmnpqrstuvwxyz23456789' // no 0/o, 1/l: easy to read in a URL
 
-export async function savePassage(db: UtenatDB, range: StoredRange, title: string): Promise<PassageRow> {
-  const row: PassageRow = { id: newId(), workId: range.workId, from: range.from, to: range.to, sourceVersion: range.sourceVersion, title, created: new Date().toISOString() }
-  await db.passages.add(row)
-  await firstSave()
+/** An 8-character id for URLs (/…/learn/k3f9a2qd). */
+export function shortId(): string {
+  const bytes = new Uint8Array(8)
+  globalThis.crypto.getRandomValues(bytes)
+  return [...bytes].map(b => ALPHABET[b % ALPHABET.length]).join('')
+}
+
+export async function savePassage(db: UtenatDB, range: StoredRange, title: string, speaker?: number): Promise<PassageRow> {
+  for (let attempt = 0; ; attempt++) {
+    const row: PassageRow = { id: shortId(), workId: range.workId, from: range.from, to: range.to, sourceVersion: range.sourceVersion, title, created: new Date().toISOString(), ...(speaker === undefined ? {} : { speaker }) }
+    try {
+      await db.passages.add(row)
+      await firstSave()
+      return row
+    }
+    catch (e) {
+      // An id already taken (vanishingly rare): try another.
+      if ((e as Error).name !== 'ConstraintError' || attempt > 4) throw e
+    }
+  }
+}
+
+export function getPassage(db: UtenatDB, id: string): Promise<PassageRow | undefined> {
+  return db.passages.get(id)
+}
+
+/** Deletes a passage and its beats. Review state and results stay: they belong to the lines, not the passage. */
+export async function deletePassage(db: UtenatDB, id: string): Promise<void> {
+  await db.transaction('rw', db.passages, db.beats, async () => {
+    await db.beats.where('passageId').equals(id).delete()
+    await db.passages.delete(id)
+  })
+}
+
+export function beatsFor(db: UtenatDB, passageId: string): Promise<BeatRow[]> {
+  return db.beats.where('passageId').equals(passageId).sortBy('order')
+}
+
+/** Starts a beat at a word id; its end runs to the next beat or the passage's end, worked out when read. */
+export async function addBeat(db: UtenatDB, passageId: string, from: string, name: string): Promise<BeatRow> {
+  const existing = await beatsFor(db, passageId)
+  const row: BeatRow = { id: shortId(), passageId, name, from, to: from, order: existing.length }
+  await db.beats.add(row)
   return row
+}
+
+export async function renameBeat(db: UtenatDB, id: string, name: string): Promise<void> {
+  await db.beats.update(id, { name })
+}
+
+export async function deleteBeat(db: UtenatDB, id: string): Promise<void> {
+  await db.beats.delete(id)
+}
+
+/** The trouble-spot step (0 to 5) of every drilled unit of a work, by unit key, in one query. */
+export async function troubleByUnit(db: UtenatDB, workId: string): Promise<Map<string, number>> {
+  const rows = await db.results.where('[workId+unitKey]').between([workId, Dexie.minKey], [workId, Dexie.maxKey]).toArray()
+  const by = new Map<string, Result[]>()
+  for (const r of rows.sort((a, b) => (a.id ?? 0) - (b.id ?? 0))) {
+    const list = by.get(r.unitKey) ?? []
+    list.push(r.result)
+    by.set(r.unitKey, list)
+  }
+  const out = new Map<string, number>()
+  for (const [key, results] of by) {
+    const step = troubleStep(results, settings)
+    if (step > 0) out.set(key, step)
+  }
+  return out
+}
+
+/** The review state of every unit of a work that has one, by unit key. */
+export async function reviewsByUnit(db: UtenatDB, workId: string): Promise<Map<string, ReviewRow>> {
+  const rows = await db.reviews.where('workId').equals(workId).toArray()
+  return new Map(rows.map(r => [r.unitKey, r]))
 }
 
 export function passagesFor(db: UtenatDB, workId: string): Promise<PassageRow[]> {

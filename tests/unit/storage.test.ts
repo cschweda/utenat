@@ -6,8 +6,8 @@ import { toStored, unitKey } from '../../core/ranges.ts'
 import { loadWork, unitsWithin } from '../../core/work.ts'
 import { UtenatDB } from '../../app/storage/db.ts'
 import {
-  dueReviews, getSetting, passageMemorized, passagesFor, progressFor, recordResult,
-  reviewStates, savePassage, setSetting, troubleFor,
+  addBeat, beatsFor, deleteBeat, deletePassage, dueReviews, getPassage, getSetting, passageMemorized, passagesFor,
+  progressFor, recordResult, renameBeat, reviewStates, reviewsByUnit, savePassage, setSetting, shortId, troubleByUnit, troubleFor,
 } from '../../app/storage/repo.ts'
 import utenat from '../../utenat.config.ts'
 
@@ -84,6 +84,38 @@ describe('storage', () => {
     expect(await passageMemorized(db, workId, units.slice(0, 2))).toBe(false)
     expect(await dueReviews(db, workId, D)).toEqual([])
     expect((await dueReviews(db, workId, day)).map(r => r.unitKey)).toEqual([key])
+  })
+
+  it('gives passages short ids that read clearly in a URL', async () => {
+    const ids = Array.from({ length: 200 }, shortId)
+    for (const id of ids) expect(id).toMatch(/^[a-km-np-z2-9]{8}$/)
+    expect(new Set(ids).size).toBe(ids.length)
+    const p = await savePassage(db, toStored(work, a[3], b[4]), 'p', 3)
+    expect(await getPassage(db, p.id)).toMatchObject({ id: p.id, speaker: 3 })
+  })
+
+  it('adds, renames, and deletes beats, and deletes them with their passage', async () => {
+    const p = await savePassage(db, toStored(work, a[3], b[4]), 'p')
+    const one = await addBeat(db, p.id, 'w0066730', 'The deed')
+    await addBeat(db, p.id, work.tokens.id[work.line('1.7.4')![3]]!, 'Consequence')
+    await renameBeat(db, one.id, 'If it were done')
+    expect((await beatsFor(db, p.id)).map(x => x.name)).toEqual(['If it were done', 'Consequence'])
+    await deleteBeat(db, one.id)
+    expect((await beatsFor(db, p.id)).map(x => x.name)).toEqual(['Consequence'])
+    await deletePassage(db, p.id)
+    expect(await getPassage(db, p.id)).toBeUndefined()
+    expect(await db.beats.count()).toBe(0)
+  })
+
+  it('reads the trouble-spot steps and review states of a whole work at once', async () => {
+    const p = await savePassage(db, toStored(work, a[3], b[4]), 'p')
+    for (const result of ['missed', 'prompted'] as const) {
+      await recordResult(db, { workId, unitKey: units[0]!, passageId: p.id, mode: 'recite', result, sourceVersion: work.sourceVersion, day: D })
+    }
+    await recordResult(db, { workId, unitKey: units[1]!, passageId: p.id, mode: 'recite', result: 'clean', sourceVersion: work.sourceVersion, day: D })
+    const steps = await troubleByUnit(db, workId)
+    expect([...steps]).toEqual([[units[0], 2]])
+    expect((await reviewsByUnit(db, workId)).size).toBe(2)
   })
 
   it('stores a reactive object (a Proxy) as plain data', async () => {

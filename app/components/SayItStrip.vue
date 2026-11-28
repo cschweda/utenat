@@ -1,6 +1,6 @@
 <script setup lang="ts">
-const props = defineProps<{ library: string }>()
-const emit = defineEmits<{ play: [], voice: [] }>()
+const props = defineProps<{ library: string, learnProblem?: string }>()
+const emit = defineEmits<{ play: [], voice: [], learn: [] }>()
 const { speaking, voice, rate, problem, stop, index, queue } = useSayIt(computed(() => props.library))
 </script>
 
@@ -17,7 +17,8 @@ const { speaking, voice, rate, problem, stop, index, queue } = useSayIt(computed
       <span class="mono">{{ speaking ? `Reading ${index + 1} of ${queue.length}` : `${voice ? accentName(voice.lang) : 'No voice'} · ${rate}×` }}</span>
       <span class="sr-only">. Change voice</span>
     </button>
-    <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
+    <button type="button" class="learn" @click="emit('learn')">Learn this</button>
+    <p v-if="problem || learnProblem" class="problem" role="alert">{{ problem || learnProblem }}</p>
   </section>
 </template>
 
@@ -26,6 +27,7 @@ const { speaking, voice, rate, problem, stop, index, queue } = useSayIt(computed
 .play { width: 48px; height: 48px; flex: 0 0 48px; background: var(--fg); color: var(--bg); border: 0; display: flex; align-items: center; justify-content: center; cursor: pointer; }
 .who { flex-grow: 1; min-width: 0; min-height: 48px; text-align: left; background: none; border: 0; color: var(--fg); cursor: pointer; display: flex; flex-direction: column; justify-content: center; font: inherit; }
 .t { font-weight: 700; font-size: 15px; }
+.learn { min-height: 48px; padding: 0 16px; background: var(--ac); color: var(--ai); border: var(--rule-w) solid var(--ac-outline); font: inherit; font-weight: 800; font-size: 15px; cursor: pointer; flex: 0 0 auto; }
 .problem { flex-basis: 100%; margin: 0; font-size: 14px; color: var(--fg); }
 .mono { font-family: var(--mono); font-size: var(--fs-label); color: var(--mu); white-space: nowrap; overflow: hidden; text-overflow: ellipsis; }
 </style>

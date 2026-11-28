@@ -111,9 +111,15 @@ Desktop: the right panel from the mockup, sticky so it stays in view. "01 · Say
 
 The voice picker (a dialog on desktop, a sheet on the phone): speed, then voices grouped by accent, then "Switch voices when the speaker changes" with the second voice as a select, with the library's preferred accent first, each with "On this device" or "Online: sends the text to the voice’s maker" and a Preview button. Online voices are disabled until "Allow online voices" is ticked, with a second, separate box for your own texts.
 
+### Passage page (Read, Hide, Recite, Review)
+
+Same grid as the reader. The rail: the passage's title and span, "Back to the scene", the four modes as the 2×2 Practice grid (the active one in the accent), Hide's three levels when in Hide, the beat to drill when the passage has beats, and "Delete this passage" (pressed twice). Read's panel: Say it, then "02 · Beats" with a name field per beat. A drill's panel: the beat or "The whole passage", one progress box per counted line, the caption, "Line!", Check (Next once checked), Missed, and the key hint. Phone: the same controls in the lower third above a mode bar, as in the Recite mockup.
+
+Recite leaves hidden lines empty, with the cursor on the line being said. Hide draws hidden words as underlined boxes about their width; level 2 keeps the first letter (and a leading apostrophe). Lines already said, cues, and stage directions are in `--mu`; the line being said has the panel color.
+
 ### Line and speech menu
 
-Every line number and every speaker name is a button that opens the menu for that line or speech. Desktop: one popover beside the button, on the panel color with an `--ol` outline, items highlighted with the accent fill. Phone: the same items in a sheet from the bottom. Phase 1 items: Say this line (or speech), copy the text, copy a link. Learn this joins them in milestone 6.
+Every line number and every speaker name is a button that opens the menu for that line or speech. Desktop: one popover beside the button, on the panel color with an `--ol` outline, items highlighted with the accent fill. Phone: the same items in a sheet from the bottom. Phase 1 items: Say this line (or speech), Learn this line (or speech), copy the text, copy a link. On a passage's Read page: Say this line and Start a beat here.
 
 ### Text column
 

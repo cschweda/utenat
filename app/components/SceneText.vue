@@ -5,7 +5,17 @@ export type MenuTarget =
   | { type: 'line', line: number, el: HTMLElement }
   | { type: 'speech', speech: number, el: HTMLElement }
 
-const props = defineProps<{ rows: Row[], target?: string, speaking?: ReadonlySet<number> }>()
+const props = defineProps<{ rows: Row[], target?: string, speaking?: ReadonlySet<number>, trouble?: ReadonlyMap<number, number> }>()
+
+/** The trouble-spot bar's style for a line: one of five steps of --mark, or nothing. */
+const heat = (line: number) => {
+  const step = props.trouble?.get(line)
+  return step ? { background: 'var(--mark)', opacity: `var(--heat-${step})` } : undefined
+}
+const heatLabel = (line: number) => {
+  const step = props.trouble?.get(line)
+  return step ? `Trouble spot: ${step} of 5` : undefined
+}
 const emit = defineEmits<{ menu: [MenuTarget] }>()
 
 const root = ref<HTMLElement>()
@@ -93,7 +103,7 @@ watch(() => props.speaking, (lines) => {
         >
           {{ row.printed.anchor }}
         </button>
-        <div class="heat" aria-hidden="true" />
+        <div class="heat" :style="heat(row.printed.line)" :role="heatLabel(row.printed.line) ? 'img' : undefined" :aria-label="heatLabel(row.printed.line)" :aria-hidden="heatLabel(row.printed.line) ? undefined : 'true'" />
         <div class="verse">
           <span class="t">
             <template v-for="s in row.printed.segments" :key="segKey(s)">
@@ -169,7 +179,7 @@ watch(() => props.speaking, (lines) => {
 .target { background: var(--pn); }
 /* The line being read aloud: the panel color, with the bar beside it filled. */
 .line.speaking { background: var(--pn); }
-.line.speaking .heat { background: var(--mark); outline: 1px solid var(--ac-outline); outline-offset: -1px; }
+.line.speaking .heat { background: var(--mark) !important; opacity: 1 !important; outline: 1px solid var(--ac-outline); outline-offset: -1px; }
 .pl.speaking { background: var(--pn); box-shadow: 0 0 0 4px var(--pn); }
 
 /* Prose: a paragraph; numbers sit in the margin every fifth line. */

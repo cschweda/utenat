@@ -3,6 +3,7 @@ import utenat from '~~/utenat.config'
 import { sectionIndex, sectionRows, sectionSlug } from '../../../../core/layout.ts'
 import type { Work } from '../../../../core/work.ts'
 import { chunks } from '../../../../core/speech.ts'
+import type { PassageSummary } from '~/composables/usePassages'
 import type { MenuTarget } from '~/components/SceneText.vue'
 
 const route = useRoute()
@@ -68,6 +69,37 @@ watch([rows, target], async () => {
 const { textScale, lineSpacing } = useReaderSettings()
 const styleVars = computed(() => ({ '--text-scale': String(textScale.value), '--line-spacing': String(lineSpacing.value) }))
 
+// ---- Passages and trouble spots ---------------------------------------------------------
+const passages = ref<PassageSummary[]>([])
+const trouble = shallowRef<Map<number, number>>(new Map())
+const learnProblem = ref('')
+watch(work, async (w) => {
+  passages.value = []
+  trouble.value = new Map()
+  if (!w) return
+  const [p, t] = await Promise.all([passageSummaries(w), troubleByLine(w)])
+  passages.value = p
+  trouble.value = t
+}, { immediate: true })
+
+async function learn(from: number, to: number) {
+  const w = work.value
+  if (!w) return
+  const row = await learnRange(w, from, to)
+  await navigateTo(`${base.value}/learn/${row.id}`)
+}
+/** Learn this, from the panel or the strip: the selected lines. */
+function learnSelection() {
+  const w = work.value
+  const sel = selectedLines()
+  if (!w || !sel) {
+    learnProblem.value = 'Select the lines you want to learn, or open a line’s menu.'
+    return
+  }
+  learnProblem.value = ''
+  learn(w.file.lines[sel[0]]![3], w.file.lines[sel[1]]![4])
+}
+
 // ---- Say it -------------------------------------------------------------------------
 const sayIt = useSayIt(libraryId)
 const voiceOpen = ref(false)
@@ -101,6 +133,11 @@ function playScene() {
   const sel = selectedLines()
   const [from, to] = sel ? [w.file.lines[sel[0]]![3], w.file.lines[sel[1]]![4]] : [s[3], s[4]]
   sayIt.play(chunks(w, from, to, sayIt.respell))
+}
+function learnTarget(t: MenuTarget) {
+  const w = work.value!
+  const [from, to] = t.type === 'line' ? [w.file.lines[t.line]![3], w.file.lines[t.line]![4]] : [w.file.speeches[t.speech]![1], w.file.speeches[t.speech]![2]]
+  learn(from, to)
 }
 function sayTarget(t: MenuTarget) {
   const w = work.value!
@@ -170,6 +207,7 @@ const menuItems = computed(() => {
   const what = menu.value?.type === 'speech' ? 'speech' : 'line'
   return [
     { label: `Say this ${what}`, action: () => { const t = menu.value; closeMenu(); if (t) sayTarget(t) } },
+    { label: `Learn this ${what}`, action: () => { const t = menu.value; closeMenu(); if (t) learnTarget(t) } },
     { label: `Copy this ${what}`, action: () => copy('text') },
     { label: `Copy a link to this ${what}`, action: () => copy('link') },
   ]
@@ -207,6 +245,10 @@ const menuItems = computed(() => {
           <SceneGrid :sections="work.file.sections" :current="sectionIdx" :base="base" />
         </div>
         <div v-if="work">
+          <div class="label">Your passages</div>
+          <PassageList :passages="passages" :base="base" />
+        </div>
+        <div v-if="work">
           <div class="label">Famous passages</div>
           <FamousPassages :work="work" :base="base" :slug="workSlug" />
         </div>
@@ -219,7 +261,7 @@ const menuItems = computed(() => {
       <main class="text" :aria-busy="!work">
         <h1 class="sr-only">{{ meta?.title }}, {{ sceneName }}</h1>
         <p v-if="!work" class="mono loading">Loading {{ meta?.title }}…</p>
-        <SceneText v-else :rows="rows" :target="target" :speaking="sayIt.speakingLines.value" @menu="openMenu" />
+        <SceneText v-else :rows="rows" :target="target" :speaking="sayIt.speakingLines.value" :trouble="trouble" @menu="openMenu" />
 
         <nav v-if="work" class="pager" aria-label="Scenes before and after">
           <NuxtLink v-if="prev" :to="prev.to" class="pg">← {{ prev.label }}</NuxtLink>
@@ -231,10 +273,14 @@ const menuItems = computed(() => {
 
       <aside v-if="work" class="panel desk-only" aria-label="Say it">
         <SayItPanel :library="libraryId" :target="hasSelection ? 'Plays your selection' : 'Plays this scene'" @play="playScene" @voice="voiceOpen = true" />
+        <div class="learn-wrap">
+          <p v-if="learnProblem" class="learn-problem" role="alert">{{ learnProblem }}</p>
+          <button type="button" class="learn" @click="learnSelection">Learn this →</button>
+        </div>
       </aside>
     </div>
 
-    <SayItStrip v-if="work && !notFound" class="phone-only" :library="libraryId" @play="playScene" @voice="voiceOpen = true" />
+    <SayItStrip v-if="work && !notFound" class="phone-only" :library="libraryId" :learn-problem="learnProblem" @play="playScene" @voice="voiceOpen = true" @learn="learnSelection" />
 
     <UModal v-if="!phone" v-model:open="voiceOpen" title="Voice" description="Choose the voice and speed for Say it.">
       <template #body>
@@ -277,6 +323,8 @@ const menuItems = computed(() => {
           <div class="label">The play, by scene</div>
           <SceneGrid v-if="work" :sections="work.file.sections" :current="sectionIdx" :base="base" @click="scenesOpen = false" />
           <template v-if="work">
+            <div class="label sheet-gap">Your passages</div>
+            <PassageList :passages="passages" :base="base" @go="scenesOpen = false" />
             <div class="label sheet-gap">Famous passages</div>
             <FamousPassages :work="work" :base="base" :slug="workSlug" @go="scenesOpen = false" />
           </template>
@@ -296,6 +344,15 @@ const menuItems = computed(() => {
 /* The Say it panel stays in view while the text scrolls. */
 .panel { flex: 0 0 var(--panel-w); align-self: flex-start; position: sticky; top: 0; min-height: 100vh; padding: var(--s10); background: var(--pn); border-left: var(--rule-w) solid var(--ru); margin-left: auto; }
 .sheet-head { margin-bottom: var(--s4); }
+.panel { display: flex; flex-direction: column; }
+/* Learn this: the one primary action, full width, pinned to the bottom of the panel (docs/UI.md). */
+.learn-wrap { margin-top: auto; padding-top: var(--s8); position: sticky; bottom: var(--s10); }
+.learn {
+  width: 100%; min-height: 56px; text-align: left; padding: 0 20px; cursor: pointer;
+  background: var(--ac); color: var(--ai); border: var(--rule-w) solid var(--ac-outline); border-radius: var(--radius);
+  font: inherit; font-size: 18px; font-weight: 800; font-stretch: 110%;
+}
+.learn-problem { margin: 0 0 var(--s3); font-size: 14px; }
 .label { margin: 0; font-family: var(--mono); font-size: var(--fs-label); font-weight: 400; color: var(--mu); text-transform: uppercase; letter-spacing: .08em; }
 .mono { font-family: var(--mono); font-size: var(--fs-label); color: var(--mu); }
 .numeral { font-size: var(--fs-numeral); line-height: .9; font-weight: 800; font-stretch: 80%; letter-spacing: -.04em; margin-top: var(--s2); }

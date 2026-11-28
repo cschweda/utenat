@@ -76,8 +76,16 @@ export function segments(work: Work, from: number, to: number): Segment[] {
 
 /** The rows of one section (file.sections[section]), in reading order. */
 export function sectionRows(work: Work, section: number): Row[] {
+  const [, , , from, to] = work.file.sections[section]!
+  return rangeRows(work, from, to)
+}
+
+/**
+ * The rows for tokens from..to, in reading order: a scene, or a passage. A passage
+ * that starts inside a speech still opens with that speaker's name.
+ */
+export function rangeRows(work: Work, from: number, to: number): Row[] {
   const { file } = work
-  const [, , , from, to] = file.sections[section]!
   const lineIdx: number[] = []
   file.lines.forEach((l, i) => {
     if (l[3] >= from && l[4] <= to) lineIdx.push(i)
@@ -115,8 +123,9 @@ export function sectionRows(work: Work, section: number): Row[] {
   type Item = { at: number, order: number, row: Row }
   const items: Item[] = []
   file.speeches.forEach(([sp, a, b], s) => {
-    if (a < from || b > to) return
-    items.push({ at: a, order: 0, row: { type: 'speaker', speech: s, label: file.speakers[sp]![1], from: a } })
+    if (b < from || a > to) return
+    const at = Math.max(a, from)
+    items.push({ at, order: 0, row: { type: 'speaker', speech: s, label: file.speakers[sp]![1], from: at } })
   })
   for (const s of stageRows) {
     const [, , a, b] = file.stage[s]!

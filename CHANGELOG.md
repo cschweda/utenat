@@ -6,6 +6,13 @@ All notable changes to Utenat are recorded here. The format follows [Keep a Chan
 
 ### Added
 
+- **Milestone 6, passages and drills.**
+  - Learn this: from a selection (the panel's full-width button, the phone strip), or a line or speech menu. The range is widened to whole lines, the speaker with the most words becomes the part being learned, and the passage opens at `/shakespeare/<play>/learn/<id>` (approved).
+  - Four modes. Read: the passage, with Say it and beats you start from a line's menu, rename, and remove. Hide: every third word blank, then first letters, then nothing, with punctuation kept in the first two. Recite: a blank screen with "Line!", which shows three words at a time and never goes past the line. Review: only the lines that are due, drilled in their passage.
+  - Each line is self-checked in two states (docs/UI.md): Space checks, then goes on; L is "Line!"; M is "Missed". On the phone, the three large controls. A drill can run on the whole passage or one beat.
+  - Other speakers' lines and stage directions are cues: shown, never hidden or counted. Hidden words are withheld from screen readers, and each reveal is announced once.
+  - Each result moves the line's review box and is stored with it. The reader's trouble-spot bars show the five steps. The rail lists your passages, marked when memorized, and the end of a drill says whether the passage is now memorized.
+  - `core/drill.ts`: the drill units, the two-state loop, and what each word shows. Unit-tested, like the new storage functions (short passage ids, beats, a passage's speaker, trouble steps for a whole play in one query).
 - Famous passages: quick jumps in the reader's left rail (and the phone's scene sheet) to the best-known speeches and soliloquies of each play, such as "To be or not to be" and "Tomorrow and tomorrow and tomorrow", 36 across the six plays. Curated in `libraries/shakespeare/famous.json` by scene and opening words, in Folger's wording; the reader finds the line itself, and a test checks every entry lands on the right speaker.
 - A prose speech's first line always shows its number, so a one-line prose speech is never unnumbered.
 - Say it switches between two voices when the speaker changes, so you can hear where one speech ends and the next begins. The second voice defaults to another device voice in the same accent, or the same language, and can be chosen in the voice picker; switching can be turned off there (`voice.alternateSpeakers` in `utenat.config.ts`).

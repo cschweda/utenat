@@ -4,7 +4,7 @@ Decisions made and questions still open, so a new session can pick up where the 
 
 ## Where we are
 
-- 2026-11-28: milestone 5 (Say it) done. Next: milestone 6, passages and drills.
+- 2026-11-28: milestone 6 (passages and drills) done. Next: milestone 7, My texts.
 
 ## Decided
 
@@ -50,6 +50,12 @@ Decisions made and questions still open, so a new session can pick up where the 
 
 - Say it is tested with a fake engine; headless browsers cannot speak. **Covered only by testing by hand:** real audio; each device's real voice list and which voices are online (Chrome's "Google" voices; Safari's are all on-device); iOS's rule that speech must start from a tap (the first chunk is spoken inside the click handler); Chrome's habit of dropping long utterances (avoided by reading a line at a time); how each voice handles the respellings.
 - Screen readers and Say it both speak; Say it does not announce each line, to avoid talking over a screen reader.
+
+- Drill URLs approved 2026-11-28: `/<library>/<work>/learn/<passage id>` (Read), then `/hide`, `/recite`, `/review`. Passage ids are 8 lowercase letters and digits.
+
+- A passage's speaker (the part being learned) is the speaker with the most words in it, stored on the passage (an unindexed field, so no schema version change). Choosing another speaker is not offered yet; later.
+- Deleting a passage keeps its lines' review state and results: they belong to the lines, which other passages may share.
+- Beats run from their start line to the next beat; a drill's scope is the whole passage or one beat (`?beat=<id>`, a query, not part of the address).
 
 ## Open
 
