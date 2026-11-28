@@ -83,7 +83,7 @@ useHead({ title: 'Library · Utenat' })
 </template>
 
 <style scoped>
-.app { min-height: 100vh; display: flex; flex-direction: column; }
+.app { flex: 1 0 auto; display: flex; flex-direction: column; }
 .library { padding: var(--s10); display: flex; flex-direction: column; gap: var(--s8); max-width: 80rem; }
 /* One shelf per author: a heavy rule, the name large on the left, the works on the right (docs/UI.md, Library). */
 .shelf {

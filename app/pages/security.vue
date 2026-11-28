@@ -45,6 +45,7 @@ const when = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(und
           <li><strong>Modern meaning</strong> sends the words you selected and a few lines around them to your chosen provider, with your key, when you press it. Your own pasted texts are never sent unless you allow it in Settings.</li>
           <li><strong>Say it</strong> uses your device's voices. A voice computed on a vendor's servers is used only if you switch online voices on, and for your own texts only with a second opt-in.</li>
           <li><strong>No analytics, no trackers, no cookies.</strong> utenat.com keeps no access log of your visits.</li>
+          <li><strong>The debug log</strong> (Logs, at the foot of every page) stays in your browser. Errors from your AI provider are always kept there so their cause is easy to find; the rest only if you switch it on. It never holds an API key or any of your text, and leaves your browser only if you download it.</li>
         </ul>
       </Shelf>
 
@@ -69,7 +70,7 @@ const when = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(und
 </template>
 
 <style scoped>
-.app { min-height: 100vh; display: flex; flex-direction: column; }
+.app { flex: 1 0 auto; display: flex; flex-direction: column; }
 .page { padding: var(--s10); max-width: 80rem; display: flex; flex-direction: column; gap: var(--s10); }
 .page p { margin: 0; line-height: 1.55; }
 .points { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 10px; line-height: 1.55; }

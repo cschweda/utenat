@@ -59,3 +59,17 @@ test('on a narrow screen the top bar folds into a menu that opens, works, and cl
   await expect(page).toHaveURL(/\/technical$/)
   await expect(page.getByRole('button', { name: 'Menu' })).toHaveAttribute('aria-expanded', 'false')
 })
+
+test('every page has the bottom bar: GitHub, the changelog, the logs, and the version', async ({ page }) => {
+  for (const path of ['/', '/settings', '/shakespeare/macbeth/1.7']) {
+    await page.goto(path)
+    const bar = page.getByRole('contentinfo')
+    await expect(bar.getByRole('link', { name: 'GitHub' })).toHaveAttribute('href', 'https://github.com/cschweda/utenat')
+    await expect(bar.getByRole('link', { name: 'Changelog' })).toHaveAttribute('href', /CHANGELOG\.md$/)
+    await expect(bar).toContainText(/v\d+\.\d+\.\d+/)
+  }
+  await page.getByRole('contentinfo').getByRole('link', { name: 'Logs' }).click()
+  await expect(page).toHaveURL(/\/logs$/)
+  await expect(page.getByRole('heading', { level: 1, name: 'Logs' })).toBeVisible()
+  await expectNoAxeViolations(page)
+})

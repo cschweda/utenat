@@ -100,7 +100,7 @@ async function add() {
 </template>
 
 <style scoped>
-.app { min-height: 100vh; display: flex; flex-direction: column; }
+.app { flex: 1 0 auto; display: flex; flex-direction: column; }
 .page { padding: var(--s10); max-width: 80rem; display: flex; flex-direction: column; gap: var(--s10); }
 .form { display: flex; flex-direction: column; gap: var(--s4); width: 100%; }
 .field { display: flex; flex-direction: column; gap: 6px; }

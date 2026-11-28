@@ -416,7 +416,7 @@ const modeLabel = computed(() => modes.find(m => m.id === modeId.value)?.label ?
 </template>
 
 <style scoped>
-.app { min-height: 100vh; display: flex; flex-direction: column; }
+.app { flex: 1 0 auto; display: flex; flex-direction: column; }
 .cols { display: flex; flex-grow: 1; }
 .rail { flex: 0 0 auto; width: var(--rail-w); padding: var(--s10) var(--s8); border-right: var(--rule-w) solid var(--ru); display: flex; flex-direction: column; gap: var(--s8); }
 .text { flex: 1 1 auto; min-width: 0; padding: var(--s10); max-width: 64rem; }

@@ -24,6 +24,7 @@ async function download() {
   URL.revokeObjectURL(url)
   await markBackedUp(db)
   const s = summarize(b)
+  debugLog('backup', 'Backup downloaded', { texts: s.texts, passages: s.passages, results: s.results })
   done.value = `Saved ${a.download}: ${s.texts} ${s.texts === 1 ? 'text' : 'texts'}, ${s.passages} ${s.passages === 1 ? 'passage' : 'passages'}, ${s.results} drill results.`
 }
 
@@ -39,6 +40,7 @@ async function choose(e: Event) {
   }
   catch (err) {
     problem.value = err instanceof BackupError ? err.message : 'That file could not be read.'
+    debugLog('backup', `Backup file refused: ${problem.value}`)
   }
 }
 
@@ -59,6 +61,7 @@ async function restore() {
   catch (err) {
     console.error('Restore failed:', (err as Error)?.name, (err as Error)?.message)
     problem.value = 'The backup could not be restored. Nothing in this browser was changed.'
+    debugLog('backup', 'Restore failed', { error: String(err) })
   }
 }
 
@@ -67,6 +70,7 @@ onMounted(() => {
   const msg = sessionStorage.getItem(RESTORED)
   if (msg) {
     done.value = msg
+    debugLog('backup', 'Restored a backup')
     sessionStorage.removeItem(RESTORED)
   }
 })
@@ -106,7 +110,7 @@ const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyl
 </template>
 
 <style scoped>
-.app { min-height: 100vh; display: flex; flex-direction: column; }
+.app { flex: 1 0 auto; display: flex; flex-direction: column; }
 .page { padding: var(--s10); max-width: 80rem; display: flex; flex-direction: column; gap: var(--s10); }
 .page p { margin: 0; }
 .label { margin: 0; font-family: var(--mono); font-size: var(--fs-label); font-weight: 400; color: var(--mu); text-transform: uppercase; letter-spacing: .08em; }

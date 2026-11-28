@@ -65,6 +65,7 @@ export default defineNuxtConfig({
       mkdirSync(dir, { recursive: true })
       // Nuxt types runtime config from its values; the table is keyed by any work id.
       ;(nuxt.options.runtimeConfig.public as Record<string, unknown>).workUrls = publishData(dir)
+      ;(nuxt.options.runtimeConfig.public as Record<string, unknown>).appVersion = JSON.parse(readFileSync(join(nuxt.options.rootDir, 'package.json'), 'utf8')).version
       nuxt.hook('nitro:config', (nitro) => {
         writeFileSync(join(dir, 'manifest.webmanifest'), JSON.stringify(manifest(), null, 2) + '\n')
         // Served at utenat.deploy.healthPath (nginx and scripts/serve-static.mjs).
@@ -99,6 +100,8 @@ export default defineNuxtConfig({
   },
 
   runtimeConfig: {
+    // public.appVersion: the package version, shown in the bottom bar until the deployed
+    // version.json (which adds the commit) has been read. Set below with workUrls.
     // Filled in at build time by publishData (above): work id → hashed /data/ URL.
     public: { workUrls: {} as Record<string, string> },
   },

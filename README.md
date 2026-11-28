@@ -94,9 +94,9 @@ pnpm convert      # rebuild libraries/shakespeare from the Folger XML
 <!-- security-audits:start (written by `pnpm security-readme` from security/audits.json; do not edit by hand) -->
 Every security audit and what was done about each finding is kept in `security/audits.json` and shown on the site's [Security page](https://utenat.com/security).
 
-### Latest: Review of the audit fixes, 2026-11-28 (8 fixed)
+### Latest: Review of the audit fixes, 2026-11-28 (10 fixed)
 
-Four findings in the fixes themselves, all about failing closed, then four more on the next commit about the same two areas. All fixed the same day.
+Ten findings in the fixes themselves, over three commits, all about failing closed. All fixed the same day.
 
 *Method:* Automated security review of the commit that fixed the red and blue team findings. *Scope:* rebuild.sh, app/storage/backup.ts, app/composables/useMeaning.ts.
 
@@ -110,6 +110,8 @@ Four findings in the fixes themselves, all about failing closed, then four more 
 | F6 | medium | **A re-run checked the headers but not the public pages** When the commit was already live, a re-run checked only the security headers, not the public smoke paths and the commit the site reports. | One public check (every smoke path, the reported commit, the headers) runs after a deploy and on a re-run alike. | fixed |
 | F7 | medium | **A session-only key could survive removal in another tab** A key kept only for the browser session lives in each tab's own session storage, so a tab could keep or later re-read a copy after the key was removed in another tab. | Each provider has a revocation generation in localStorage, raised whenever its key is removed or replaced; a session copy saved under an older generation is ignored and deleted. The key is read again from storage just before every request. | fixed |
 | F8 | low | **Key-change listening depended on BroadcastChannel** Without BroadcastChannel, tabs did not listen for key changes at all, and a cleared storage (an event with no key) was ignored. | The storage listener is registered on its own, and a storage event with no key re-reads every provider. | fixed |
+| F9 | medium | **The own-text consent could be stale in another tab** Withdrawing consent to send your own texts in one tab did not reach another open tab, which could still send one. | The consent is read straight from storage at the moment of sending, and a change in another tab is followed at once. | fixed |
+| F10 | medium | **The revocation counter could be reset and matched again** The per-provider generation was a counter starting at zero, so clearing storage reset it and an old session copy of a removed key could match again. | It is now a fresh random token on every save, replacement, or removal; a session copy counts only while its exact token is current, and never when there is none. | fixed |
 
 <details>
 <summary><strong>Red and blue team audit, 2026-11-28</strong> (8 fixed, 1 mitigated, 1 accepted)</summary>

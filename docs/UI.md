@@ -137,6 +137,10 @@ Settings, Backup, Add a text, Security, and Technical details follow the library
 
 The wordmark, where you are (mono), then **Security**, **Technical**, **Settings**, and the theme button. Below 760px the links and the theme button fold into **Menu** (three bars and the word, with `aria-expanded`): a panel under the bar, the links at 24px weight 800, the current one marked by an accent bar; it closes on Escape (focus back on Menu) and when a link is followed. The phone reader keeps its own bar; the same pages are linked from its scenes sheet.
 
+### Bottom bar and Logs
+
+Every page ends with a bar under a 2px `--fg` rule, in mono 13px: **GitHub**, **Changelog**, **Logs** on the left; the running version and its commit (a link to it) on the right, read from the deployed `version.json`. On the phone it clears the Say it strip. **Logs** (`/logs`) is an internal page: one shelf with the always-on note about API errors, the switch for everything else, and the log (newest first, each entry's details in a scrollable block), with Download and Clear.
+
 ### Security and Technical details
 
 Security: how your API key is kept (and what no web page can protect against), what leaves your browser, the audits (the newest open, older ones in a closed `details`, each finding with its severity, issue, fix, status, and commit), and how to report a problem. The record is `security/audits.json`, which also writes the README's Security section. Technical details: Mermaid diagrams (drawn in the page's colors, redrawn on a theme change, each with a text description), the tools, and the AI usage policy.

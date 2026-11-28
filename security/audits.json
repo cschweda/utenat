@@ -7,7 +7,7 @@
       "title": "Review of the audit fixes",
       "method": "Automated security review of the commit that fixed the red and blue team findings.",
       "scope": "rebuild.sh, app/storage/backup.ts, app/composables/useMeaning.ts.",
-      "summary": "Four findings in the fixes themselves, all about failing closed, then four more on the next commit about the same two areas. All fixed the same day.",
+      "summary": "Ten findings in the fixes themselves, over three commits, all about failing closed. All fixed the same day.",
       "findings": [
         {
           "id": "F1",
@@ -71,6 +71,22 @@
           "title": "Key-change listening depended on BroadcastChannel",
           "issue": "Without BroadcastChannel, tabs did not listen for key changes at all, and a cleared storage (an event with no key) was ignored.",
           "fix": "The storage listener is registered on its own, and a storage event with no key re-reads every provider.",
+          "status": "fixed"
+        },
+        {
+          "id": "F9",
+          "severity": "medium",
+          "title": "The own-text consent could be stale in another tab",
+          "issue": "Withdrawing consent to send your own texts in one tab did not reach another open tab, which could still send one.",
+          "fix": "The consent is read straight from storage at the moment of sending, and a change in another tab is followed at once.",
+          "status": "fixed"
+        },
+        {
+          "id": "F10",
+          "severity": "medium",
+          "title": "The revocation counter could be reset and matched again",
+          "issue": "The per-provider generation was a counter starting at zero, so clearing storage reset it and an old session copy of a removed key could match again.",
+          "fix": "It is now a fresh random token on every save, replacement, or removal; a session copy counts only while its exact token is current, and never when there is none.",
           "status": "fixed"
         }
       ],

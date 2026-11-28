@@ -12,6 +12,8 @@ const queue = shallowRef<Chunk[]>([])
 const index = ref(-1)
 const speaking = ref(false)
 const problem = ref('')
+// Every Say it problem goes into the debug log, when it is on.
+watch(problem, v => v && debugLog('say', v, { voices: voices.value.length }))
 const voices = shallowRef<VoiceInfo[]>([])
 const rate = ref<number>(utenat.voice.rate.default)
 const allowRemote = ref(false)

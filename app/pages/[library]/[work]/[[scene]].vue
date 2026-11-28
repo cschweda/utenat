@@ -396,7 +396,7 @@ const menuItems = computed(() => {
 </template>
 
 <style scoped>
-.app { min-height: 100vh; display: flex; flex-direction: column; }
+.app { flex: 1 0 auto; display: flex; flex-direction: column; }
 .cols { display: flex; flex-grow: 1; }
 /* A fixed width: the rail's lists fill in after the work loads, and must not push the text across. */
 .rail { flex: 0 0 var(--rail-w); width: var(--rail-w); min-width: 0; padding: var(--s10) var(--s8); border-right: var(--rule-w) solid var(--ru); display: flex; flex-direction: column; gap: var(--s8); }

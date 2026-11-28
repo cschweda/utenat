@@ -38,19 +38,21 @@ const keys = ref<Record<string, string>>({})
 let loaded: Promise<void> | undefined
 
 /**
- * Revocation: each provider has a generation number in localStorage, raised whenever its
- * key is removed or replaced in any tab. A key kept only for this browser session is
- * stored with the generation it was saved under, and is ignored once the generation has
- * moved on, so a removed key cannot come back from another tab's session copy.
+ * Revocation: each provider has a token in localStorage, a fresh random value written
+ * whenever its key is saved, replaced, or removed in any tab. A key kept only for this
+ * browser session is stored with the token it was saved under, and counts only while
+ * that exact token is still the current one. A removed key cannot come back from another
+ * tab's session copy, and clearing storage cannot make an old copy match again.
  */
 const GEN_PREFIX = 'utenat-api-key-gen-'
-const gen = (p: string) => Number(localStorage.getItem(GEN_PREFIX + p) ?? '0') || 0
+const gen = (p: string) => localStorage.getItem(GEN_PREFIX + p)
 function readKey(p: string): string {
   const remembered = localStorage.getItem(KEY_PREFIX + p)
   if (remembered) return remembered
   try {
-    const s = JSON.parse(sessionStorage.getItem(KEY_PREFIX + p) ?? 'null') as { gen?: number, key?: string } | null
-    if (s?.key && s.gen === gen(p)) return s.key
+    const s = JSON.parse(sessionStorage.getItem(KEY_PREFIX + p) ?? 'null') as { gen?: string, key?: string } | null
+    const current = gen(p)
+    if (s?.key && current && s.gen === current) return s.key
   }
   catch { /* not ours: ignored */ }
   sessionStorage.removeItem(KEY_PREFIX + p)
@@ -70,6 +72,8 @@ function listen() {
   // A null key means storage was cleared: re-read everything.
   window.addEventListener('storage', (e) => {
     if (e.key === null || e.key.startsWith(KEY_PREFIX) || e.key.startsWith(GEN_PREFIX)) reloadKeys()
+    // The own-text consent changed in another tab: follow it at once.
+    if (e.key === null || e.key === MINE_CONSENT) allowMine.value = localStorage.getItem(MINE_CONSENT) === 'true'
   })
   if (typeof BroadcastChannel !== 'undefined') {
     channel = new BroadcastChannel('utenat-api-keys')
@@ -285,9 +289,9 @@ export function useMeaning() {
       const k = key.trim()
       localStorage.removeItem(KEY_PREFIX + p)
       sessionStorage.removeItem(KEY_PREFIX + p)
-      // A new generation: every earlier session copy, in any tab, is now ignored.
-      const g = gen(p) + 1
-      localStorage.setItem(GEN_PREFIX + p, String(g))
+      // A new token: every earlier session copy, in any tab, is now ignored.
+      const g = crypto.randomUUID()
+      localStorage.setItem(GEN_PREFIX + p, g)
       if (k && remember) localStorage.setItem(KEY_PREFIX + p, k)
       else if (k) sessionStorage.setItem(KEY_PREFIX + p, JSON.stringify({ gen: g, key: k }))
       keys.value = { ...keys.value, [p]: k }
@@ -301,18 +305,35 @@ export function useMeaning() {
     /** Asks the chosen provider; records the call's tokens and approximate cost. */
     async ask(system: string, prompt: string, opts: { mine: boolean }): Promise<{ text: string, model: { id: string, name: string }, provider: string }> {
       await load()
-      // Checked here as well as in the dialog: your own texts are never sent without consent.
+      // Checked here as well as in the dialog, read straight from storage so a consent
+      // withdrawn in another tab counts at once: your own texts are never sent without it.
+      if (opts.mine) allowMine.value = localStorage.getItem(MINE_CONSENT) === 'true'
       if (opts.mine && !allowMine.value) throw new MeaningProblem('other', 'Modern meaning is off for your own texts, so they are never sent anywhere. You can allow it in Settings.')
       const p = provider.value
       // Read again from storage just before use: a key removed in another tab is gone.
       const key = readKey(p)
       keys.value = { ...keys.value, [p]: key }
-      if (!key) throw new MeaningProblem('no-key', `Modern meaning uses your own ${cfg.providers[p]!.name} API key, and none is set in this browser.`)
+      if (!key) {
+        debugLog('meaning', `Not sent: no ${cfg.providers[p]!.name} API key is set in this browser`, { provider: p }, { always: true })
+        throw new MeaningProblem('no-key', `Modern meaning uses your own ${cfg.providers[p]!.name} API key, and none is set in this browser.`)
+      }
       const model = modelFor(p)
-      const r = p === 'openai' ? await askOpenAI(key, model.id, system, prompt) : await askAnthropic(key, model.id, system, prompt)
-      await record(p, model.id, r.input, r.output)
-      if (!r.text) throw new MeaningProblem('other', 'The model returned an empty answer. Try again.')
-      return { text: r.text, model, provider: cfg.providers[p]!.name }
+      // The debug log gets what was asked and what came back: never the key, never the text.
+      const started = performance.now()
+      const about = { provider: p, model: model.id, promptChars: prompt.length, ownText: opts.mine }
+      try {
+        const r = p === 'openai' ? await askOpenAI(key, model.id, system, prompt) : await askAnthropic(key, model.id, system, prompt)
+        await record(p, model.id, r.input, r.output)
+        debugLog('meaning', 'Answered', { ...about, ms: Math.round(performance.now() - started), inputTokens: r.input, outputTokens: r.output, answerChars: r.text.length })
+        if (!r.text) throw new MeaningProblem('other', 'The model returned an empty answer. Try again.')
+        return { text: r.text, model, provider: cfg.providers[p]!.name }
+      }
+      catch (e) {
+        const pr = e instanceof MeaningProblem ? e : undefined
+        // Always recorded, log on or off: the cause of a failed request must be easy to find.
+        debugLog('meaning', `API error (${pr?.kind ?? 'unknown'}): ${pr?.message ?? String(e)}`, { ...about, ms: Math.round(performance.now() - started), kind: pr?.kind, detail: pr?.detail }, { always: true })
+        throw e
+      }
     },
   }
 }

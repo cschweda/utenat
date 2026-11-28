@@ -12,6 +12,15 @@ const remember = ref(true)
 const saved = ref('')
 const confirmReset = ref(false)
 
+// ---- The debug log -----------------------------------------------------------------
+const debug = ref(false)
+onMounted(() => (debug.value = debugOn()))
+function toggleDebug(v: boolean) {
+  setDebugOn(v)
+  debug.value = v
+  if (v) debugLog('error', 'Debug log switched on')
+}
+
 const p = computed(() => m.provider.value)
 const prov = computed(() => cfg.providers[p.value]!)
 const model = computed(() => modelFor(p.value, m.models.value))
@@ -133,7 +142,16 @@ const when = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(und
         <TextSettings />
       </Shelf>
 
-      <Shelf id="backup" n="04" title="Backup" byline="One file with everything you have made">
+      <Shelf id="debug" n="04" title="Debug log" byline="API errors always; the rest when switched on">
+        <label class="switch">
+          <input type="checkbox" :checked="debug" @change="toggleDebug(($event.target as HTMLInputElement).checked)">
+          <span>Also log everything else (successful requests, Say it, backups, app errors)</span>
+        </label>
+        <p class="note"><strong>Errors from your AI provider are always logged</strong> (a rejected key, no credit, too many requests, a refusal, a network failure, or no key set), with everything the provider said. Kept only in this browser, never sent anywhere, never an API key or any of your text.</p>
+        <NuxtLink to="/logs" class="back">Open the log →</NuxtLink>
+      </Shelf>
+
+      <Shelf id="backup" n="05" title="Backup" byline="One file with everything you have made">
         <NuxtLink to="/backup" class="back">Backup and restore →</NuxtLink>
       </Shelf>
 
@@ -143,7 +161,7 @@ const when = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(und
 </template>
 
 <style scoped>
-.app { min-height: 100vh; display: flex; flex-direction: column; }
+.app { flex: 1 0 auto; display: flex; flex-direction: column; }
 .page { padding: var(--s10); max-width: 80rem; display: flex; flex-direction: column; gap: var(--s10); }
 .page p { margin: 0; }
 .label { margin: 0; padding: 0; font-family: var(--mono); font-size: var(--fs-label); font-weight: 400; color: var(--mu); text-transform: uppercase; letter-spacing: .08em; }
@@ -167,6 +185,10 @@ select, input[type="password"] {
 .primary:disabled { opacity: .45; cursor: default; }
 .link { background: none; border: 0; padding: 0; color: var(--fg); text-decoration: underline; font: inherit; cursor: pointer; min-height: var(--target); }
 .done { font-weight: 600; }
+.log { width: 100%; display: flex; flex-direction: column; gap: var(--s3); align-items: flex-start; }
+.debug { list-style: none; margin: 0; padding: 0; width: 100%; display: flex; flex-direction: column; }
+.debug li { display: flex; flex-direction: column; gap: 4px; padding: 8px 0; border-top: var(--rule-w) solid var(--ru); font-size: 14px; }
+.raw { margin: 0; max-height: 10rem; overflow: auto; padding: 8px; background: var(--pn); border: var(--rule-w) solid var(--ru); font-family: var(--mono); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .vendors { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 6px; }
 .vendors a { color: var(--fg); }
 .small a { color: var(--fg); }

@@ -10,6 +10,14 @@ useHead({ meta: [{ name: 'theme-color', content: () => themeColor[theme.value] }
 
 <template>
   <UApp>
-    <NuxtPage />
+    <div class="shell">
+      <NuxtPage />
+      <SiteFooter />
+    </div>
   </UApp>
 </template>
+
+<style scoped>
+/* The page, then the bottom bar: the bar sits at the foot of a short page. */
+.shell { min-height: 100vh; display: flex; flex-direction: column; }
+</style>

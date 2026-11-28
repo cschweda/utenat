@@ -31,6 +31,10 @@ const config = {
   // The site: what browsers, phones, and search engines are told.
   // ---------------------------------------------------------------------------------
   site: {
+    /** [safe] The public source repository, linked in the bottom bar and on the Security page. */
+    repo: 'https://github.com/cschweda/utenat',
+    /** [safe] The changelog, as people read it on GitHub. */
+    changelog: 'https://github.com/cschweda/utenat/blob/main/CHANGELOG.md',
     /** [safe] The name in the browser tab and the web app manifest. */
     name: 'Utenat',
     /** [safe] The name under the Home Screen icon. Keep it short: iOS cuts it at about 12 characters. */
@@ -526,6 +530,18 @@ const config = {
     label: 'Modern meaning',
     /** [safe] Said under every meaning: what it is and that it can be wrong. */
     caveat: 'A plain-English paraphrase by a language model. It can be wrong; the text is what you learn.',
+  },
+
+  // ---------------------------------------------------------------------------------
+  // Debug log: kept in the visitor's own browser, off until they turn it on in Settings,
+  // never sent anywhere (they can download it to send it themselves). No API keys and none
+  // of their text are ever in it.
+  // ---------------------------------------------------------------------------------
+  debug: {
+    /** [safe] The most entries kept; the oldest go first. */
+    maxEntries: 300,
+    /** [safe] The most characters the whole log may take in this browser's storage. */
+    maxChars: 200000,
   },
 
   // ---------------------------------------------------------------------------------

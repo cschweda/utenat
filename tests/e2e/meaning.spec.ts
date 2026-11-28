@@ -226,3 +226,23 @@ test('a key removed in one tab is gone from another open tab at once', async ({ 
   await expect(other.getByRole('dialog').getByRole('alert')).toContainText('none is set in this browser')
   expect(seen).toEqual([])
 })
+
+test('an API error is always logged, with everything the provider said, and never the key', async ({ page }) => {
+  const seen: Seen[] = []
+  await fakeAnthropic(page, seen, 401)
+  await saveKey(page, 'Anthropic', 'sk-ant-api03-loggedNeverEver123')
+  await askAboutToBe(page) // the debug log is off: API errors are logged anyway
+  await expect(page.getByRole('dialog').getByRole('alert')).toBeVisible()
+  await page.goto('/logs')
+  const log = page.locator('#log')
+  await expect(log).toContainText('API error (bad-key): Anthropic did not accept this API key')
+  await expect(log).toContainText('"status": 401')
+  await expect(log).toContainText('authentication_error')
+  await expect(log).toContainText('"model": "claude-haiku-5-5"')
+  const stored = await page.evaluate(() => localStorage.getItem('utenat-debug-log') ?? '')
+  expect(stored).not.toContain('loggedNeverEver')
+  expect(stored).not.toContain('To be or not to be') // nor any of the text
+  const download = page.waitForEvent('download')
+  await log.getByRole('button', { name: 'Download the log' }).click()
+  expect((await download).suggestedFilename()).toMatch(/^utenat-debug-\d{4}-\d{2}-\d{2}\.json$/)
+})
