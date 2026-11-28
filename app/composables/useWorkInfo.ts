@@ -33,12 +33,12 @@ export function useWorkInfo(library: Ref<string>, slug: Ref<string>) {
       return
     }
     const l = (utenat.libraries as Record<string, Library>)[lib]
-    const w = (l?.works as readonly { slug: string, title: string, author: string }[] | undefined)?.find(x => x.slug === s)
+    const w = (l?.works as readonly { slug: string, title: string, author: string, kind?: string }[] | undefined)?.find(x => x.slug === s)
     if (!l || !w) {
       missing.value = true
       return
     }
-    info.value = { title: w.title, author: w.author, libraryTitle: l.title, credit: l.credit, license: l.license, licenseUrl: l.licenseUrl, mine: false, sectionNoun: l.sectionNoun }
+    info.value = { title: w.title, author: w.author, libraryTitle: l.title, credit: l.credit, license: l.license, licenseUrl: l.licenseUrl, mine: false, sectionNoun: w.kind === 'poem' ? 'poem' : l.sectionNoun }
   }, { immediate: true })
   return { info, missing }
 }

@@ -10,9 +10,19 @@ const libraries = Object.entries(utenat.libraries).map(([id, l]) => ({
   credit: l.credit,
   license: l.license,
   licenseUrl: l.licenseUrl,
-  works: (l.works as readonly { slug: string, title: string, author: string }[]).map(w => ({ ...w, key: `${id}/${w.slug}` })),
+  groups: grouped((l.works as readonly { slug: string, title: string, author: string, group?: string }[]).map(w => ({ ...w, key: `${id}/${w.slug}` }))),
 }))
-const works = libraries.flatMap(l => l.works)
+/** A library's works under their headings (utenat.config.ts, group), numbered straight through. */
+function grouped<W extends { group?: string }>(works: readonly W[]): { title: string, works: (W & { n: number })[] }[] {
+  const out: { title: string, works: (W & { n: number })[] }[] = []
+  works.forEach((w, n) => {
+    const title = w.group ?? ''
+    if (out.at(-1)?.title !== title) out.push({ title, works: [] })
+    out.at(-1)!.works.push({ ...w, n })
+  })
+  return out
+}
+const works = libraries.flatMap(l => l.groups.flatMap(g => g.works))
 const num = (i: number) => String(i + 1).padStart(2, '0')
 
 /** Saved progress per work, read from this browser's storage once the page is open. */
@@ -45,13 +55,18 @@ useHead({ title: 'Library · Utenat' })
           <h2 :id="`lib-${lib.id}`" class="name">{{ lib.title }}</h2>
           <p class="byline">{{ lib.byline }}</p>
         </header>
-        <ol class="works">
-          <li v-for="(work, i) in lib.works" :key="work.key" class="work">
-            <span class="n">{{ num(i) }}</span>
-            <NuxtLink class="title" :to="`/${work.key}`">{{ work.title }}</NuxtLink>
-            <span class="saved" :data-testid="`progress-${work.slug}`">{{ caption(work.key) }}</span>
-          </li>
-        </ol>
+        <div class="groups">
+          <div v-for="g in lib.groups" :key="g.title" class="group">
+            <h3 v-if="g.title" class="gname">{{ g.title }}</h3>
+            <ol class="works">
+              <li v-for="work in g.works" :key="work.key" class="work">
+                <span class="n">{{ num(work.n) }}</span>
+                <NuxtLink class="title" :to="`/${work.key}`">{{ work.title }}</NuxtLink>
+                <span class="saved" :data-testid="`progress-${work.slug}`">{{ caption(work.key) }}</span>
+              </li>
+            </ol>
+          </div>
+        </div>
       </section>
       <section class="shelf" aria-labelledby="mine-label">
         <header class="who">
@@ -97,6 +112,8 @@ useHead({ title: 'Library · Utenat' })
   margin: 0; font-family: var(--mono); font-size: var(--fs-label); font-weight: 400;
   color: var(--mu); text-transform: uppercase; letter-spacing: .08em;
 }
+.groups { display: flex; flex-direction: column; gap: var(--s8); }
+.gname { margin: 0 0 var(--s3); font-size: 20px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
 .works { list-style: none; margin: 0; padding: 0; }
 .work {
   display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: baseline; column-gap: var(--s4);

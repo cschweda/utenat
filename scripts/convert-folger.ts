@@ -1,5 +1,5 @@
 // Converts a Folger Shakespeare XML file into one JSON file per play, in the schema
-// in core/schema.ts. Run with no arguments to convert the three phase 1 plays:
+// in core/schema.ts. Run with no arguments to convert every play in utenat.config.ts:
 //
 //   node scripts/convert-folger.ts
 //   node scripts/convert-folger.ts sources/folger/folger-xml/Mac.xml
@@ -25,7 +25,7 @@ const LIBRARY = 'shakespeare'
 const lib = utenat.libraries[LIBRARY]
 
 /** Source file name → output name, in the order the config lists them. */
-export const plays: Record<string, string> = Object.fromEntries(lib.works.map(w => [w.source, w.slug]))
+export const plays: Record<string, string> = Object.fromEntries(lib.works.filter(w => !('kind' in w)).map(w => [w.source, w.slug]))
 
 const SOURCE_DIR = lib.sourceDir
 const OUT_DIR = lib.outDir
@@ -38,6 +38,8 @@ const notText = new Set(['speaker', 'head', 'fw'])
 /** An <app> holds readings; only one marked #lemma is the current text (Richard III 4.4.27). */
 const isCurrentReading = (el: XmlElement) => el.name === 'rdg' && (el.attrs.wit ?? '').split(/\s+/).includes('#lemma')
 const lineKinds: Record<string, LineKind> = { '#verse': 'v', '#short': 's', '#prose': 'p' }
+/** The Two Noble Kinsmen: a comma Folger tags as a space. Read as the comma it is. */
+const isTaggedComma = (file: string, id: string | undefined) => basename(file) === 'TNK.xml' && id === 'c0441040'
 const markKinds = new Set(['emend', 'texta', 'textb'])
 
 export interface ConvertOptions {
@@ -61,13 +63,14 @@ export function convertFolger(xml: string, opts: ConvertOptions): WorkFile {
   const collect = (el: XmlElement, skipping: boolean) => {
     for (const c of el.children) {
       if (typeof c === 'string') continue
-      const k = tokenElements[c.name]
+      const k = isTaggedComma(opts.file, c.attrs['xml:id']) ? 'p' : tokenElements[c.name]
       if (c.name === 'app') {
         for (const r of c.children) if (typeof r !== 'string' && isCurrentReading(r)) collect(r, skipping)
         continue
       }
       if (!k) {
-        collect(c, skipping || notText.has(c.name))
+        // Troilus's preface is the 1609 publisher's, not the play's.
+        collect(c, skipping || notText.has(c.name) || (c.name === 'div1' && c.attrs.type === 'preface'))
         continue
       }
       if (skipping) continue
@@ -79,7 +82,7 @@ export function convertFolger(xml: string, opts: ConvertOptions): WorkFile {
       if (gap) gaps.push(kind.length)
       if (k === 's' && t !== ' ') throw new Error(`${opts.file}: space token ${c.attrs['xml:id']} holds ${JSON.stringify(t)}`)
       const id = c.attrs['xml:id']
-      if (!id || id[0] !== idPrefix[k]) throw new Error(`${opts.file}: unexpected id ${id} on <${c.name}>`)
+      if (!id || (id[0] !== idPrefix[k] && !isTaggedComma(opts.file, id))) throw new Error(`${opts.file}: unexpected id ${id} on <${c.name}>`)
       index.set(id, kind.length)
       kind.push(k)
       num.push(Number(id.slice(1)))
@@ -103,20 +106,36 @@ export function convertFolger(xml: string, opts: ConvertOptions): WorkFile {
   // ---- Sections: every div2 inside an act is a scene, whatever its type says --------
   // (King Lear 4.4 is encoded as <div2 type="act">.)
   const sections: Section[] = []
-  for (const act of descendants(body)) {
-    if (act.name !== 'div1' || act.attrs.type !== 'act') continue
-    const a = Number(act.attrs.n)
-    for (const scene of act.children) {
-      if (typeof scene === 'string' || scene.name !== 'div2') continue
+  // Outside the acts: a prologue, epilogue, or induction of its own (Henry V's Prologue,
+  // Henry IV Part 2's Induction), or an induction in scenes (The Taming of the Shrew).
+  // The front of a play is act 0; what follows the last act is listed with it.
+  let lastAct = 0
+  const cap = (t: string) => t[0]!.toUpperCase() + t.slice(1)
+  for (const part of descendants(body)) {
+    if (part.name !== 'div1' || part.attrs.type === 'preface') continue
+    const isAct = part.attrs.type === 'act'
+    const type = part.attrs.type ?? ''
+    const a = isAct ? Number(part.attrs.n) : lastAct
+    if (isAct) lastAct = a
+    else if (!['prologue', 'epilogue', 'induction'].includes(type)) throw new Error(`${opts.file}: unknown part type ${type}`)
+    const scenes = part.children.filter((c): c is XmlElement => typeof c !== 'string' && c.name === 'div2')
+    if (!isAct && !scenes.length) {
+      const r = rangeOf(part)
+      if (r) sections.push([cap(type), a, 0, r[0], r[1]])
+      continue
+    }
+    for (const scene of scenes) {
       const r = rangeOf(scene)
       if (!r) continue
-      // A prologue or epilogue is numbered "PRO" or "EPI"; it is labeled by its type, scene 0.
       const s = Number(scene.attrs.n)
-      const type = scene.attrs.type ?? 'scene'
-      const label = Number.isInteger(s) ? `${a}.${s}` : type[0]!.toUpperCase() + type.slice(1)
+      const t = scene.attrs.type ?? 'scene'
+      // A prologue or epilogue inside an act is labeled by its type, scene 0; a chorus by
+      // its act too, since a play can have one in every act ("2.Chorus").
+      const label = !isAct ? `${cap(type)}.${s}` : Number.isInteger(s) ? `${a}.${s}` : t === 'chorus' ? `${a}.Chorus` : cap(t)
       sections.push([label, a, Number.isInteger(s) ? s : 0, r[0], r[1]])
     }
   }
+  if (new Set(sections.map(x => x[0])).size !== sections.length) throw new Error(`${opts.file}: two sections share an address`)
 
   // ---- Lines -----------------------------------------------------------------------
   const ftlnOf = (ref: string | undefined) => (ref ? Number(/ftln-(\d+)/.exec(ref)?.[1] ?? 0) : 0)

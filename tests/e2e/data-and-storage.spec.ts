@@ -8,7 +8,7 @@ test('every bundled work is published under /data/ with a content hash, cached f
   const expected = Object.entries(utenat.libraries).flatMap(([lib, l]) => (l.works as readonly { slug: string }[]).map(w => `${lib}/${w.slug}`))
   expect(Object.keys(urls).sort()).toEqual(expected.sort())
   for (const [id, url] of Object.entries(urls)) {
-    expect(url, id).toMatch(/^\/data\/[a-z]+\/[a-z-]+\.[0-9a-f]{12}\.json$/)
+    expect(url, id).toMatch(/^\/data\/[a-z]+\/[a-z0-9-]+\.[0-9a-f]{12}\.json$/)
     const res = await request.get(url)
     expect(res.ok(), url).toBe(true)
     expect(res.headers()['cache-control']).toBe(utenat.headers.cache.long)

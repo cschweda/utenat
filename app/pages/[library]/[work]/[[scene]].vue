@@ -46,7 +46,7 @@ const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 const railLabel = computed(() => {
   if (meta.value?.mine) return 'Your text'
   if (work.value?.file.sectionTitles) return cap(noun.value)
-  return section.value && section.value[2] === 0 ? 'Part' : 'Act · Scene'
+  return section.value && !/^\d+\.\d+$/.test(section.value[0]) ? 'Part' : 'Act · Scene'
 })
 const listLabel = computed(() => (work.value?.file.sectionTitles ? (noun.value === 'book' ? 'The poem, by book' : 'The poems') : 'The play, by scene'))
 // Your own text shows its initials in the numeral's place (docs/UI.md).

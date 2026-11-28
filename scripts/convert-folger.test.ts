@@ -34,7 +34,8 @@ function sourceCounts(body: string) {
   const lineMarkers = body.match(/<milestone\b[^>]*unit="ftln"[^>]*>/g) ?? []
   return {
     acts: count(body, /<div1 type="act"/g),
-    scenes: count(body, /<div2 /g),
+    // Scenes, and each prologue, epilogue, or induction that is a part of its own.
+    scenes: count(body, /<div2 /g) + [...body.matchAll(/<div1 type="(prologue|epilogue|induction)"[\s\S]*?<\/div1>/g)].filter(m => !m[0].includes('<div2 ')).length,
     speeches: count(body, /<sp[ >]/g),
     // A line counts unless it is an older edition's lineation (edRef without #lemma).
     lines: lineMarkers.filter(m => !/edRef="/.test(m) || /edRef="[^"]*#lemma/.test(m)).length,
@@ -43,6 +44,7 @@ function sourceCounts(body: string) {
     // a revision is left empty and does not count; an editorial blank (<gap/>) does.
     words: count(
       body
+        .replace(/<div1 type="preface"[\s\S]*?<\/div1>/, '')
         .replace(/<(speaker|head|fw)\b[^>]*>[\s\S]*?<\/\1>/g, '')
         .replace(/<rdg wit="([^"]*)">[\s\S]*?<\/rdg>/g, (m, wit: string) => (wit.split(' ').includes('#lemma') ? m : '')),
       /<w xml:id="[^"]+"[^>]*>(?!<\/w>)/g,
@@ -62,7 +64,7 @@ describe.each(Object.keys(plays))('%s', (file) => {
   it('matches the source counts: acts, scenes, speeches, lines, words', () => {
     const { body, data } = play(file)
     const src = sourceCounts(body)
-    const acts = new Set(data.sections.map(s => s[1]))
+    const acts = new Set(data.sections.filter(s => /^\d/.test(s[0])).map(s => s[1]))
     expect({
       acts: acts.size,
       scenes: data.sections.length,
@@ -77,7 +79,9 @@ describe.each(Object.keys(plays))('%s', (file) => {
     const src = sourceTokenText(xml)
     const tokens = decodeTokens(data)
     for (let i = 0; i < tokens.id.length; i++) {
-      expect(src.get(tokens.id[i]!), tokens.id[i]).toBe(tokens.text[i])
+      // One comma Folger tags as a space (The Two Noble Kinsmen) is kept as punctuation.
+      const id = file === 'TNK.xml' && tokens.id[i] === 'p0441040' ? 'c0441040' : tokens.id[i]!
+      expect(src.get(id), id).toBe(tokens.text[i])
     }
     expect(new Set(tokens.id).size).toBe(tokens.id.length)
   })
@@ -86,7 +90,7 @@ describe.each(Object.keys(plays))('%s', (file) => {
     const { body, data } = play(file)
     const tokens = decodeTokens(data)
     const inStage = stageMask(data)
-    const at = new Map(tokens.id.map((id, i) => [id, i]))
+    const at = new Map(tokens.id.map((id, i) => [file === 'TNK.xml' && id === 'p0441040' ? 'c0441040' : id, i]))
     const tokenLine = new Map<string, string>()
     for (const [, id, ln] of body.matchAll(/<(?:w|pc|c) xml:id="([^"]+)" n="([^"]+)"/g)) tokenLine.set(id!, ln!)
     const markers = new Map<number, string[]>()
@@ -100,7 +104,7 @@ describe.each(Object.keys(plays))('%s', (file) => {
       let wholeStage = true
       for (let i = from; i <= to; i++) if (!inStage(i)) wholeStage = false
       const ours = new Set<string>()
-      for (let i = from; i <= to; i++) if (wholeStage || !inStage(i)) ours.add(tokens.id[i]!)
+      for (let i = from; i <= to; i++) if (wholeStage || !inStage(i)) ours.add(file === 'TNK.xml' && tokens.id[i] === 'p0441040' ? 'c0441040' : tokens.id[i]!)
       const theirs = markers.get(ftln)!
       for (const id of theirs) expect(ours.has(id), `${n}: ${id}`).toBe(true)
       // Folger's list misses a few tokens it added in revisions (Macbeth 2.1.69 leaves out

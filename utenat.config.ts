@@ -206,15 +206,57 @@ const config = {
       /**
        * [care] Source files to convert, in the order they are listed, and their output
        * names. The output name becomes part of each play's address and of saved data;
-       * once a play is published, don't rename it.
+       * once a play is published, don't rename it. `group` is the heading it is listed
+       * under on the library page; works of a group are kept together.
        */
       works: [
-        { source: 'Mac.xml', slug: 'macbeth', title: 'Macbeth', author: 'William Shakespeare' },
-        { source: 'Ham.xml', slug: 'hamlet', title: 'Hamlet', author: 'William Shakespeare' },
-        { source: 'Lr.xml', slug: 'king-lear', title: 'King Lear', author: 'William Shakespeare' },
-        { source: 'AYL.xml', slug: 'as-you-like-it', title: 'As You Like It', author: 'William Shakespeare' },
-        { source: 'R2.xml', slug: 'richard-ii', title: 'Richard II', author: 'William Shakespeare' },
-        { source: 'R3.xml', slug: 'richard-iii', title: 'Richard III', author: 'William Shakespeare' },
+        // Tragedies
+        { source: 'Mac.xml', slug: 'macbeth', title: 'Macbeth', author: 'William Shakespeare', group: 'Tragedies' },
+        { source: 'Ham.xml', slug: 'hamlet', title: 'Hamlet', author: 'William Shakespeare', group: 'Tragedies' },
+        { source: 'Lr.xml', slug: 'king-lear', title: 'King Lear', author: 'William Shakespeare', group: 'Tragedies' },
+        { source: 'Oth.xml', slug: 'othello', title: 'Othello', author: 'William Shakespeare', group: 'Tragedies' },
+        { source: 'Rom.xml', slug: 'romeo-and-juliet', title: 'Romeo and Juliet', author: 'William Shakespeare', group: 'Tragedies' },
+        { source: 'JC.xml', slug: 'julius-caesar', title: 'Julius Caesar', author: 'William Shakespeare', group: 'Tragedies' },
+        { source: 'Ant.xml', slug: 'antony-and-cleopatra', title: 'Antony and Cleopatra', author: 'William Shakespeare', group: 'Tragedies' },
+        { source: 'Cor.xml', slug: 'coriolanus', title: 'Coriolanus', author: 'William Shakespeare', group: 'Tragedies' },
+        { source: 'Tim.xml', slug: 'timon-of-athens', title: 'Timon of Athens', author: 'William Shakespeare', group: 'Tragedies' },
+        { source: 'Tit.xml', slug: 'titus-andronicus', title: 'Titus Andronicus', author: 'William Shakespeare', group: 'Tragedies' },
+        { source: 'Tro.xml', slug: 'troilus-and-cressida', title: 'Troilus and Cressida', author: 'William Shakespeare', group: 'Tragedies' },
+        // Histories
+        { source: 'R2.xml', slug: 'richard-ii', title: 'Richard II', author: 'William Shakespeare', group: 'Histories' },
+        { source: '1H4.xml', slug: 'henry-iv-part-1', title: 'Henry IV, Part 1', author: 'William Shakespeare', group: 'Histories' },
+        { source: '2H4.xml', slug: 'henry-iv-part-2', title: 'Henry IV, Part 2', author: 'William Shakespeare', group: 'Histories' },
+        { source: 'H5.xml', slug: 'henry-v', title: 'Henry V', author: 'William Shakespeare', group: 'Histories' },
+        { source: '1H6.xml', slug: 'henry-vi-part-1', title: 'Henry VI, Part 1', author: 'William Shakespeare', group: 'Histories' },
+        { source: '2H6.xml', slug: 'henry-vi-part-2', title: 'Henry VI, Part 2', author: 'William Shakespeare', group: 'Histories' },
+        { source: '3H6.xml', slug: 'henry-vi-part-3', title: 'Henry VI, Part 3', author: 'William Shakespeare', group: 'Histories' },
+        { source: 'R3.xml', slug: 'richard-iii', title: 'Richard III', author: 'William Shakespeare', group: 'Histories' },
+        { source: 'Jn.xml', slug: 'king-john', title: 'King John', author: 'William Shakespeare', group: 'Histories' },
+        { source: 'H8.xml', slug: 'henry-viii', title: 'Henry VIII', author: 'William Shakespeare', group: 'Histories' },
+        // Comedies
+        { source: 'AYL.xml', slug: 'as-you-like-it', title: 'As You Like It', author: 'William Shakespeare', group: 'Comedies' },
+        { source: 'MND.xml', slug: 'a-midsummer-nights-dream', title: 'A Midsummer Night’s Dream', author: 'William Shakespeare', group: 'Comedies' },
+        { source: 'TN.xml', slug: 'twelfth-night', title: 'Twelfth Night', author: 'William Shakespeare', group: 'Comedies' },
+        { source: 'Ado.xml', slug: 'much-ado-about-nothing', title: 'Much Ado About Nothing', author: 'William Shakespeare', group: 'Comedies' },
+        { source: 'MV.xml', slug: 'the-merchant-of-venice', title: 'The Merchant of Venice', author: 'William Shakespeare', group: 'Comedies' },
+        { source: 'MM.xml', slug: 'measure-for-measure', title: 'Measure for Measure', author: 'William Shakespeare', group: 'Comedies' },
+        { source: 'AWW.xml', slug: 'alls-well-that-ends-well', title: 'All’s Well That Ends Well', author: 'William Shakespeare', group: 'Comedies' },
+        { source: 'Err.xml', slug: 'the-comedy-of-errors', title: 'The Comedy of Errors', author: 'William Shakespeare', group: 'Comedies' },
+        { source: 'LLL.xml', slug: 'loves-labors-lost', title: 'Love’s Labor’s Lost', author: 'William Shakespeare', group: 'Comedies' },
+        { source: 'Wiv.xml', slug: 'the-merry-wives-of-windsor', title: 'The Merry Wives of Windsor', author: 'William Shakespeare', group: 'Comedies' },
+        { source: 'Shr.xml', slug: 'the-taming-of-the-shrew', title: 'The Taming of the Shrew', author: 'William Shakespeare', group: 'Comedies' },
+        { source: 'TGV.xml', slug: 'the-two-gentlemen-of-verona', title: 'The Two Gentlemen of Verona', author: 'William Shakespeare', group: 'Comedies' },
+        // Romances
+        { source: 'Tmp.xml', slug: 'the-tempest', title: 'The Tempest', author: 'William Shakespeare', group: 'Romances' },
+        { source: 'WT.xml', slug: 'the-winters-tale', title: 'The Winter’s Tale', author: 'William Shakespeare', group: 'Romances' },
+        { source: 'Cym.xml', slug: 'cymbeline', title: 'Cymbeline', author: 'William Shakespeare', group: 'Romances' },
+        { source: 'Per.xml', slug: 'pericles', title: 'Pericles', author: 'William Shakespeare', group: 'Romances' },
+        { source: 'TNK.xml', slug: 'the-two-noble-kinsmen', title: 'The Two Noble Kinsmen', author: 'William Shakespeare', group: 'Romances' },
+        // Poems
+        { source: 'Son.xml', slug: 'sonnets', title: 'Sonnets', author: 'William Shakespeare', group: 'Poems', kind: 'poem' },
+        { source: 'Ven.xml', slug: 'venus-and-adonis', title: 'Venus and Adonis', author: 'William Shakespeare', group: 'Poems', kind: 'poem' },
+        { source: 'Luc.xml', slug: 'lucrece', title: 'Lucrece', author: 'William Shakespeare', group: 'Poems', kind: 'poem' },
+        { source: 'PhT.xml', slug: 'the-phoenix-and-turtle', title: 'The Phoenix and Turtle', author: 'William Shakespeare', group: 'Poems', kind: 'poem' },
       ],
       /** [fixed] Where the converter reads the Folger XML and writes the JSON. */
       sourceDir: 'sources/folger/folger-xml',

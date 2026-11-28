@@ -17,7 +17,7 @@
     "test": "vitest run",
     "test:e2e": "playwright test",
     "check": "pnpm typecheck && pnpm test && pnpm generate && pnpm test:e2e",
-    "convert": "node scripts/convert-folger.ts && node scripts/convert-poems.ts",
+    "convert": "node scripts/convert-folger.ts && node scripts/convert-folger-poems.ts && node scripts/convert-poems.ts",
     "nginx-conf": "node scripts/nginx-conf.ts",
     "security-readme": "node scripts/security-readme.ts",
     "scansion": "node scripts/scansion.ts"

@@ -44,11 +44,18 @@ test.describe('the reader', () => {
     await expectNoAxeViolations(page)
   })
 
-  test('opens every play in the library', async ({ page }) => {
+  test('opens every work of Shakespeare’s', async ({ page }) => {
+    test.slow()
     for (const w of utenat.libraries.shakespeare.works) {
       await page.goto(`/shakespeare/${w.slug}`)
       await expect(page.getByRole('heading', { level: 1 }), w.title).toContainText(w.title)
       await expect(page.locator('.line, .prose').first(), w.title).toBeVisible() // As You Like It opens in prose
+    }
+    for (const [path, name] of [['henry-v/2.chorus', 'Act 2, Chorus'], ['the-taming-of-the-shrew/induction.1', 'Induction, Scene 1'], ['troilus-and-cressida/prologue', 'Prologue'], ['sonnets/18', 'Sonnet 18'], ['the-phoenix-and-turtle/threnos', 'Threnos']] as const) {
+      await page.goto(`/shakespeare/${path}`)
+      await expect(page.getByRole('heading', { level: 1 }), path).toContainText(name)
+      await expect(page.locator('.line, .prose').first(), path).toBeVisible()
+      await expectNoAxeViolations(page)
     }
     await page.goto('/shakespeare/as-you-like-it/epilogue')
     await expect(page.getByRole('heading', { level: 1 })).toHaveText(/Epilogue/)

@@ -20,7 +20,7 @@ const groups = computed(() => {
 </script>
 
 <template>
-  <nav aria-label="Contents" class="contents">
+  <nav aria-label="Contents" class="contents" :class="{ long: work.file.sections.length > 60 }">
     <section v-for="g in groups" :key="g.title" class="group">
       <h2 v-if="g.title" class="part">{{ g.title }}</h2>
       <ol>
@@ -43,4 +43,6 @@ ol { list-style: none; margin: 0; padding: 0; }
 }
 .item:hover { border-left-color: var(--ol); }
 .item[aria-current="page"] { border-left-color: var(--ac); font-weight: 700; }
+/* A long list (the sonnets) scrolls in place, so what follows it in the rail stays in reach. */
+.long { max-height: 24rem; overflow-y: auto; }
 </style>

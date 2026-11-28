@@ -280,3 +280,12 @@ These sources carry no word ids, so the converter mints them once, in steps of 1
 - **Text:** Alexander Schmidt, *Shakespeare Lexicon* (Berlin: Reimer, 1902), Perseus:text:1999.03.0079. The printed book is in the public domain in the United States.
 - **License of the digital edition: open.** The evidence, for and against, is in `sources/perseus/LICENSE.md`. Entries are not committed or published until it is settled.
 - **Fetch:** bulk downloads fail (the collection archive is missing; the full-text download stops early), so `scripts/fetch-schmidt.ts` fetches entry by entry, one request every 1.5 seconds. Perseus's robots.txt does not exclude these pages. 20,099 entry names were found.
+
+## 9. All of Shakespeare (phase 4)
+
+Folger's complete XML download, 28 November 2026: 42 works (38 plays, the sonnets, *Venus and Adonis*, *Lucrece*, *The Phoenix and Turtle*). Each file states CC BY-NC 3.0. The six files already here are byte-identical to the ones in it. Only the XML is kept. Checked in `scripts/convert-folger.test.ts` and `scripts/convert-folger-poems.test.ts` against the source by pattern matching.
+
+- **Section addresses.** A prologue, epilogue, or induction of its own: `prologue`, `epilogue`, `induction`. An induction in scenes: `induction.1`. A chorus: its act, `2.chorus`. Nothing already published moved.
+- **A comma tagged as a space** (*The Two Noble Kinsmen*, `c0441040`) is read as the comma it is, with the id `p0441040`, which Folger does not use. One token in one file; the test names it.
+- **Left out:** the publisher's preface to the 1609 *Troilus and Cressida* (not the play's), FINIS and the printed name after the poems, and the editors' note before the two *Passionate Pilgrim* sonnets.
+- **Poems.** One section per sonnet (`18`), the two 1599 versions as `138-pilgrim` and `144-pilgrim`. The dedications and *Lucrece*'s Argument are prose sections. "Threnos" heads a section of its own. Sonnet 99 has fifteen lines and 126 twelve, as printed.

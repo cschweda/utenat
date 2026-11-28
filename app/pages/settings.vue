@@ -24,7 +24,10 @@ async function showUsage() {
 onMounted(showUsage)
 /** Opens every text once, so the service worker keeps it (scripts/sw-template.js). */
 async function storeAllTexts() {
-  const urls = Object.values(useRuntimeConfig().public.workUrls as Record<string, string>)
+  const pub = useRuntimeConfig().public
+  // A text's stress marks are a file of their own, stored with it.
+  const texts = Object.values(pub.workUrls as Record<string, string>)
+  const urls = [...texts, ...Object.values((pub.scansionUrls ?? {}) as Record<string, string>)]
   Object.assign(offline, { busy: true, done: 0, total: urls.length, message: '' })
   let failed = 0
   for (const u of urls) {
@@ -38,7 +41,7 @@ async function storeAllTexts() {
     offline.done++
   }
   offline.busy = false
-  offline.message = failed ? `${urls.length - failed} of ${urls.length} texts stored; ${failed} could not be fetched (are you online?).` : `All ${urls.length} texts are stored in this browser.`
+  offline.message = failed ? `${urls.length - failed} of ${urls.length} files stored; ${failed} could not be fetched (are you online?).` : `All ${texts.length} texts are stored in this browser.`
   if (!navigator.serviceWorker?.controller) offline.message += ' Reload once so the offline worker takes over.'
   await showUsage()
 }

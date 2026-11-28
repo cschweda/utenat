@@ -2,7 +2,7 @@
 // directions, verse lines, and prose paragraphs. Framework-free, so a unit test can
 // check that every word of every scene appears exactly once.
 
-import type { LineKind } from './schema.ts'
+import type { LineKind, Section } from './schema.ts'
 import { missingSpace } from './text.ts'
 import type { Work } from './work.ts'
 
@@ -184,13 +184,22 @@ export function sectionSlug(label: string): string {
   return label.toLowerCase()
 }
 
+/** What a play's section is called, from its label: "Act 1, Scene 7", "Act 2, Chorus", "Induction, Scene 1". */
+export function sectionNameOf(s: Section): string {
+  const chorus = /^(\d+)\.Chorus$/.exec(s[0])
+  if (chorus) return `Act ${chorus[1]}, Chorus`
+  const front = /^([A-Z]\w+)\.(\d+)$/.exec(s[0])
+  if (front) return `${front[1]}, Scene ${front[2]}`
+  return s[2] === 0 ? s[0] : `Act ${s[1]}, Scene ${s[2]}`
+}
+
 /** What a section is called: "Act 1, Scene 7", "Epilogue", "Book IV", "The Flea". */
 export function sectionName(work: Work, i: number): string {
   const s = work.file.sections[i]
   if (!s) return ''
   const title = work.file.sectionTitles?.[i]
   if (title) return title
-  return s[2] === 0 ? s[0] : `Act ${s[1]}, Scene ${s[2]}`
+  return sectionNameOf(s)
 }
 
 /** The big numeral for a section: "1.7", "Epi.", a book's number, a poem's place in the list. */
@@ -199,6 +208,9 @@ export function sectionNumeral(work: Work, i: number): string {
   if (!s) return ''
   if (s[0] === 'Epilogue') return 'Epi.'
   if (s[0] === 'Prologue') return 'Pro.'
+  if (s[0] === 'Induction') return 'Ind.'
+  if (s[0].startsWith('Induction.')) return `Ind.${s[2]}`
+  if (s[0].endsWith('.Chorus')) return `${s[1]}.Cho.`
   return /^[\d.]+$/.test(s[0]) ? s[0] : String(i + 1)
 }
 

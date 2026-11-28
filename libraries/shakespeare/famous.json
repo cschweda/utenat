@@ -47,5 +47,237 @@
     { "title": "O, I have passed a miserable night", "who": "Clarence", "speaker": "CLARENCE", "scene": "1.4", "find": "I have passed a miserable night" },
     { "title": "Give me another horse!", "who": "Richard", "speaker": "RICHARD", "scene": "5.3", "find": "Give me another horse" },
     { "title": "A horse, a horse, my kingdom for a horse!", "who": "Richard", "speaker": "RICHARD", "scene": "5.4", "find": "my kingdom for a horse" }
+  ],
+  "othello": [
+    { "title": "I follow him to serve my turn upon him", "who": "Iago", "speaker": "IAGO", "scene": "1.1", "find": "I follow him to serve my turn upon him" },
+    { "title": "Her father loved me", "who": "Othello", "speaker": "OTHELLO", "scene": "1.3", "find": "Her father loved me" },
+    { "title": "O, beware, my lord, of jealousy", "who": "Iago", "speaker": "IAGO", "scene": "3.3", "find": "O, beware, my lord, of jealousy" },
+    { "title": "Farewell the tranquil mind", "who": "Othello", "speaker": "OTHELLO", "scene": "3.3", "find": "Farewell the tranquil mind" },
+    { "title": "But I do think it is their husbands’ faults", "who": "Emilia", "speaker": "EMILIA", "scene": "4.3", "find": "But I do think it is their husbands’ faults" },
+    { "title": "It is the cause", "who": "Othello", "speaker": "OTHELLO", "scene": "5.2", "find": "It is the cause" },
+    { "title": "Soft you. A word or two", "who": "Othello", "speaker": "OTHELLO", "scene": "5.2", "find": "Soft you. A word or two" }
+  ],
+  "romeo-and-juliet": [
+    { "title": "Two households", "who": "Prologue", "speaker": "", "scene": "prologue", "find": "Two households" },
+    { "title": "O, then I see Queen Mab", "who": "Mercutio", "speaker": "MERCUTIO", "scene": "1.4", "find": "O, then I see Queen Mab" },
+    { "title": "She doth teach the torches", "who": "Romeo", "speaker": "ROMEO", "scene": "1.5", "find": "she doth teach the torches" },
+    { "title": "What light through yonder window", "who": "Romeo", "speaker": "ROMEO", "scene": "2.2", "find": "what light through yonder window" },
+    { "title": "Wherefore art thou Romeo", "who": "Juliet", "speaker": "JULIET", "scene": "2.2", "find": "wherefore art thou Romeo" },
+    { "title": "Gallop apace", "who": "Juliet", "speaker": "JULIET", "scene": "3.2", "find": "Gallop apace" },
+    { "title": "How oft when men are at the point of death", "who": "Romeo", "speaker": "ROMEO", "scene": "5.3", "find": "How oft when men are at the point of death" }
+  ],
+  "julius-caesar": [
+    { "title": "He doth bestride the narrow world", "who": "Cassius", "speaker": "CASSIUS", "scene": "1.2", "find": "he doth bestride the narrow world" },
+    { "title": "It must be by his death", "who": "Brutus", "speaker": "BRUTUS", "scene": "2.1", "find": "It must be by his death" },
+    { "title": "Pardon me, thou bleeding piece of earth", "who": "Antony", "speaker": "ANTONY", "scene": "3.1", "find": "pardon me, thou bleeding piece of earth" },
+    { "title": "Romans, countrymen, and lovers", "who": "Brutus", "speaker": "BRUTUS", "scene": "3.2", "find": "Romans, countrymen, and lovers" },
+    { "title": "Friends, Romans, countrymen", "who": "Antony", "speaker": "ANTONY", "scene": "3.2", "find": "Friends, Romans, countrymen" },
+    { "title": "There is a tide in the affairs of men", "who": "Brutus", "speaker": "BRUTUS", "scene": "4.3", "find": "There is a tide in the affairs of men" },
+    { "title": "This was the noblest Roman", "who": "Antony", "speaker": "ANTONY", "scene": "5.5", "find": "This was the noblest Roman" }
+  ],
+  "antony-and-cleopatra": [
+    { "title": "Let Rome in Tiber melt", "who": "Antony", "speaker": "ANTONY", "scene": "1.1", "find": "Let Rome in Tiber melt" },
+    { "title": "The barge she sat in", "who": "Enobarbus", "speaker": "ENOBARBUS", "scene": "2.2", "find": "The barge she sat in" },
+    { "title": "The crown o’ th’ Earth", "who": "Cleopatra", "speaker": "CLEOPATRA", "scene": "4.15", "find": "The crown o’ th’ Earth" },
+    { "title": "I dreamt there was an emperor Antony", "who": "Cleopatra", "speaker": "CLEOPATRA", "scene": "5.2", "find": "I dreamt there was an emperor Antony" },
+    { "title": "Give me my robe", "who": "Cleopatra", "speaker": "CLEOPATRA", "scene": "5.2", "find": "Give me my robe" }
+  ],
+  "coriolanus": [
+    { "title": "There was a time when all the body", "who": "Menenius", "speaker": "MENENIUS", "scene": "1.1", "find": "There was a time when all the body" },
+    { "title": "You common cry of curs", "who": "Martius", "speaker": "MARTIUS", "scene": "3.3", "find": "You common cry of curs" },
+    { "title": "Like a dull actor now", "who": "Martius", "speaker": "MARTIUS", "scene": "5.3", "find": "Like a dull actor now" }
+  ],
+  "timon-of-athens": [
+    { "title": "Let me look back upon thee", "who": "Timon", "speaker": "TIMON", "scene": "4.1", "find": "Let me look back upon thee" },
+    { "title": "O blessèd breeding sun", "who": "Timon", "speaker": "TIMON", "scene": "4.3", "find": "O blessèd breeding sun" },
+    { "title": "I’ll example you with thievery", "who": "Timon", "speaker": "TIMON", "scene": "4.3", "find": "I’ll example you with thievery" }
+  ],
+  "titus-andronicus": [
+    { "title": "Who is this? My niece", "who": "Marcus", "speaker": "MARCUS", "scene": "2.4", "find": "who is this? My niece" },
+    { "title": "Hear me, grave fathers", "who": "Titus", "speaker": "TITUS", "scene": "3.1", "find": "Hear me, grave fathers" },
+    { "title": "Even now I curse the day", "who": "Aaron", "speaker": "AARON", "scene": "5.1", "find": "Even now I curse the day" }
+  ],
+  "troilus-and-cressida": [
+    { "title": "In Troy there lies the scene", "who": "Prologue", "speaker": "PROLOGUE", "scene": "prologue", "find": "In Troy there lies the scene" },
+    { "title": "The heavens themselves, the planets", "who": "Ulysses", "speaker": "ULYSSES", "scene": "1.3", "find": "The heavens themselves, the planets" },
+    { "title": "Time hath, my lord", "who": "Ulysses", "speaker": "ULYSSES", "scene": "3.3", "find": "Time hath, my lord" }
+  ],
+  "henry-iv-part-1": [
+    { "title": "I know you all", "who": "Prince", "speaker": "PRINCE", "scene": "1.2", "find": "I know you all" },
+    { "title": "My liege, I did deny no prisoners", "who": "Hotspur", "speaker": "HOTSPUR", "scene": "1.3", "find": "My liege, I did deny no prisoners" },
+    { "title": "Banish not him", "who": "Falstaff", "speaker": "FALSTAFF", "scene": "2.4", "find": "banish not him" },
+    { "title": "Honor pricks me on", "who": "Falstaff", "speaker": "FALSTAFF", "scene": "5.1", "find": "honor pricks me on" }
+  ],
+  "henry-iv-part-2": [
+    { "title": "Open your ears", "who": "Rumor", "speaker": "RUMOR", "scene": "induction", "find": "Open your ears" },
+    { "title": "How many thousand of my poorest subjects", "who": "King", "speaker": "KING", "scene": "3.1", "find": "How many thousand of my poorest subjects" },
+    { "title": "A good sherris sack", "who": "Falstaff", "speaker": "FALSTAFF", "scene": "4.2", "find": "A good sherris" },
+    { "title": "I know thee not, old man", "who": "Prince", "speaker": "PRINCE", "scene": "5.5", "find": "I know thee not, old man" }
+  ],
+  "henry-v": [
+    { "title": "O, for a muse of fire", "who": "Chorus", "speaker": "CHORUS", "scene": "prologue", "find": "O, for a muse of fire" },
+    { "title": "Now all the youth of England", "who": "Chorus", "speaker": "CHORUS", "scene": "2.chorus", "find": "Now all the youth of England" },
+    { "title": "Once more unto the breach", "who": "King Henry", "speaker": "KING HENRY", "scene": "3.1", "find": "Once more unto the breach" },
+    { "title": "Upon the King", "who": "King Henry", "speaker": "KING HENRY", "scene": "4.1", "find": "Upon the King" },
+    { "title": "This day is called the feast of Crispian", "who": "King Henry", "speaker": "KING HENRY", "scene": "4.3", "find": "This day is called the feast of Crispian" },
+    { "title": "Now entertain conjecture of a time", "who": "Chorus", "speaker": "CHORUS", "scene": "4.chorus", "find": "Now entertain conjecture of a time" },
+    { "title": "O fair Katherine, if you will love me", "who": "King Henry", "speaker": "KING HENRY", "scene": "5.2", "find": "O fair Katherine, if you will love me" }
+  ],
+  "henry-vi-part-1": [
+    { "title": "Hung be the heavens with black", "who": "Bedford", "speaker": "BEDFORD", "scene": "1.1", "find": "Hung be the heavens with black" },
+    { "title": "Kind keepers of my weak decaying age", "who": "Mortimer", "speaker": "MORTIMER", "scene": "2.5", "find": "Kind keepers of my weak decaying age" }
+  ],
+  "henry-vi-part-2": [
+    { "title": "Now, York, or never", "who": "York", "speaker": "YORK", "scene": "3.1", "find": "Now, York, or never" },
+    { "title": "Kill all the lawyers", "who": "Dick", "speaker": "DICK", "scene": "4.2", "find": "kill all the lawyers" }
+  ],
+  "henry-vi-part-3": [
+    { "title": "She-wolf of France", "who": "York", "speaker": "YORK", "scene": "1.4", "find": "She-wolf of France" },
+    { "title": "This battle fares like", "who": "King Henry", "speaker": "KING HENRY", "scene": "2.5", "find": "This battle fares like" },
+    { "title": "I can smile, and murder whiles I smile", "who": "Richard", "speaker": "RICHARD", "scene": "3.2", "find": "I can smile, and murder whiles I smile" },
+    { "title": "I am myself alone", "who": "Richard", "speaker": "RICHARD", "scene": "5.6", "find": "I am myself alone" }
+  ],
+  "king-john": [
+    { "title": "Mad world, mad kings", "who": "Philip Faulconbridge", "speaker": "PHILIP FAULCONBRIDGE", "scene": "2.1", "find": "Mad world, mad kings" },
+    { "title": "Grief fills the room up", "who": "Constance", "speaker": "CONSTANCE", "scene": "3.4", "find": "Grief fills the room up" },
+    { "title": "This England never did", "who": "Philip Faulconbridge", "speaker": "PHILIP FAULCONBRIDGE", "scene": "5.7", "find": "This England never did" }
+  ],
+  "henry-viii": [
+    { "title": "I come no more to make you laugh", "who": "Prologue", "speaker": "PROLOGUE", "scene": "prologue", "find": "I come no more to make you laugh" },
+    { "title": "Sir, I desire you do me right and justice", "who": "Queen Katherine", "speaker": "QUEEN KATHERINE", "scene": "2.4", "find": "Sir, I desire you do me right and justice" },
+    { "title": "Farewell? A long farewell", "who": "Wolsey", "speaker": "WOLSEY", "scene": "3.2", "find": "Farewell? A long farewell" },
+    { "title": "This royal infant", "who": "Cranmer", "speaker": "CRANMER", "scene": "5.4", "find": "This royal infant" }
+  ],
+  "a-midsummer-nights-dream": [
+    { "title": "How happy some o’er other some can be", "who": "Helena", "speaker": "HELENA", "scene": "1.1", "find": "How happy some o’er other some can be" },
+    { "title": "These are the forgeries of jealousy", "who": "Titania", "speaker": "TITANIA", "scene": "2.1", "find": "These are the forgeries of jealousy" },
+    { "title": "I know a bank where the wild thyme", "who": "Oberon", "speaker": "OBERON", "scene": "2.1", "find": "I know a bank where the wild thyme" },
+    { "title": "I have had a most rare vision", "who": "Bottom", "speaker": "BOTTOM", "scene": "4.1", "find": "I have had a most rare" },
+    { "title": "The lunatic, the lover, and the poet", "who": "Theseus", "speaker": "THESEUS", "scene": "5.1", "find": "The lunatic, the lover, and the poet" },
+    { "title": "If we shadows have offended", "who": "Robin", "speaker": "ROBIN", "scene": "5.1", "find": "If we shadows have offended" }
+  ],
+  "twelfth-night": [
+    { "title": "If music be the food of love", "who": "Orsino", "speaker": "ORSINO", "scene": "1.1", "find": "If music be the food of love" },
+    { "title": "Make me a willow cabin", "who": "Viola", "speaker": "VIOLA", "scene": "1.5", "find": "Make me a willow cabin" },
+    { "title": "I left no ring with her", "who": "Viola", "speaker": "VIOLA", "scene": "2.2", "find": "I left no ring with her" },
+    { "title": "She never told her love", "who": "Viola", "speaker": "VIOLA", "scene": "2.4", "find": "She never told her love" },
+    { "title": "Some are born great", "who": "Malvolio", "speaker": "MALVOLIO", "scene": "2.5", "find": "Some are born great" },
+    { "title": "When that I was and a little tiny boy", "who": "Fool", "speaker": "FOOL", "scene": "5.1", "find": "When that I was and a little tiny boy" }
+  ],
+  "much-ado-about-nothing": [
+    { "title": "I do much wonder that one man", "who": "Benedick", "speaker": "BENEDICK", "scene": "2.3", "find": "I do much wonder that one man" },
+    { "title": "Sigh no more, ladies", "who": "Balthasar", "speaker": "BALTHASAR", "scene": "2.3", "find": "Sigh no more, ladies" },
+    { "title": "What fire is in mine ears", "who": "Beatrice", "speaker": "BEATRICE", "scene": "3.1", "find": "What fire is in mine ears" },
+    { "title": "Kill Claudio", "who": "Beatrice", "speaker": "BEATRICE", "scene": "4.1", "find": "Kill Claudio" }
+  ],
+  "the-merchant-of-venice": [
+    { "title": "Signior Antonio, many a time and oft", "who": "Shylock", "speaker": "SHYLOCK", "scene": "1.3", "find": "Signior Antonio, many a time and oft" },
+    { "title": "Hath not a Jew eyes?", "who": "Shylock", "speaker": "SHYLOCK", "scene": "3.1", "find": "a Jew eyes? Hath not a Jew hands" },
+    { "title": "The quality of mercy is not strained", "who": "Portia", "speaker": "PORTIA", "scene": "4.1", "find": "The quality of mercy is not strained" },
+    { "title": "How sweet the moonlight sleeps", "who": "Lorenzo", "speaker": "LORENZO", "scene": "5.1", "find": "How sweet the moonlight sleeps" }
+  ],
+  "measure-for-measure": [
+    { "title": "Man, proud man", "who": "Isabella", "speaker": "ISABELLA", "scene": "2.2", "find": "man, proud man" },
+    { "title": "What’s this? What’s this?", "who": "Angelo", "speaker": "ANGELO", "scene": "2.2", "find": "What’s this? What’s this?" },
+    { "title": "Be absolute for death", "who": "Duke", "speaker": "DUKE", "scene": "3.1", "find": "Be absolute for death" },
+    { "title": "But to die, and go we know not where", "who": "Claudio", "speaker": "CLAUDIO", "scene": "3.1", "find": "but to die, and go we know not where" }
+  ],
+  "alls-well-that-ends-well": [
+    { "title": "Our remedies oft in ourselves do lie", "who": "Helen", "speaker": "HELEN", "scene": "1.1", "find": "Our remedies oft in ourselves do lie" },
+    { "title": "Till I have no wife I have nothing in France", "who": "Helen", "speaker": "HELEN", "scene": "3.2", "find": "Till I have no wife I have nothing in France" },
+    { "title": "The web of our life is of a mingled", "who": "First Lord", "speaker": "FIRST LORD", "scene": "4.3", "find": "The web of our life is of a mingled" }
+  ],
+  "the-comedy-of-errors": [
+    { "title": "Ay, ay, Antipholus", "who": "Adriana", "speaker": "ADRIANA", "scene": "2.2", "find": "Ay, ay, Antipholus" },
+    { "title": "And may it be that you have quite forgot", "who": "Luciana", "speaker": "LUCIANA", "scene": "3.2", "find": "And may it be that you have quite forgot" },
+    { "title": "O, grief hath changed me", "who": "Egeon", "speaker": "EGEON", "scene": "5.1", "find": "O, grief hath changed me" }
+  ],
+  "loves-labors-lost": [
+    { "title": "Let fame, that all hunt after", "who": "King", "speaker": "KING", "scene": "1.1", "find": "Let fame, that all hunt after" },
+    { "title": "And I forsooth in love", "who": "Berowne", "speaker": "BEROWNE", "scene": "3.1", "find": "And I forsooth in love" },
+    { "title": "From women’s eyes this doctrine", "who": "Berowne", "speaker": "BEROWNE", "scene": "4.3", "find": "From women’s eyes this doctrine" },
+    { "title": "When icicles hang by the wall", "who": "Winter", "speaker": "WINTER", "scene": "5.2", "find": "When icicles hang by the wall" }
+  ],
+  "the-merry-wives-of-windsor": [
+    { "title": "Scaped love letters", "who": "Mistress Page", "speaker": "MISTRESS PAGE", "scene": "2.1", "find": "scaped love letters" },
+    { "title": "What a damned epicurean rascal", "who": "Ford", "speaker": "FORD", "scene": "2.2", "find": "What a damned epicurean rascal" },
+    { "title": "Have I lived to be carried in a basket", "who": "Falstaff", "speaker": "FALSTAFF", "scene": "3.5", "find": "Have I lived to be carried in a basket" }
+  ],
+  "the-taming-of-the-shrew": [
+    { "title": "Say that she rail", "who": "Petruchio", "speaker": "PETRUCHIO", "scene": "2.1", "find": "Say that she rail" },
+    { "title": "Thus have I politicly begun my reign", "who": "Petruchio", "speaker": "PETRUCHIO", "scene": "4.1", "find": "Thus have I politicly begun my reign" },
+    { "title": "Unknit that threat", "who": "Katherine", "speaker": "KATHERINE", "scene": "5.2", "find": "unknit that threat" }
+  ],
+  "the-two-gentlemen-of-verona": [
+    { "title": "Twill be this hour ere I have done weeping", "who": "Lance", "speaker": "LANCE", "scene": "2.3", "find": "twill be this hour ere I have done weeping" },
+    { "title": "To leave my Julia", "who": "Proteus", "speaker": "PROTEUS", "scene": "2.6", "find": "To leave my Julia" },
+    { "title": "What light is light", "who": "Valentine", "speaker": "VALENTINE", "scene": "3.1", "find": "What light is light" },
+    { "title": "Who is Sylvia", "who": "Proteus", "speaker": "PROTEUS", "scene": "4.2", "find": "Who is Sylvia" }
+  ],
+  "the-tempest": [
+    { "title": "Full fathom five thy father lies", "who": "Ariel", "speaker": "ARIEL", "scene": "1.2", "find": "Full fathom five thy father lies" },
+    { "title": "This island’s mine by Sycorax", "who": "Caliban", "speaker": "CALIBAN", "scene": "1.2", "find": "This island’s mine by Sycorax" },
+    { "title": "The isle is full of noises", "who": "Caliban", "speaker": "CALIBAN", "scene": "3.2", "find": "the isle is full of noises" },
+    { "title": "Our revels now are ended", "who": "Prospero", "speaker": "PROSPERO", "scene": "4.1", "find": "Our revels now are ended" },
+    { "title": "You elves of hills", "who": "Prospero", "speaker": "PROSPERO", "scene": "5.1", "find": "You elves of hills" },
+    { "title": "O, brave new world", "who": "Miranda", "speaker": "MIRANDA", "scene": "5.1", "find": "O, brave new world" },
+    { "title": "Now my charms are all", "who": "Prospero", "speaker": "PROSPERO", "scene": "epilogue", "find": "Now my charms are all" }
+  ],
+  "the-winters-tale": [
+    { "title": "Inch thick, knee-deep", "who": "Leontes", "speaker": "LEONTES", "scene": "1.2", "find": "Inch thick, knee-deep" },
+    { "title": "Since what I am to say must be but that", "who": "Hermione", "speaker": "HERMIONE", "scene": "3.2", "find": "Since what I am to say must be but that" },
+    { "title": "That please some, try all", "who": "Time", "speaker": "TIME", "scene": "4.1", "find": "that please some, try all" },
+    { "title": "What you do", "who": "Florizell", "speaker": "FLORIZELL", "scene": "4.4", "find": "What you do" },
+    { "title": "Music, awake her", "who": "Paulina", "speaker": "PAULINA", "scene": "5.3", "find": "Music, awake her" }
+  ],
+  "cymbeline": [
+    { "title": "The crickets sing", "who": "Iachimo", "speaker": "IACHIMO", "scene": "2.2", "find": "The crickets sing" },
+    { "title": "Is there no way for men to be", "who": "Posthumus", "speaker": "POSTHUMUS", "scene": "2.5", "find": "Is there no way for men to be" },
+    { "title": "Fear no more the heat", "who": "Guiderius", "speaker": "GUIDERIUS", "scene": "4.2", "find": "Fear no more the heat" },
+    { "title": "Most welcome, bondage", "who": "Posthumus", "speaker": "POSTHUMUS", "scene": "5.4", "find": "Most welcome, bondage" }
+  ],
+  "pericles": [
+    { "title": "To sing a song that old was sung", "who": "Gower", "speaker": "GOWER", "scene": "1.chorus", "find": "To sing a song that old was sung" },
+    { "title": "The god of this great vast", "who": "Pericles", "speaker": "PERICLES", "scene": "3.1", "find": "The god of this great vast" },
+    { "title": "O, Helicanus! Strike me", "who": "Pericles", "speaker": "PERICLES", "scene": "5.1", "find": "O, Helicanus! Strike me" }
+  ],
+  "the-two-noble-kinsmen": [
+    { "title": "New plays and maidenheads", "who": "Prologue", "speaker": "PROLOGUE", "scene": "prologue", "find": "New plays and maidenheads" },
+    { "title": "Why should I love this gentleman", "who": "Daughter", "speaker": "DAUGHTER", "scene": "2.4", "find": "Why should I love this gentleman" },
+    { "title": "O, great corrector of enormous times", "who": "Arcite", "speaker": "ARCITE", "scene": "5.1", "find": "O, great corrector of enormous times" }
+  ],
+  "sonnets": [
+    { "title": "From fairest creatures we desire increase", "who": "Sonnet 1", "speaker": "", "scene": "1", "find": "From fairest creatures we desire increase," },
+    { "title": "When I do count the clock that tells the time", "who": "Sonnet 12", "speaker": "", "scene": "12", "find": "When I do count the clock that tells the time" },
+    { "title": "Shall I compare thee to a summer’s day?", "who": "Sonnet 18", "speaker": "", "scene": "18", "find": "Shall I compare thee to a summer’s day?" },
+    { "title": "When in disgrace with fortune and men’s eyes", "who": "Sonnet 29", "speaker": "", "scene": "29", "find": "When in disgrace with fortune and men’s eyes," },
+    { "title": "When to the sessions of sweet silent thought", "who": "Sonnet 30", "speaker": "", "scene": "30", "find": "When to the sessions of sweet silent thought" },
+    { "title": "Not marble nor the gilded monuments", "who": "Sonnet 55", "speaker": "", "scene": "55", "find": "Not marble nor the gilded monuments" },
+    { "title": "Like as the waves make towards the pebbled shore", "who": "Sonnet 60", "speaker": "", "scene": "60", "find": "Like as the waves make towards the pebbled shore," },
+    { "title": "Since brass, nor stone, nor earth, nor boundless sea", "who": "Sonnet 65", "speaker": "", "scene": "65", "find": "Since brass, nor stone, nor earth, nor boundless sea" },
+    { "title": "No longer mourn for me when I am dead", "who": "Sonnet 71", "speaker": "", "scene": "71", "find": "No longer mourn for me when I am dead" },
+    { "title": "That time of year thou mayst in me behold", "who": "Sonnet 73", "speaker": "", "scene": "73", "find": "That time of year thou mayst in me behold" },
+    { "title": "Farewell, thou art too dear for my possessing", "who": "Sonnet 87", "speaker": "", "scene": "87", "find": "Farewell, thou art too dear for my possessing," },
+    { "title": "They that have power to hurt and will do none", "who": "Sonnet 94", "speaker": "", "scene": "94", "find": "They that have power to hurt and will do none," },
+    { "title": "How like a winter hath my absence been", "who": "Sonnet 97", "speaker": "", "scene": "97", "find": "How like a winter hath my absence been" },
+    { "title": "When in the chronicle of wasted time", "who": "Sonnet 106", "speaker": "", "scene": "106", "find": "When in the chronicle of wasted time" },
+    { "title": "Let me not to the marriage of true minds", "who": "Sonnet 116", "speaker": "", "scene": "116", "find": "Let me not to the marriage of true minds" },
+    { "title": "Th’ expense of spirit in a waste of shame", "who": "Sonnet 129", "speaker": "", "scene": "129", "find": "Th’ expense of spirit in a waste of shame" },
+    { "title": "My mistress’ eyes are nothing like the sun", "who": "Sonnet 130", "speaker": "", "scene": "130", "find": "My mistress’ eyes are nothing like the sun;" },
+    { "title": "When my love swears that she is made of truth", "who": "Sonnet 138", "speaker": "", "scene": "138", "find": "When my love swears that she is made of truth" },
+    { "title": "Two loves I have, of comfort and despair", "who": "Sonnet 144", "speaker": "", "scene": "144", "find": "Two loves I have, of comfort and despair," },
+    { "title": "Poor soul, the center of my sinful earth", "who": "Sonnet 146", "speaker": "", "scene": "146", "find": "Poor soul, the center of my sinful earth," }
+  ],
+  "venus-and-adonis": [
+    { "title": "Even as the sun with purple-colored face", "who": "Venus and Adonis", "speaker": "", "scene": "venus-and-adonis", "find": "Even as the sun with purple-colored face" },
+    { "title": "I’ll be a park, and thou shalt be my deer", "who": "Venus and Adonis", "speaker": "", "scene": "venus-and-adonis", "find": "I’ll be a park, and thou shalt be my deer" }
+  ],
+  "lucrece": [
+    { "title": "From the besiegèd Ardea", "who": "Lucrece", "speaker": "", "scene": "lucrece", "find": "From the besiegèd Ardea" },
+    { "title": "Time’s glory is to calm contending kings", "who": "Lucrece", "speaker": "", "scene": "lucrece", "find": "Time’s glory is to calm contending kings" }
+  ],
+  "the-phoenix-and-turtle": [
+    { "title": "Let the bird of loudest lay", "who": "The Phoenix and Turtle", "speaker": "", "scene": "the-phoenix-and-turtle", "find": "Let the bird of loudest lay" },
+    { "title": "Beauty, truth, and rarity", "who": "Threnos", "speaker": "", "scene": "threnos", "find": "Beauty, truth, and rarity" }
   ]
 }

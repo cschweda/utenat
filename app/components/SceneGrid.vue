@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import type { Section } from '../../core/schema.ts'
-import { sectionSlug } from '../../core/layout.ts'
+import { sectionNameOf, sectionSlug } from '../../core/layout.ts'
 
 const props = defineProps<{ sections: readonly Section[], current: number, base: string }>()
 
@@ -15,13 +15,14 @@ const acts = computed(() => {
   return [...rows.entries()]
 })
 
-const name = (s: Section) => (s[2] === 0 ? s[0] : `Act ${s[1]}, scene ${s[2]}`)
+const name = (s: Section) => (/^\d+\.\d+$/.test(s[0]) ? `Act ${s[1]}, scene ${s[2]}` : sectionNameOf(s))
+/** Act 0 is what comes before the play: a prologue or an induction. */
 </script>
 
 <template>
   <nav class="acts" aria-label="Scenes">
     <div v-for="[act, scenes] in acts" :key="act" class="act">
-      <span aria-hidden="true">{{ act }}</span>
+      <span aria-hidden="true">{{ act || '–' }}</span>
       <NuxtLink
         v-for="{ section, index } in scenes"
         :key="section[0]"
