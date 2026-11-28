@@ -63,7 +63,10 @@ function voiceFor(library: string): VoiceInfo | undefined {
   if (pick && permitted(pick, library)) return pick
   const lang = utenat.voice.preferredLang[library] ?? 'en-GB'
   const local = all.filter(v => v.local)
-  return local.find(v => v.lang === lang)
+  const same = local.filter(v => v.lang === lang)
+  // A male voice by name first (voice.voicesByKind), so voice 2 can be female; then any.
+  return preferred(same, kinds.male)
+    ?? same[0]
     ?? local.find(v => v.lang.split('-')[0] === lang.split('-')[0])
     ?? local[0]
 }
@@ -72,13 +75,40 @@ function voiceFor(library: string): VoiceInfo | undefined {
  * The second voice, for alternating speakers: the one chosen, else another device voice
  * in the first voice's accent, else in its language. Undefined if there is none.
  */
+/** The first device voice whose name starts with one of `names`, in their order. */
+function preferred(list: VoiceInfo[], names: readonly string[]): VoiceInfo | undefined {
+  for (const n of names) {
+    const hit = list.find(v => v.name.toLowerCase().startsWith(n.toLowerCase()))
+    if (hit) return hit
+  }
+  return undefined
+}
+
+const kinds = utenat.voice.voicesByKind
+/** Whether a voice is one of the known male or female voices, or unknown. */
+function kindOf(v: VoiceInfo): 'male' | 'female' | undefined {
+  const n = v.name.toLowerCase()
+  if (kinds.male.some(k => n.startsWith(k.toLowerCase()))) return 'male'
+  if (kinds.female.some(k => n.startsWith(k.toLowerCase()))) return 'female'
+  return undefined
+}
+
+/**
+ * Voice 2, for the next speaker: the one chosen, else a device voice of the other kind than
+ * voice 1 (male or female) in the same language, so the change of speaker is easy to hear,
+ * then the same in the same language family, then any other device voice in that language.
+ * Never the same voice as voice 1.
+ */
 function secondVoiceFor(library: string, first: VoiceInfo | undefined): VoiceInfo | undefined {
   if (!first) return undefined
   const all = voices.value.filter(v => v.id !== first.id)
   const pick = all.find(v => v.id === chosen2.value[library])
   if (pick && permitted(pick, library)) return pick
   const local = all.filter(v => v.local)
-  return local.find(v => v.lang === first.lang) ?? local.find(v => v.lang.split('-')[0] === first.lang.split('-')[0])
+  const same = local.filter(v => v.lang === first.lang)
+  const family = local.filter(v => v.lang.split('-')[0] === first.lang.split('-')[0])
+  const other = kindOf(first) === 'female' ? kinds.male : kinds.female
+  return preferred(same, other) ?? preferred(family, other) ?? same[0] ?? family[0]
 }
 
 /** "British English", from "en-GB". */

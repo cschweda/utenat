@@ -94,9 +94,9 @@ pnpm convert      # rebuild libraries/shakespeare from the Folger XML
 <!-- security-audits:start (written by `pnpm security-readme` from security/audits.json; do not edit by hand) -->
 Every security audit and what was done about each finding is kept in `security/audits.json` and shown on the site's [Security page](https://utenat.com/security).
 
-### Latest: Review of the audit fixes, 2026-11-28 (10 fixed)
+### Latest: Review of the audit fixes, 2026-11-28 (11 fixed, 1 mitigated)
 
-Ten findings in the fixes themselves, over three commits, all about failing closed. All fixed the same day.
+Twelve findings in the fixes themselves, over four commits, all about failing closed and keeping secrets out of logs. All fixed or mitigated the same day.
 
 *Method:* Automated security review of the commit that fixed the red and blue team findings. *Scope:* rebuild.sh, app/storage/backup.ts, app/composables/useMeaning.ts.
 
@@ -112,6 +112,8 @@ Ten findings in the fixes themselves, over three commits, all about failing clos
 | F8 | low | **Key-change listening depended on BroadcastChannel** Without BroadcastChannel, tabs did not listen for key changes at all, and a cleared storage (an event with no key) was ignored. | The storage listener is registered on its own, and a storage event with no key re-reads every provider. | fixed |
 | F9 | medium | **The own-text consent could be stale in another tab** Withdrawing consent to send your own texts in one tab did not reach another open tab, which could still send one. | The consent is read straight from storage at the moment of sending, and a change in another tab is followed at once. | fixed |
 | F10 | medium | **The revocation counter could be reset and matched again** The per-provider generation was a counter starting at zero, so clearing storage reset it and an old session copy of a removed key could match again. | It is now a fresh random token on every save, replacement, or removal; a session copy counts only while its exact token is current, and never when there is none. | fixed |
+| F11 | medium | **The always-on API error log kept more than it needed** API errors were logged with the provider's full response body, and for a refusal with the model's own explanation, which could echo the selected text. | The log keeps what identifies the cause: the HTTP status, error type and code, the provider's own error message (the reader asked for it, as it is what tells a rejected key from an empty balance), and the request id. The full body is shown only in the dialog, and a refusal's explanation is not logged. | mitigated |
+| F12 | medium | **Key redaction in the log was by pattern only** A key in an unusual shape, or a provider message quoting a masked key (sk-proj-****abcd), could get past the pattern. | The key in use is removed from every logged string by its exact value and by its longer pieces, and the pattern also covers masked keys. Unit-tested. | fixed |
 
 <details>
 <summary><strong>Red and blue team audit, 2026-11-28</strong> (8 fixed, 1 mitigated, 1 accepted)</summary>

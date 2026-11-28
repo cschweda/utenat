@@ -100,6 +100,21 @@ const config = {
      */
     alternateSpeakers: true,
     /**
+     * [safe] The default pair of voices, until the reader picks their own: one male, one
+     * female, never an online voice. The point is not to cast the part but to make each
+     * change of speaker easy to hear, so the speeches do not run together as one voice.
+     * Voice 1 (the first speaker, and everything when voices do not alternate) is the first
+     * male voice found on the device in the library's language; voice 2 is the first voice
+     * of the other kind in the same language. Names are in order of preference, clearest
+     * first, and match a device voice that starts with them ("Daniel" matches "Daniel
+     * (Enhanced)"; "Microsoft George" matches "Microsoft George - English (United
+     * Kingdom)"). Apple, Windows, and Chrome voices are listed; add others freely.
+     */
+    voicesByKind: {
+      male: ['Daniel', 'Arthur', 'Oliver', 'Malcolm', 'George', 'Microsoft George', 'Microsoft Ryan', 'Microsoft Thomas', 'Microsoft Alfie', 'Google UK English Male', 'Alex', 'Aaron', 'Fred', 'Tom', 'Gordon', 'Lee', 'Rishi', 'Microsoft Guy', 'Microsoft David', 'Microsoft Mark'],
+      female: ['Serena', 'Kate', 'Martha', 'Stephanie', 'Hazel', 'Susan', 'Microsoft Hazel', 'Microsoft Susan', 'Microsoft Libby', 'Microsoft Sonia', 'Microsoft Maisie', 'Google UK English Female', 'Fiona', 'Moira', 'Tessa', 'Karen', 'Samantha', 'Victoria', 'Allison', 'Ava', 'Microsoft Aria', 'Microsoft Jenny', 'Microsoft Zira'],
+    } as { male: string[], female: string[] },
+    /**
      * [safe] Select some words in the reader (drag across them, or long-press on a
      * phone) and exactly those words are read once, with a "Listen again" button to
      * repeat them. The default for a new browser; each person can turn it off in the

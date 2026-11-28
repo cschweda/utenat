@@ -7,7 +7,7 @@
       "title": "Review of the audit fixes",
       "method": "Automated security review of the commit that fixed the red and blue team findings.",
       "scope": "rebuild.sh, app/storage/backup.ts, app/composables/useMeaning.ts.",
-      "summary": "Ten findings in the fixes themselves, over three commits, all about failing closed. All fixed the same day.",
+      "summary": "Twelve findings in the fixes themselves, over four commits, all about failing closed and keeping secrets out of logs. All fixed or mitigated the same day.",
       "findings": [
         {
           "id": "F1",
@@ -87,6 +87,22 @@
           "title": "The revocation counter could be reset and matched again",
           "issue": "The per-provider generation was a counter starting at zero, so clearing storage reset it and an old session copy of a removed key could match again.",
           "fix": "It is now a fresh random token on every save, replacement, or removal; a session copy counts only while its exact token is current, and never when there is none.",
+          "status": "fixed"
+        },
+        {
+          "id": "F11",
+          "severity": "medium",
+          "title": "The always-on API error log kept more than it needed",
+          "issue": "API errors were logged with the provider's full response body, and for a refusal with the model's own explanation, which could echo the selected text.",
+          "fix": "The log keeps what identifies the cause: the HTTP status, error type and code, the provider's own error message (the reader asked for it, as it is what tells a rejected key from an empty balance), and the request id. The full body is shown only in the dialog, and a refusal's explanation is not logged.",
+          "status": "mitigated"
+        },
+        {
+          "id": "F12",
+          "severity": "medium",
+          "title": "Key redaction in the log was by pattern only",
+          "issue": "A key in an unusual shape, or a provider message quoting a masked key (sk-proj-****abcd), could get past the pattern.",
+          "fix": "The key in use is removed from every logged string by its exact value and by its longer pieces, and the pattern also covers masked keys. Unit-tested.",
           "status": "fixed"
         }
       ],

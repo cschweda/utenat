@@ -19,13 +19,21 @@ export interface DebugEntry {
   data?: Record<string, unknown>
 }
 
-const SECRET = /\b(sk-[A-Za-z0-9_-]{6,}|Bearer\s+[A-Za-z0-9._-]{8,}|[A-Za-z0-9_-]{32,})/g
-/** Any key- or token-shaped text, removed. */
-export function redact(s: string): string {
-  return s.replace(SECRET, '[redacted]')
+const SECRET = /\b(sk-[^\s"'`,;)]*[A-Za-z0-9*]|Bearer\s+[A-Za-z0-9._~+/=-]{8,}|[A-Za-z0-9_-]{32,})/g
+/**
+ * Any key- or token-shaped text removed, masked ones too ("sk-proj-****abcd"), and every
+ * exact value in `secrets` (the key in use) with any 6-character-or-longer piece of it.
+ */
+export function redact(s: string, secrets: readonly string[] = []): string {
+  let out = s
+  for (const secret of secrets.filter(Boolean)) {
+    for (const piece of [secret, ...secret.split(/[^A-Za-z0-9_-]+/).filter(x => x.length >= 6)]) out = out.split(piece).join('[redacted]')
+  }
+  return out.replace(SECRET, '[redacted]')
 }
+let secretsNow: readonly string[] = []
 function clean(v: unknown, depth = 0): unknown {
-  if (typeof v === 'string') return redact(v).slice(0, 4000)
+  if (typeof v === 'string') return redact(v, secretsNow).slice(0, 4000)
   if (depth > 4 || v === null || typeof v !== 'object') return v
   if (Array.isArray(v)) return v.slice(0, 50).map(x => clean(x, depth + 1))
   return Object.fromEntries(Object.entries(v).slice(0, 50).filter(([k]) => !/key|token|authorization|secret/i.test(k)).map(([k, x]) => [k, clean(x, depth + 1)]))
@@ -56,9 +64,11 @@ export function clearDebugLog() {
  * Adds an entry if the log is on, or always when `always` is set (errors from an AI
  * provider). Keeps the newest entries within the configured limits.
  */
-export function debugLog(kind: DebugEntry['kind'], msg: string, data?: Record<string, unknown>, opts: { always?: boolean } = {}) {
+export function debugLog(kind: DebugEntry['kind'], msg: string, data?: Record<string, unknown>, opts: { always?: boolean, secrets?: readonly string[] } = {}) {
   if (!import.meta.client || (!opts.always && !debugOn())) return
-  const entry: DebugEntry = { t: new Date().toISOString(), kind, msg: redact(msg).slice(0, 1000), ...(data ? { data: clean(data) as Record<string, unknown> } : {}) }
+  secretsNow = opts.secrets ?? []
+  const entry: DebugEntry = { t: new Date().toISOString(), kind, msg: redact(msg, secretsNow).slice(0, 1000), ...(data ? { data: clean(data) as Record<string, unknown> } : {}) }
+  secretsNow = []
   const list = [...debugEntries(), entry].slice(-utenat.debug.maxEntries)
   let text = JSON.stringify(list)
   while (text.length > utenat.debug.maxChars && list.length > 1) {

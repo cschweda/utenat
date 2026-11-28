@@ -35,6 +35,7 @@ const hasRemote = computed(() => voices.value.some(v => !v.local))
 
     <p v-if="!voices.length" class="note">This browser offers no voices. On an iPhone or iPad, add voices in Settings → Accessibility → Spoken Content → Voices.</p>
 
+    <p v-if="voices.length" class="vhead"><strong>Voice 1</strong> <span class="label">reads the first speaker, and everything when voices do not switch</span></p>
     <fieldset v-for="g in groups" :key="g.lang" class="group">
       <legend class="label">{{ g.name }}</legend>
       <div v-for="v in g.list" :key="v.id" class="voice" :class="{ off: !permitted(v) }">
@@ -56,13 +57,16 @@ const hasRemote = computed(() => voices.value.some(v => !v.local))
         <input type="checkbox" :checked="alternate" @change="setAlternate(($event.target as HTMLInputElement).checked)">
         <span>Switch voices when the speaker changes</span>
       </label>
-      <label class="second">
-        <span class="label">Second voice</span>
-        <select :disabled="!alternate || !seconds.length" :value="secondVoice?.id" @change="chooseSecond(($event.target as HTMLSelectElement).value)">
-          <option v-if="!seconds.length" value="">No other voice on this device</option>
-          <option v-for="v in seconds" :key="v.id" :value="v.id">{{ v.name }} · {{ accentName(v.lang) }}</option>
-        </select>
-      </label>
+      <div class="second">
+        <label for="voice-2" class="vhead"><strong>Voice 2</strong> <span class="label">reads the next speaker: by default the other of male and female, so each change of speaker is heard</span></label>
+        <div class="v2row">
+          <select id="voice-2" :disabled="!alternate || !seconds.length" :value="secondVoice?.id" @change="chooseSecond(($event.target as HTMLSelectElement).value)">
+            <option v-if="!seconds.length" value="">No other voice on this device</option>
+            <option v-for="v in seconds" :key="v.id" :value="v.id">{{ v.name }} · {{ accentName(v.lang) }}</option>
+          </select>
+          <button type="button" class="btn small" :disabled="!alternate || !secondVoice" @click="secondVoice && preview(secondVoice)">Preview<span class="sr-only"> voice 2</span></button>
+        </div>
+      </div>
     </div>
 
     <div v-if="hasRemote" class="optin">
@@ -95,7 +99,9 @@ const hasRemote = computed(() => voices.value.some(v => !v.local))
 .where { font-family: var(--mono); font-size: var(--fs-label); color: var(--mu); margin-left: auto; }
 .off .name { color: var(--mu); }
 .alt { display: flex; flex-direction: column; gap: var(--s3); border-top: var(--rule-w) solid var(--ru); padding-top: var(--s4); }
-.second { display: grid; grid-template-columns: 120px minmax(0, 1fr); align-items: center; gap: var(--s3); }
+.second { display: flex; flex-direction: column; gap: 6px; }
+.v2row { display: grid; grid-template-columns: minmax(0, 1fr) auto; gap: var(--s3); align-items: center; }
+.vhead { margin: 0; display: flex; flex-wrap: wrap; align-items: baseline; gap: 8px; font-size: 15px; }
 .second select { min-height: var(--target); background: var(--bg); color: var(--fg); border: var(--rule-w) solid var(--ol); border-radius: var(--radius); padding: 0 var(--s3); font: inherit; font-size: 14px; }
 .second select:disabled { color: var(--mu); }
 .optin { display: flex; flex-direction: column; gap: var(--s2); border-top: var(--rule-w) solid var(--ru); padding-top: var(--s4); }

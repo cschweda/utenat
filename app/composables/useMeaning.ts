@@ -324,14 +324,26 @@ export function useMeaning() {
       try {
         const r = p === 'openai' ? await askOpenAI(key, model.id, system, prompt) : await askAnthropic(key, model.id, system, prompt)
         await record(p, model.id, r.input, r.output)
-        debugLog('meaning', 'Answered', { ...about, ms: Math.round(performance.now() - started), inputTokens: r.input, outputTokens: r.output, answerChars: r.text.length })
+        debugLog('meaning', 'Answered', { ...about, ms: Math.round(performance.now() - started), inputTokens: r.input, outputTokens: r.output, answerChars: r.text.length }, { secrets: [key] })
         if (!r.text) throw new MeaningProblem('other', 'The model returned an empty answer. Try again.')
         return { text: r.text, model, provider: cfg.providers[p]!.name }
       }
       catch (e) {
         const pr = e instanceof MeaningProblem ? e : undefined
         // Always recorded, log on or off: the cause of a failed request must be easy to find.
-        debugLog('meaning', `API error (${pr?.kind ?? 'unknown'}): ${pr?.message ?? String(e)}`, { ...about, ms: Math.round(performance.now() - started), kind: pr?.kind, detail: pr?.detail }, { always: true })
+        // What the provider said about the error is kept (status, type, code, its message,
+        // request id); its full response body is not, and for a refusal neither is the
+        // model's own explanation, which could echo the text. The key in use is scrubbed
+        // by its exact value as well as by pattern.
+        const d = pr?.detail
+        const said = d && {
+          status: d.status,
+          type: d.type,
+          code: d.code,
+          message: pr?.kind === 'refused' ? undefined : d.message,
+          requestId: d.requestId,
+        }
+        debugLog('meaning', `API error (${pr?.kind ?? 'unknown'}): ${pr?.kind === 'refused' ? 'The model declined to answer for this passage.' : (pr?.message ?? String(e))}`, { ...about, ms: Math.round(performance.now() - started), kind: pr?.kind, provider_said: said }, { always: true, secrets: [key] })
         throw e
       }
     },

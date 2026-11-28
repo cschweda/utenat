@@ -162,3 +162,26 @@ test('reads in one voice when switching is turned off', async ({ page }) => {
   await page.getByRole('menuitem', { name: 'Say this speech' }).click()
   await expect.poll(async () => (await spoken(page)).map(s => s.voiceId)).toEqual(['gb-local', 'gb-local'])
 })
+
+test('by default the two voices are British, one male and one female', async ({ page }) => {
+  await fakeSpeech(page, 150, [
+    { id: 'oliver', name: 'Oliver', lang: 'en-GB', local: true },
+    { id: 'fiona', name: 'Fiona', lang: 'en-GB', local: true },
+    { id: 'daniel', name: 'Daniel (Enhanced)', lang: 'en-GB', local: true },
+    { id: 'serena', name: 'Serena', lang: 'en-GB', local: true },
+    { id: 'samantha', name: 'Samantha', lang: 'en-US', local: true },
+  ])
+  await page.goto('/shakespeare/macbeth/1.1')
+  await page.locator('[id="5"]').waitFor()
+  await page.evaluate(() => {
+    const range = document.createRange()
+    range.setStartBefore(document.querySelector('[id="1"] .t')!)
+    range.setEndAfter(document.querySelector('[id="5"] .t')!)
+    getSelection()!.removeAllRanges()
+    getSelection()!.addRange(range)
+  })
+  const isPhone = (page.viewportSize()?.width ?? 1440) < 900
+  await (isPhone ? page.getByRole('button', { name: 'Say it: play these lines' }) : page.getByRole('button', { name: 'Play' })).click()
+  // Voice 1 is Daniel (male, first preference), voice 2 Serena (female): both British, never two of a kind.
+  await expect.poll(async () => (await spoken(page)).map(s => s.voiceId)).toEqual(['daniel', 'daniel', 'serena', 'serena', 'daniel'])
+})
