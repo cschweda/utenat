@@ -6,6 +6,7 @@ All notable changes to Utenat are recorded here. The format follows [Keep a Chan
 
 ### Added
 
+- Fixed: a build kept publishing text files from earlier builds, so a library switched off was hidden but its file could still be fetched. The build now fails if any text is published that should not be.
 - **Whitman**: seventeen poems of *Leaves of Grass*. **Eliot**: *The Waste Land*, with a notice that it is in the public domain in the United States only. Any library can be taken off the site with one setting (`librariesOff`).
 - Fixed: on phones the selection bar could run off the left edge of the screen.
 - **Meter.** The reader names the meter of a line, a speech, a selection, or a whole scene or poem, with each line's marks. A Meter page explains meter and scansion. Stress marks are better: commonly contracted words ("heaven", "our", "every"), silent "-ed", and light endings that carry a beat. Your own edited marks are kept.

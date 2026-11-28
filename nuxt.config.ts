@@ -1,6 +1,6 @@
 import { libraries } from './app/libraries.ts'
 import { createHash } from 'node:crypto'
-import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import utenat from './utenat.config'
 
@@ -31,6 +31,8 @@ function publishData(publicDir: string): { works: Record<string, string>, scansi
     writeFileSync(join(publicDir, 'data', library, name), buf)
     return `/data/${library}/${name}`
   }
+  // Emptied first: this folder outlives a build, and a text left in it would still be published.
+  rmSync(join(publicDir, 'data'), { recursive: true, force: true })
   for (const [library, lib] of libraries()) {
     mkdirSync(join(publicDir, 'data', library), { recursive: true })
     for (const w of lib.works) {

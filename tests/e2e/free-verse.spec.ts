@@ -1,3 +1,5 @@
+import { createHash } from 'node:crypto'
+import { readFileSync } from 'node:fs'
 import { expect, test } from '@playwright/test'
 import { libraries } from '../../app/libraries'
 import { expectNoAxeViolations } from './axe'
@@ -30,6 +32,9 @@ test('when The Waste Land is switched off, nothing of it is on the site', async 
   await page.goto('/')
   await expect(page.getByRole('heading', { name: 'Whitman' })).toBeVisible()
   await expect(page.getByText('The Waste Land')).toHaveCount(0)
+  // Not only hidden: the file itself is not there to be downloaded.
+  const hash = createHash('sha256').update(readFileSync('libraries/eliot/the-waste-land.json')).digest('hex').slice(0, 12)
+  expect((await page.request.get(`/data/eliot/the-waste-land.${hash}.json`)).status()).toBe(404)
   await page.goto('/eliot/the-waste-land/the-burial-of-the-dead')
   await expect(page.getByRole('heading', { name: 'Not found' })).toBeVisible()
 })

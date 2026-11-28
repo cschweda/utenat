@@ -10,7 +10,7 @@
   },
   "scripts": {
     "dev": "nuxt dev",
-    "generate": "nuxt generate && node scripts/csp-hashes.ts && node scripts/service-worker.ts",
+    "generate": "nuxt generate && node scripts/published.ts && node scripts/csp-hashes.ts && node scripts/service-worker.ts",
     "serve": "node scripts/serve-static.mjs .output/public",
     "postinstall": "nuxt prepare",
     "typecheck": "nuxt typecheck",
