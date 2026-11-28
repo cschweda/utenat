@@ -6,6 +6,12 @@ All notable changes to Utenat are recorded here. The format follows [Keep a Chan
 
 ### Added
 
+- **Milestone 2, the converter.** `pnpm convert` (`scripts/convert-folger.ts`) turns the Folger XML for Macbeth, Hamlet, and King Lear into `libraries/shakespeare/*.json` in the approved schema, stamped with the source edition and SHA-256. Folger's word ids are kept exactly. The XML is read by a small built-in reader (`scripts/xml.ts`), with no dependency.
+  - Handles what the files turned out to contain (`docs/SOURCES.md`, section 5): alternate lineations (`edRef`), turned-under rows, editorial blanks, lines inside the dumb show, incomplete line token lists, out-of-order ids, one-way shared-line links, and King Lear's mislabeled scene 4.4.
+  - Drill units: one per verse line or share, a turned-under row joined to its line, and one per prose sentence within a speech. Never a stage direction.
+  - `core/schema.ts` (the data types) and `core/text.ts` (decoding tokens and rebuilding exact text, with a space where prose crosses a printed line break).
+  - 47 converter tests. They check counts against the XML by independent pattern matching, rebuild every line from the source's own token lists, check token ids and text, and cover a shared verse line, a prose speech, a stage direction inside a speech, and each finding above. A test also fails if the committed JSON is stale.
+  - Sources: Hamlet and King Lear in Folger XML, beside Macbeth.
 - utenat.com is live on the droplet through Laravel Forge, with a Let's Encrypt certificate and Push to deploy on `main`. The old Netlify teaser site is deleted.
 - `rebuild.sh`, run by Forge on every push to `main`. It loads Node from `.nvmrc` through nvm and builds into `releases/<time>-<commit>` with a `version.json`. The release is checked on a spare port before the `live` symlink switches to it, and the public site is checked after. Also `--check`, `--force`, and `--rollback`, a lock, and a log per run. It replaces `deploy/forge-deploy.sh`. `docs/DEPLOY.md` covers DNSimple, Forge, SSL, and auto-deploy.
 - `deploy/nginx/utenat.conf` is the whole body of the site's server block, as Forge's editor shows it, ready to paste. Cache-Control comes from a variable each location can raise, and every header is set once at server level, so no location drops them.
@@ -27,6 +33,7 @@ All notable changes to Utenat are recorded here. The format follows [Keep a Chan
 
 ### Changed
 
+- The schema gains a `continues` field on lines (for turned-under rows) and a `gap` mark (for editorial blanks). The line counts in `docs/SOURCES.md` are corrected: Macbeth has 2,453 lines, not 2,456.
 - Files arranged into folders: documents in `docs/`, the mockups in `design/`, fonts, the og image, diagrams, and screenshots in `assets/`. The duplicate og images at the root are removed. The README opens with the og image and maps the layout.
 - The mockup sample text in `design/ref.js` is now Folger's Macbeth 1.7.1–7 word for word; the screenshots are retaken.
 - Donne and Milton move from phase 8 into phase 1, as milestone 9: their own source check, converted texts with minted word ids, and a poem layout to approve. They are not part of the phase 1 test. Their glosses stay in phase 8.

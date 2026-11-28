@@ -135,7 +135,7 @@ One file per work, `libraries/shakespeare/macbeth.json`. Tokens are stored once,
     "id": "shakespeare/macbeth", "title": "Macbeth", "author": "William Shakespeare",
     "library": "shakespeare", "kind": "play",
     "source": { "name": "Folger Digital Texts", "format": "folger-xml", "file": "Mac.xml",
-                "edition": "0.9.2.1", "sha256": "b3ec245a…", "converted": "2026-11-28" },
+                "edition": "0.9.2.1", "date": "July, 2016", "sha256": "b3ec245a…" },
     "license": "CC BY-NC 3.0"
   },
   "speakers": [["Macbeth_Mac", "MACBETH"], ["WITCHES.1_Mac", "FIRST WITCH"], ["?", ""]],
@@ -145,11 +145,12 @@ One file per work, `libraries/shakespeare/macbeth.json`. Tokens are stored once,
     "t": ["If", "it", …]      // text of w and p tokens only; spaces are implied by "s"
   },
   "sections": [["1.7", 1, 7, 17850, 19420]],                // label, act, scene, from, to
-  "lines":    [["1.7.1", 457, "v", 17860, 17879, 0, 0]],   // n, ftln, v|s|p, from, to, prev ftln, next ftln
+  "lines":    [["1.7.1", 457, "v", 17860, 17879, 0, 0, 0]], // n, ftln, v|s|p, from, to, prev, next, continues
   "speeches": [[0, 17858, 18950]],                          // speaker index, from, to
   "stage":    [["SD 1.7.0", "entrance", 17800, 17830, 0]],  // n, type, from, to, inline 0|1
   "units":    [[17860, 17879]],                             // drill units, see below
-  "marks":    [["texta", 1200, 1290]]                       // texta | textb | emend; labels from the file's <interp>
+  "marks":    [["texta", 1200, 1290]],                      // texta | textb | emend | gap
+  "markLabels": { "texta": "text from the Folio not found in the Second Quarto" }  // from the file's <interp>
 }
 ```
 
@@ -172,9 +173,17 @@ Rebuilding from the same file gives identical ids, because the converter only re
 | Macbeth | 35,356 | 17,291 | 2,456 | 649 | 365 KB | 76 KB |
 | Hamlet | 63,346 | 30,731 | 4,175 | 1,138 | 647 KB | 130 KB |
 
-Adding drill units brings Hamlet to about 700 KB raw and **about 140 KB gzipped**, less with Brotli. Fine for loading when a play opens and caching it.
+Measured after milestone 2, with drill units and marks: Macbeth 429 KB (98 KB gzipped), King Lear 661 KB (149 KB), Hamlet 752 KB (**166 KB gzipped**), above the estimate of 140 KB. Still fine for loading when a play opens and caching it.
 
-**Converter test baselines for Macbeth:** 5 acts, 28 scenes, 649 speeches, 2,456 lines (2,119 verse, 174 short, 163 prose), 216 stage directions, 17,291 words with a line reference. Hamlet: 5 acts, 20 scenes, 1,138 speeches, 4,175 lines.
+**Converter test baselines**, corrected in milestone 2 (see section 5): the 2,456 lines first reported for Macbeth counted three alternate lineations twice.
+
+| Play | Acts | Scenes | Speeches | Lines | Words |
+| --- | --- | --- | --- | --- | --- |
+| Macbeth | 5 | 28 | 649 | 2,453 | 17,291 |
+| Hamlet | 5 | 20 | 1,138 | 4,167 | 30,724 |
+| King Lear | 5 | 26 | 1,064 | 3,645 | 26,403 |
+
+The tests take these from the XML by pattern matching, not through the converter's parser.
 
 ### The same shape beyond Shakespeare
 
@@ -201,3 +210,20 @@ You asked for Donne, Milton, and pasted texts. The shape doesn't assume a play o
 1. **Approve the schema**, the id scheme, and the choice of Folger XML.
 2. **Decide on shared-line numbering** (risk 1).
 3. **Commit:** the repository has no commits yet. Should I commit the starter package first and then `sources/folger/`, or will you do the first commit yourself?
+
+## 5. Found while building the converter (milestone 2)
+
+The converter (`scripts/convert-folger.ts`) reads Hamlet and King Lear as well as Macbeth. These features of the Folger files shaped it; each has a test in `scripts/convert-folger.test.ts`.
+
+- **Two lineations of some passages.** A few line markers carry `edRef`: `#lemma` is Folger's current text; `#prt2009 #print #adobe` and similar are an older edition's lineation of the same words. Only lines with no `edRef`, or one that includes `#lemma`, count. King Lear has 285 such passages, so ignoring this would show 286 lines twice.
+- **Turned-under rows.** A verse line too long for the printed page carries its end onto a row of its own ("Come, let me clutch / thee.", Macbeth 2.1.45–46). Folger numbers the row and marks it `rend="turnunder"`, linked back with `prev`, the same attribute it uses for shared lines. The schema has an eighth line field, `continues`, for this. `prev` and `next` mean only shares spoken by different characters, and the row and the line it finishes are drilled as one unit. **This is an addition to the approved schema.**
+- **No space at a printed line break.** Folger stores no space token where a line breaks; the break separates the words. Reading prose as running text across a break needs a space there ("were / porter" → "were porter"). `core/text.ts` adds one when given the line starts. The data itself is unchanged.
+- **Editorial blanks.** Hamlet 3.4.190 ("And either ⟨ ⟩ the devil") and 4.1.41 contain a word that is only `<gap/>`. It is kept as an empty word with its Folger id, plus a `gap` mark, so the reader can show the blank and the drills can skip it. **The `gap` mark is also an addition.**
+- **Lines inside a stage direction.** Hamlet's dumb show (3.2.145 onward) is numbered line by line inside a `<stage type="dumbshow">`. The lines are kept, shown, and numbered, and never drilled.
+- **Line token lists are not always complete.** Each line marker lists its tokens, but a few tokens Folger added in revisions are missing from those lists; Macbeth 2.1.69 leaves out "and" in "Thou sure and firm-set earth". The converter takes a line's range by document position, and each such token's own `n` attribute confirms the line.
+- **Ids are not always in reading order.** Folger numbered a few spaces out of sequence (Macbeth 2.3.2: `porter` is `w0106560`, and the space after it is `c0106550`). The delta encoding allows negative steps.
+- **One-way shared-line links.** Four links appear on one side only: Macbeth 4.1.163, Hamlet 1.5.175 and 2.1.27, and King Lear 1.4.240. They don't agree on what they mean (Lear's two rows are one speaker's), so a link is kept only where both ends agree. This affects the stepped layout and nothing else.
+- **A mislabeled scene.** King Lear 4.4 is encoded as `<div2 type="act">`. Every `div2` inside an act is read as a scene.
+- **Labels differ by play.** `texta` means Folio text missing from the Second Quarto in Hamlet, and First Quarto text missing from the Folio in King Lear. Each play's labels are copied from its own file into `markLabels`.
+- **Markup inside words.** "heaven-kissing" and Hamlet's "as"es hold `<seg>` and `<hi>` inside the word. The text is read through it.
+- **No conversion date in the output.** The schema draft had a `converted` date. It is left out so the same source always produces the same bytes; the source hash identifies the build. The output's `source.date` is the date the source declares.

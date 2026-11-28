@@ -4,7 +4,7 @@ Decisions made and questions still open, so a new session can pick up where the 
 
 ## Where we are
 
-- 2026-11-28: milestone 1 (scaffold) done. Next: milestone 2, the converter.
+- 2026-11-28: milestone 2 (converter) done. Next: milestone 3, core and storage.
 
 ## Decided
 
@@ -22,12 +22,17 @@ Decisions made and questions still open, so a new session can pick up where the 
 - TypeScript is pinned to 6.x: vue-tsc cannot load TypeScript 7, which dropped the JavaScript API.
 - pnpm 12 runs dependency build scripts only when listed in `pnpm-workspace.yaml` (`allowBuilds`): esbuild yes, vue-demi no.
 - Unit tests live in `tests/unit/` and are type-checked as Node code (`nodeTsConfig` in `nuxt.config.ts`).
-- Play data will be served from `/data/` with a content hash in each file name, so nginx can cache it for a year (decide the exact naming in milestone 2).
+- Play data will be served from `/data/` with a content hash in each file name, so nginx can cache it for a year (naming to settle with the loader in milestone 3 or 4).
 
 - 2026-11-28: the Netlify teaser site was deleted at Chris's request. utenat.com serves nothing until the droplet is set up (`docs/DEPLOY.md`).
 - 2026-11-28: the repository is public at https://github.com/cschweda/utenat.
 - 2026-11-28: utenat.com is live on the droplet through Forge. A push to main deploys, checked before and after the switch (`docs/DEPLOY.md`).
 - Deploys: Forge Quick Deploy on push to `main` runs `rebuild.sh`. Static releases, checked before the `live` symlink switches, with version.json for verification.
+
+- Schema additions found necessary in milestone 2: `continues` on lines and the `gap` mark (`docs/SOURCES.md`, section 5). Flagged to Chris for approval.
+- Converted output has no conversion date, so the same source always gives the same bytes; the source hash identifies the build.
+- Hamlet and King Lear: Folger XML only. TEI Simple (for lemmas in phase 2) can be fetched for them when phase 2 needs it.
+- Milestone 2 has no user-visible change, so no new Playwright test; the existing suite still runs.
 
 ## Open
 
