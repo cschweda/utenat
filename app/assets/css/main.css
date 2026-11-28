@@ -54,7 +54,8 @@ body {
 /* On the phone the Say it strip covers the bottom of the screen; scrolling to a line,
    a link, or the line being read stops above it. */
 @media (max-width: 899px) {
-  html { scroll-padding-bottom: 80px; }
+  /* Clears the phone Say it strip (129px, taller with a wrapped label): a focused control is never behind it (WCAG 2.4.11). */
+  html { scroll-padding-bottom: 160px; }
 }
 
 @media (prefers-reduced-motion: reduce) {
