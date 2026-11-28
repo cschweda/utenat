@@ -1,6 +1,9 @@
 import { expect, test, type Page } from '@playwright/test'
 import { expectNoAxeViolations } from './axe'
 
+// No dialog fade: axe would otherwise measure contrast mid-animation (a flaky failure).
+test.use({ reducedMotion: 'reduce' })
+
 /** Turns stress marks on in Settings and waits until the choice is stored. */
 async function marksOn(page: Page) {
   await page.goto('/settings')
