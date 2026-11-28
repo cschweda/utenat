@@ -1,3 +1,4 @@
+import { libraries } from './app/libraries.ts'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -30,7 +31,7 @@ function publishData(publicDir: string): { works: Record<string, string>, scansi
     writeFileSync(join(publicDir, 'data', library, name), buf)
     return `/data/${library}/${name}`
   }
-  for (const [library, lib] of Object.entries(utenat.libraries)) {
+  for (const [library, lib] of libraries()) {
     mkdirSync(join(publicDir, 'data', library), { recursive: true })
     for (const w of lib.works) {
       works[`${library}/${w.slug}`] = publish(library, join(lib.outDir, `${w.slug}.json`), w.slug)

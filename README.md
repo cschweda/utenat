@@ -4,7 +4,7 @@
 
 **Learn anything worth knowing by heart.** Utenat is a free, open-source web app for memorizing text word for word, punctuation and line breaks included. Read a passage with the help you need, hear it read aloud, and drill it line by line until you can say it without the page.
 
-It starts with five bodies of work that reward the effort: **all of Shakespeare**, **John Donne's poems**, **John Milton's** *Paradise Lost*, **William Blake's** *Songs of Innocence and of Experience*, and the **King James Bible**. It is just as much for **your own texts**: paste in a monologue you're rehearsing, a poem you love, or a speech you have to give, and it gets the same tools. Your texts stay in your browser and are never uploaded.
+It has seven bodies of work that reward the effort: **all of Shakespeare**, **John Donne's poems**, **John Milton's** *Paradise Lost*, **William Blake's** *Songs of Innocence and of Experience*, **Walt Whitman's** great poems, **T. S. Eliot's** *The Waste Land*, and the **King James Bible**. It is just as much for **your own texts**: paste in a monologue you're rehearsing, a poem you love, or a speech you have to give, and it gets the same tools. Your texts stay in your browser and are never uploaded.
 
 "Utenat" is Norwegian for "by heart". The app is being built in the open: <https://utenat.com>.
 
@@ -25,10 +25,12 @@ It starts with five bodies of work that reward the effort: **all of Shakespeare*
 | Donne | **H. J. C. Grierson's Oxford edition, *The Poems of John Donne*** (1912), volume 1, in its original spelling, from the [Project Gutenberg transcription (eBook #48688)](https://www.gutenberg.org/ebooks/48688). A selection of 57 poems: thirty of the Songs and Sonets, three Elegies, Satyre III, all nineteen Holy Sonnets, and four of the Divine Poems. | Public domain |
 | Milton | ***Paradise Lost***, the twelve-book text of 1674 in modern spelling, all 10,565 lines, from the [Project Gutenberg transcription (eBook #26)](https://www.gutenberg.org/ebooks/26). One line the transcription repeats by mistake (Book III) is removed, as recorded in `utenat.config.ts`. The prose Argument before each book comes from an [1890 reprint on Wikisource](https://en.wikisource.org/wiki/Paradise_Lost_(1890)). | Public domain |
 | Blake | ***Songs of Innocence and of Experience***, all 45, from Copy Z (1826), Blake's own illuminated copy at the Library of Congress, in his spelling; ***Auguries of Innocence*** from his fair copy, the Pickering Manuscript; and **"And did those feet"** from the Preface to *Milton* (ed. Maclagan and Russell, 1907). All from [Wikisource](https://en.wikisource.org/wiki/Songs_of_Innocence_and_of_Experience_(1826)) transcriptions. | Public domain |
+| Whitman | Seventeen poems of ***Leaves of Grass***, from the [Project Gutenberg transcription (eBook #1322)](https://www.gutenberg.org/ebooks/1322). | Public domain |
+| Eliot | ***The Waste Land*** (1922), from the [Project Gutenberg transcription (eBook #1321)](https://www.gutenberg.org/ebooks/1321), without the notes. | Public domain in the United States; under copyright through 2035 elsewhere, including the United Kingdom and the European Union |
 | King James Bible | The standardized text of 1769, all 66 books, from [eBible.org](https://ebible.org/details.php?id=eng-kjv). The translators' added words are kept in italics. | Public domain. In the United Kingdom, letters patent from the Crown restrict printing it |
 | Your own texts | Whatever you paste or upload. | Yours. Kept only in your browser and your backup file; never in this repository or the published site |
 
-The source files are kept unchanged in `sources/folger/`, `sources/gutenberg/`, `sources/wikisource/`, and `sources/ebible/`, and the converted texts in `libraries/`. How each source is read, and every quirk the converters handle, is in `docs/SOURCES.md`.
+The source files are kept unchanged in `sources/folger/`, `sources/gutenberg/`, `sources/wikisource/`, `sources/ebible/`, and `sources/eliot/`, and the converted texts in `libraries/`. How each source is read, and every quirk the converters handle, is in `docs/SOURCES.md`.
 
 The typefaces are [Archivo](https://github.com/Omnibus-Type/Archivo) and [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), both under the SIL Open Font License and self-hosted, so the app makes no requests to anyone else.
 
@@ -191,5 +193,6 @@ Two findings, both fixed the same day.
 
 - **Code:** MIT; see `LICENSE`.
 - **Shakespeare text:** CC BY-NC 3.0, credited to Folger Digital Texts.
-- **Donne, Milton, Blake, and the King James Bible:** public domain (Grierson's 1912 Donne; the 1674 *Paradise Lost*; Blake's Copy Z and manuscripts; the 1769 text, whose printing the Crown restricts in the United Kingdom).
+- ***The Waste Land*:** public domain in the United States only; see `sources/eliot/LICENSE.md`.
+- **Donne, Milton, Blake, Whitman, and the King James Bible:** public domain (Grierson's 1912 Donne; the 1674 *Paradise Lost*; Blake's Copy Z and manuscripts; the 1769 text, whose printing the Crown restricts in the United Kingdom).
 - **Fonts:** SIL Open Font License 1.1, with the license texts in `assets/fonts/`.

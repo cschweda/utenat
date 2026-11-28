@@ -8,7 +8,7 @@ test('the Meter page explains meter, and its examples open in the reader', async
   await page.goto('/meter')
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Meter and scansion')
   await expect(page.getByRole('row', { name: /^Iamb/ })).toContainText('da-DUM')
-  for (const name of ['Richard Tillinghast', 'Robert Hellenga', 'Terrence J. Riddell', 'Paul Fussell']) await expect(page.locator('#thanks dt').filter({ hasText: name })).toBeVisible()
+  for (const name of ['Richard Tillinghast', 'Robert Hellenga', 'Terrence J. Riddell', 'Donald Schweda', 'Paul Fussell']) await expect(page.locator('#thanks dt').filter({ hasText: name })).toBeVisible()
   await expectNoAxeViolations(page)
   await page.getByRole('link', { name: 'To be or not to be—that is the question:' }).click()
   await expect(page).toHaveURL(/\/shakespeare\/hamlet\/3\.1#64$/)

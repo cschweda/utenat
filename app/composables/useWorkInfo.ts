@@ -1,3 +1,4 @@
+import { libraries } from '~/libraries'
 import utenat from '~~/utenat.config'
 import { getText } from '~/storage/repo'
 
@@ -32,7 +33,7 @@ export function useWorkInfo(library: Ref<string>, slug: Ref<string>) {
       info.value = { title: row.title, author: row.author, libraryTitle: utenat.mine.title, mine: true, sectionNoun: 'part' }
       return
     }
-    const l = (utenat.libraries as Record<string, Library>)[lib]
+    const l = (Object.fromEntries(libraries()) as Record<string, Library>)[lib]
     const w = (l?.works as readonly { slug: string, title: string, author: string, kind?: string }[] | undefined)?.find(x => x.slug === s)
     if (!l || !w) {
       missing.value = true

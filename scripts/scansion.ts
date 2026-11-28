@@ -41,7 +41,7 @@ export function loadDict() {
 
 /** Every bundled work, as [library, outDir, slug]. */
 export function bundled(): [string, string, string][] {
-  return Object.entries(utenat.libraries).filter(([, l]) => !('prose' in l)).flatMap(([lib, l]) => (l.works as readonly { slug: string }[]).map(w => [lib, l.outDir, w.slug] as [string, string, string]))
+  return Object.entries(utenat.libraries).filter(([, l]) => !('prose' in l) && !('unmetered' in l)).flatMap(([lib, l]) => (l.works as readonly { slug: string }[]).map(w => [lib, l.outDir, w.slug] as [string, string, string]))
 }
 
 if (import.meta.main) {

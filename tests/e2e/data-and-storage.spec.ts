@@ -1,3 +1,4 @@
+import { libraries } from '../../app/libraries'
 import { expect, test } from '@playwright/test'
 import utenat from '../../utenat.config'
 import { expectNoAxeViolations } from './axe'
@@ -5,7 +6,7 @@ import { expectNoAxeViolations } from './axe'
 test('every bundled work is published under /data/ with a content hash, cached for a year', async ({ page, request }) => {
   await page.goto('/')
   const urls = await page.evaluate(() => (window as unknown as { __NUXT__: { config: { public: { workUrls: Record<string, string> } } } }).__NUXT__.config.public.workUrls)
-  const expected = Object.entries(utenat.libraries).flatMap(([lib, l]) => (l.works as readonly { slug: string }[]).map(w => `${lib}/${w.slug}`))
+  const expected = libraries().flatMap(([lib, l]) => (l.works as readonly { slug: string }[]).map(w => `${lib}/${w.slug}`))
   expect(Object.keys(urls).sort()).toEqual(expected.sort())
   for (const [id, url] of Object.entries(urls)) {
     expect(url, id).toMatch(/^\/data\/[a-z-]+\/[a-z0-9-]+\.[0-9a-f]{12}\.json$/)

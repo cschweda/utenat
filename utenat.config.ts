@@ -27,6 +27,15 @@
 // =====================================================================================
 
 const config = {
+  /**
+   * [care] The off switch for a library: its id here takes it off the site at the next deploy
+   * (about a minute after a push, or a commit made on github.com). Its texts are no longer
+   * published or listed, and offline copies are deleted the next time each browser opens the
+   * site. Nothing a reader saved is deleted, and it all comes back with the library. To take
+   * The Waste Land off: ['eliot']. It does not remove the text from the public repository.
+   */
+  librariesOff: [] as string[],
+
   // ---------------------------------------------------------------------------------
   // The site: what browsers, phones, and search engines are told.
   // ---------------------------------------------------------------------------------
@@ -40,7 +49,7 @@ const config = {
     /** [safe] The name under the Home Screen icon. Keep it short: iOS cuts it at about 12 characters. */
     shortName: 'utenat',
     /** [safe] The description in the page head and the manifest. */
-    description: 'Read Shakespeare, Donne, Milton, Blake, the King James Bible, and your own texts, and learn them by heart.',
+    description: 'Read the King James Bible, Shakespeare, Donne, Milton, Blake, Whitman, Eliot, and your own texts, and learn them by heart.',
     /**
      * [care] The social card shown when a link is shared: a file in public/, drawn from
      * assets/og/og.html by `node assets/og/render.mjs`, which also writes the README's copy.
@@ -50,7 +59,7 @@ const config = {
       file: 'og-image.png',
       width: 1200,
       height: 630,
-      alt: 'utenat: read it, hear it, drill it, and learn it by heart. Shakespeare, Donne, Milton, Blake, KJV, plus your own texts. Two lines of Macbeth with their stress marks, and the play’s scenes as a grid of boxes.',
+      alt: 'utenat: read it, hear it, drill it, and learn it by heart. KJV, Shakespeare, Donne, Milton, Blake, Whitman, Eliot, plus your own texts. Two lines of Macbeth with their stress marks, and the play’s scenes as a grid of boxes.',
     },
     /**
      * [care] The public address. rebuild.sh checks it after every deploy, so it must
@@ -533,6 +542,107 @@ const config = {
       licenseUrl: 'https://creativecommons.org/publicdomain/mark/1.0/',
       /** [care] Shown with the text. Keep the sources named. */
       credit: 'Blake’s Songs from Copy Z (1826, Library of Congress), his own illuminated copy, in his spelling and punctuation; Auguries of Innocence from his fair copy, the Pickering Manuscript; Jerusalem from the Preface to Milton (ed. Maclagan and Russell, 1907). Transcriptions from Wikisource. Converted for Utenat; the words and punctuation are not altered.',
+    },
+
+    whitman: {
+      /** [safe] The library's name as shown. */
+      title: 'Whitman',
+      /** [safe] The line under the library's name on the library page. */
+      byline: 'Walt Whitman, 1819–1892',
+      /** [safe] What one section is called. */
+      sectionNoun: 'poem',
+      /** [fixed] Free verse: no stress marks or meter (scripts/scansion.ts). */
+      unmetered: true,
+      sourceDir: 'sources/gutenberg',
+      outDir: 'libraries/whitman',
+      works: [
+        {
+          format: 'whitman',
+          source: 'pg1322.txt',
+          slug: 'leaves-of-grass',
+          title: 'Leaves of Grass: selected poems',
+          author: 'Walt Whitman',
+          parts: [''],
+          /**
+           * [care] Where the transcription misreads or drops words, against Wikisource's
+           * Leaves of Grass (1882), checked 2026-11-28: replace words in one line, drop a line
+           * that edition does not have, or join a line to the one before. The conversion fails
+           * if a fix does not match exactly once.
+           */
+          fixes: [
+            { slug: 'song-of-myself', from: 'wicked just same as', to: 'wicked just the same as' },
+            { slug: 'song-of-myself', from: 'translate into new tongue', to: 'translate into a new tongue' },
+            { slug: 'song-of-myself', from: 'your crooked fingers', to: 'your crooked inviting fingers' },
+            { slug: 'song-of-myself', from: 'the antipedal side', to: 'the antipodal side' },
+            { slug: 'song-of-myself', from: 'is not such wonder', to: 'is not such a wonder' },
+            { slug: 'song-of-myself', from: 'hosing rows', to: 'hoeing rows' },
+            { slug: 'song-of-myself', from: 'paddle-shaped tall;', to: 'paddle-shaped tail;' },
+            { slug: 'song-of-myself', from: 'the surrounding enemies,', to: 'the surrounding enemy’s,' },
+            { slug: 'song-of-myself', from: 'talk like man leaving', to: 'talk like a man leaving' },
+            { slug: 'song-of-myself', from: 'not single one can it fall.', to: 'not a single one can it fail.' },
+            { slug: 'song-of-myself', from: 'It cannot fall the young man', to: 'It cannot fail the young man' },
+            { slug: 'song-of-myself', from: 'not avail the long run', to: 'not avail in the long run' },
+            { slug: 'song-of-myself', from: 'motion of waves key', to: 'motion of waves a key' },
+            { slug: 'i-sing-the-body-electric', from: 'to and from the heave', to: 'to and fro in the heave' },
+            { slug: 'i-sing-the-body-electric', from: 'young fellow hosing corn', to: 'young fellow hoeing corn' },
+            { slug: 'i-sing-the-body-electric', from: 'This man was a wonderful vigor', to: 'This man was of wonderful vigor' },
+            { slug: 'i-sing-the-body-electric', from: 'delirious nice,', to: 'delirious juice,' },
+            { slug: 'i-sing-the-body-electric', from: 'woman’s, child, youth’s', to: 'woman’s, child’s, youth’s' },
+            { slug: 'song-of-the-open-road', from: 'timber-lined side!', to: 'timber-lined sides!' },
+            { slug: 'song-of-the-open-road', from: 'can repeat over to men', to: 'I can repeat over to men' },
+            { slug: 'crossing-brooklyn-ferry', from: 'nighest name as approach', to: 'nighest name as I approach' },
+            { slug: 'out-of-the-cradle', from: 'give me the clue!', to: 'give me the clew!' },
+            { slug: 'the-wound-dresser', from: 'through and through examine', to: 'through and through I examine' },
+            { slug: 'lilacs', from: 'high-spread shy are', to: 'high-spread sky are' },
+            { slug: 'passage-to-india', from: 'Empress Engenie’s', to: 'Empress Eugenie’s' },
+            { slug: 'song-of-myself', drop: 'Thruster holding me tight and that I hold tight!' },
+            { slug: 'song-of-myself', drop: 'We hurt each other as the bridegroom and the bride hurt each other.' },
+            { slug: 'out-of-the-cradle', join: 'them,' },
+            { slug: 'so-long', join: 'promulging,' },
+          ],
+          /** [care] `heading` is the poem's heading as the source prints it. Add at the end; never rename a slug. */
+          poems: [
+            { slug: 'ones-self-i-sing', title: 'One’s-Self I Sing', heading: 'One’s-Self I Sing', part: 1 },
+            { slug: 'song-of-myself', title: 'Song of Myself', heading: 'Song of Myself', part: 1 },
+            { slug: 'i-sing-the-body-electric', title: 'I Sing the Body Electric', heading: 'I Sing the Body Electric', part: 1 },
+            { slug: 'i-hear-america-singing', title: 'I Hear America Singing', heading: 'I Hear America Singing', part: 1 },
+            { slug: 'song-of-the-open-road', title: 'Song of the Open Road', heading: 'Song of the Open Road', part: 1 },
+            { slug: 'crossing-brooklyn-ferry', title: 'Crossing Brooklyn Ferry', heading: 'Crossing Brooklyn Ferry', part: 1 },
+            { slug: 'out-of-the-cradle', title: 'Out of the Cradle Endlessly Rocking', heading: 'Out of the Cradle Endlessly Rocking', part: 1 },
+            { slug: 'as-i-ebbd', title: 'As I Ebb’d with the Ocean of Life', heading: 'As I Ebb’d with the Ocean of Life', part: 1 },
+            { slug: 'learnd-astronomer', title: 'When I Heard the Learn’d Astronomer', heading: 'When I Heard the Learn’d Astronomer', part: 1 },
+            { slug: 'beat-beat-drums', title: 'Beat! Beat! Drums!', heading: 'Beat! Beat! Drums!', part: 1 },
+            { slug: 'cavalry-crossing-a-ford', title: 'Cavalry Crossing a Ford', heading: 'Cavalry Crossing a Ford', part: 1 },
+            { slug: 'the-wound-dresser', title: 'The Wound-Dresser', heading: 'The Wound-Dresser', part: 1 },
+            { slug: 'lilacs', title: 'When Lilacs Last in the Dooryard Bloom’d', heading: 'When Lilacs Last in the Dooryard Bloom’d', part: 1 },
+            { slug: 'o-captain', title: 'O Captain! My Captain!', heading: 'O Captain! My Captain!', part: 1, indented: true },
+            { slug: 'passage-to-india', title: 'Passage to India', heading: 'Passage to India', part: 1 },
+            { slug: 'noiseless-patient-spider', title: 'A Noiseless Patient Spider', heading: 'A Noiseless Patient Spider', part: 1 },
+            { slug: 'so-long', title: 'So Long!', heading: 'So Long!', part: 1 },
+          ],
+        },
+      ],
+      license: 'Public domain',
+      licenseUrl: 'https://www.gutenberg.org/ebooks/1322',
+      credit: 'Walt Whitman, Leaves of Grass, from the Project Gutenberg transcription (eBook #1322).',
+    },
+
+    eliot: {
+      /** [safe] The library's name as shown. */
+      title: 'Eliot',
+      /** [safe] The line under the library's name on the library page. */
+      byline: 'T. S. Eliot, 1888–1965',
+      /** [safe] What one section is called. */
+      sectionNoun: 'part',
+      /** [fixed] Largely irregular and free verse: no stress marks or meter (scripts/scansion.ts). */
+      unmetered: true,
+      sourceDir: 'sources/eliot',
+      outDir: 'libraries/eliot',
+      works: [{ format: 'waste-land', source: 'pg1321.txt', slug: 'the-waste-land', title: 'The Waste Land', author: 'T. S. Eliot', parts: [''] }],
+      license: 'Public domain in the United States',
+      licenseUrl: 'https://www.gutenberg.org/ebooks/1321',
+      /** [care] The notice was a condition of adding it (2026-11-28). To take it off the site: librariesOff, above. */
+      credit: 'T. S. Eliot, The Waste Land (1922), from the Project Gutenberg transcription (eBook #1321). In the public domain in the United States; still under copyright in other countries, including the United Kingdom and the European Union. If you are not in the United States, check your country’s law before you read or copy it.',
     },
 
     'king-james': {

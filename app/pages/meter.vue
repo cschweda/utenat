@@ -115,7 +115,7 @@ const forms = [
       </Shelf>
 
       <Shelf id="thanks" n="09" title="Acknowledgments" byline="With thanks">
-        <p>Three teachers and one book shaped the way I read. They are titans in my own education, and I am grateful to them.</p>
+        <p>These are the titans of my own education, and I am grateful to them.</p>
         <dl class="thanks">
           <div>
             <dt>Richard Tillinghast</dt>
@@ -136,6 +136,11 @@ const forms = [
             <dt>Terrence J. Riddell</dt>
             <dd class="mono">Quincy College, now Quincy University</dd>
             <dd>To whom I owe my love of literature.</dd>
+          </div>
+          <div>
+            <dt>Donald Schweda</dt>
+            <dd class="mono">Quincy College, now Quincy University</dd>
+            <dd>My father, who taught there and was a Whitman scholar.</dd>
           </div>
         </dl>
         <p class="mono">The author of Utenat</p>

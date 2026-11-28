@@ -11,11 +11,13 @@ import { join } from 'node:path'
 import type { WorkFile } from '../core/schema.ts'
 import utenat from '../utenat.config.ts'
 import type { CopyZPick, Fix, IdMap, PoemPick, PoemSection, Removal } from './poems.ts'
+import { extractWasteLand, extractWhitman, fixWhitman } from './free-verse.ts'
+import type { WhitmanFix } from './free-verse.ts'
 import { extractUsfm } from './usfm.ts'
 import { buildPoemWork, extractArguments, extractCopyZ, extractGrierson, extractParadiseLost, extractPlainPoem, gutenbergField } from './poems.ts'
 
 interface PoemWorkConfig {
-  format: 'grierson' | 'paradise-lost' | 'copy-z' | 'plain' | 'usfm'
+  format: 'grierson' | 'paradise-lost' | 'copy-z' | 'plain' | 'usfm' | 'waste-land' | 'whitman'
   source: string
   slug: string
   title: string
@@ -26,6 +28,8 @@ interface PoemWorkConfig {
   /** A book of the Bible: its chapters and verses. */
   expect?: readonly number[]
   removals?: readonly Removal[]
+  /** Whitman: corrections to the transcription. */
+  fixes?: readonly WhitmanFix[]
   arguments?: { file: string, fixes: readonly Fix[] }
 }
 interface PoemLibrary { sourceDir: string, outDir: string, license: string, works: readonly PoemWorkConfig[] }
@@ -72,6 +76,14 @@ export function convertWork(library: string, slug: string): Converted {
     sections = r.sections
     notes.push(...r.notes)
     source = { name: 'Songs of Innocence and of Experience, Copy Z (1826)', edition: 'Wikisource transcription', date: '2026-11-28' }
+  }
+  else if (w.format === 'waste-land') {
+    sections = extractWasteLand(raw).sections
+    source = { name: 'The Waste Land (1922)', edition: 'Gutenberg #1321', date: gutenbergField(raw, 'Release date') }
+  }
+  else if (w.format === 'whitman') {
+    sections = fixWhitman(extractWhitman(raw, w.poems as PoemPick[]), w.fixes ?? [])
+    source = { name: 'Leaves of Grass', edition: 'Gutenberg #1322', date: gutenbergField(raw, 'Release date') }
   }
   else if (w.format === 'usfm') {
     sections = extractUsfm(raw, w.title)

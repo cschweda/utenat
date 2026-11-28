@@ -40,6 +40,8 @@ export interface PoemSection {
   title: string
   /** 1-based index into the work's part titles. */
   part: number
+  /** The number of the section's first line, when lines are numbered through the whole work (default 1). */
+  first?: number
   lines: PoemLine[]
   /** A note printed after the last line: shown, never spoken or drilled (an epistle's closing note). */
   after?: Heading
@@ -451,7 +453,7 @@ export function buildPoemWork(sections: PoemSection[], o: BuildOptions): { data:
       const to = kind.length - 1
       markAdded(from, ln.added ?? [])
       ftln++
-      out.lines.push([`${sec.label}.${k + 1}`, ftln, 'v', from, to, 0, 0, 0])
+      out.lines.push([`${sec.label}.${(sec.first ?? 1) + k}`, ftln, 'v', from, to, 0, 0, 0])
       out.units.push([from, to])
       if (ln.stanza && k > 0) out.marks.push(['stanza', from, from])
       if (ln.indent > 0) out.marks.push([`indent${Math.min(ln.indent, 6)}`, from, to])

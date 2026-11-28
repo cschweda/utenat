@@ -298,3 +298,11 @@ eBible.org's `eng-kjv` in USFM, the standardized text of 1769, public domain, 28
 - **Kept as headings, never drilled:** psalm titles, Psalm 119's Hebrew letters, and the closing notes of the epistles.
 - **Added words.** Words the translators supplied carry a new mark, `added`, and are italic in the reader.
 - **Paragraph signs** become paragraph breaks. Left out: Strong's numbers, marginal notes, the marking of Jesus's words, the Apocrypha, and front matter.
+
+## 11. Whitman and The Waste Land
+
+- **Whitman:** seventeen poems of *Leaves of Grass*, Project Gutenberg eBook #1322. Sixteen of them were compared with Wikisource's transcription of the 1882 edition (*Cavalry Crossing a Ford* could not be). The Gutenberg text drops or misreads words in 25 places, splits two lines, and has two lines of *Song of Myself* that edition lacks; each is corrected in `utenat.config.ts` (`fixes`), which fails if a correction does not match. Where Wikisource is plainly the misreading, or the reading is arguable, Gutenberg's is kept. A line the transcription wraps is one line again, `--` is a dash, and section numbers are headings, shown and never drilled.
+- ***The Waste Land*** (1922): Project Gutenberg eBook #1321, compared line for line with Wikisource's transcription of the 1922 edition: the same lines, with about twenty small differences of spelling, punctuation, and capitals. Gutenberg's readings are kept; the two variant readings its editor lists after the poem are not part of it. The epigraph and dedication are shown, never drilled. Italics and spacing within a line are not kept; Eliot's notes are left out.
+- **Its line numbers** are a true count, 1 to 434. The edition's printed numbers agree to 350 and are one lower from 360 to the end.
+- **Rights.** Public domain in the United States; under copyright through 2035 in countries of life plus seventy years. Added with a notice and an off switch (`librariesOff`) at Chris's decision, 28 November 2026. The switch does not take the text out of the public repository.
+- Neither has stress marks or meter: the verse is mostly free.

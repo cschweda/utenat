@@ -1,9 +1,10 @@
 <script setup lang="ts">
+import { libraries as librariesOnSite } from '~/libraries'
 import utenat from '~~/utenat.config'
 import { listTexts, progressFor } from '~/storage/repo'
 
 // Every library in utenat.config.ts, in its order, then your own texts.
-const libraries = Object.entries(utenat.libraries).map(([id, l]) => ({
+const libraries = librariesOnSite().map(([id, l]) => ({
   id,
   title: l.title,
   byline: l.byline,
