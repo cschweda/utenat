@@ -115,27 +115,27 @@ const forms = [
       </Shelf>
 
       <Shelf id="thanks" n="09" title="Acknowledgments" byline="With thanks">
-        <p>This page, and much of Utenat, began in other people’s classrooms. These teachers are titans in my own education.</p>
+        <p>Three teachers and one book shaped the way I read. They are titans in my own education, and I am grateful to them.</p>
         <dl class="thanks">
           <div>
             <dt>Richard Tillinghast</dt>
             <dd class="mono">University of Michigan</dd>
-            <dd>For my love and awareness of meter and poetic form. That class changed the way I read and heard poetry.</dd>
-          </div>
-          <div>
-            <dt>Robert Hellenga</dt>
-            <dd class="mono">Knox College, Galesburg, Illinois</dd>
-            <dd>For my introduction to British literature.</dd>
-          </div>
-          <div>
-            <dt>Terrence J. Riddell</dt>
-            <dd class="mono">Quincy College, now Quincy University</dd>
-            <dd>For my love of literature.</dd>
+            <dd>Whose class changed the way I read and heard poetry, and to whom I owe my love and awareness of meter and poetic form.</dd>
           </div>
           <div>
             <dt>Paul Fussell</dt>
             <dd class="mono"><cite>Poetic Meter and Poetic Form</cite> (1965; revised 1979)</dd>
-            <dd>For the book that, with Richard Tillinghast’s class, taught me meter and form.</dd>
+            <dd>Whose book shares the credit for that love of meter and form.</dd>
+          </div>
+          <div>
+            <dt>Robert Hellenga</dt>
+            <dd class="mono">Knox College, Galesburg, Illinois</dd>
+            <dd>Who introduced me to British literature.</dd>
+          </div>
+          <div>
+            <dt>Terrence J. Riddell</dt>
+            <dd class="mono">Quincy College, now Quincy University</dd>
+            <dd>To whom I owe my love of literature.</dd>
           </div>
         </dl>
         <p class="mono">The author of Utenat</p>
