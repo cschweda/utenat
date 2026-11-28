@@ -1,9 +1,23 @@
 <script setup lang="ts">
 import utenat from '~~/utenat.config'
+import { progressFor } from '~/storage/repo'
 
 // The phase 1 library. The plays open once the reader exists (milestone 4).
 const library = utenat.libraries.shakespeare
 const works = library.works
+
+/** Saved progress per work, read from this browser's storage once the page is open. */
+const progress = ref<Record<string, number>>({})
+onMounted(async () => {
+  const db = useDb()
+  const entries = await Promise.all(works.map(async w => [w.slug, (await progressFor(db, `shakespeare/${w.slug}`)).passages] as const))
+  progress.value = Object.fromEntries(entries)
+})
+const caption = (slug: string) => {
+  const n = progress.value[slug]
+  if (n === undefined) return ''
+  return n === 0 ? 'Nothing saved yet' : `${n} ${n === 1 ? 'passage' : 'passages'} saved`
+}
 
 useHead({ title: 'Library · Utenat' })
 </script>
@@ -18,6 +32,7 @@ useHead({ title: 'Library · Utenat' })
           <span class="n">{{ String(i + 1).padStart(2, '0') }}</span>
           <span class="title">{{ work.title }}</span>
           <span class="author">{{ work.author }}</span>
+          <span class="saved" :data-testid="`progress-${work.slug}`">{{ caption(work.slug) }}</span>
         </li>
       </ol>
       <AddToHomeScreen />
@@ -45,11 +60,13 @@ useHead({ title: 'Library · Utenat' })
 .n { font-family: var(--mono); font-size: var(--fs-lineno); color: var(--mu); }
 .title { font-size: var(--fs-verse); font-weight: 800; font-stretch: 85%; letter-spacing: -.01em; line-height: 1.1; }
 .author { font-family: var(--mono); font-size: var(--fs-label); color: var(--mu); }
+.saved { grid-column: 2 / -1; font-family: var(--mono); font-size: var(--fs-label); color: var(--mu); min-height: 1.3em; }
 .credit { font-size: 13px; color: var(--mu); max-width: 40rem; margin: 0; }
 .credit a { color: var(--fg); }
 @media (max-width: 600px) {
   .library { padding: var(--s6) var(--s4); }
   .work { grid-template-columns: 28px minmax(0, 1fr); }
   .author { grid-column: 2; }
+  .saved { grid-column: 2; }
 }
 </style>

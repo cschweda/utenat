@@ -36,7 +36,7 @@ export interface WorkMeta {
 /** [speaker key, label as printed]. The key is Folger's `who`, or "" when a speech has none. */
 export type Speaker = [key: string, label: string]
 
-/** [label "1.7", act, scene, from, to] */
+/** [label "1.7", act, scene, from, to]. A prologue or epilogue: label "Epilogue", scene 0. */
 export type Section = [label: string, act: number, scene: number, from: number, to: number]
 
 /**
@@ -55,7 +55,10 @@ export type Line = [n: string, ftln: number, kind: LineKind, from: number, to: n
 /** [speaker index, from, to] */
 export type Speech = [speaker: number, from: number, to: number]
 
-/** [n "SD 1.7.0", type, from, to, inline 0|1]. Never hidden, prompted, or counted. */
+/**
+ * [n "SD 1.7.0", type, from, to, inline 0|1]. Never hidden, prompted, or counted.
+ * Also holds headings printed in the text but never spoken ("Song."), with type "label".
+ */
 export type StageDirection = [n: string, type: string, from: number, to: number, inline: 0 | 1]
 
 /** [from, to]: what one prompt covers. A verse line or share, or one prose sentence. */

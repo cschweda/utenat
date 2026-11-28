@@ -16,9 +16,9 @@ Read `docs/HLD.md` first for the overview. Then read `docs/DESIGN.md` and `docs/
 
 ## What we are building now
 
-**Phase 1, the memorizing loop:** three plays (Macbeth first, then Hamlet and King Lear) that I can read, hear, and memorize, plus monologues of my own that I upload or paste. Once that loop works, two more sources, Donne's poems and Milton's, so I can see how the app copes with source material that isn't Folger and isn't a play.
+**Phase 1, the memorizing loop:** six plays (Macbeth first, then Hamlet and King Lear, then As You Like It, Richard II, and Richard III) that I can read, hear, and memorize, plus monologues of my own that I upload or paste. Once that loop works, two more sources, Donne's poems and Milton's, so I can see how the app copes with source material that isn't Folger and isn't a play.
 
-Phase 1 is done when I have memorized one speech from each of the three plays, and one monologue I uploaded myself, using only the app. Every decision should serve that test. Donne and Milton are not part of the test; they show whether the data model and the reader hold up beyond Shakespeare.
+Phase 1 is done when I have memorized one speech from each of Macbeth, Hamlet, and King Lear, and one monologue I uploaded myself, using only the app. Every decision should serve that test. Donne and Milton are not part of the test; they show whether the data model and the reader hold up beyond Shakespeare.
 
 Not in phase 1: recording my own voice, scansion, word glosses, the Build and Listen drills, the service worker and offline caching (the web app manifest is in phase 1), the high-contrast theme, any language-model call, any server-side code, paraphrases, explain-selection, multi-speaker scripts, scene mode, packs, authors other than Shakespeare, Donne, and Milton. Where a later phase needs room in the data model, leave the room and build nothing in it.
 

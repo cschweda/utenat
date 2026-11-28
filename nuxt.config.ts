@@ -1,4 +1,5 @@
-import { mkdirSync, writeFileSync } from 'node:fs'
+import { createHash } from 'node:crypto'
+import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import utenat from './utenat.config'
 
@@ -14,6 +15,25 @@ const uiIcons = [
   'menu', 'minus', 'monitor', 'moon', 'panel-left-close', 'panel-left-open', 'pencil', 'plus',
   'rotate-ccw', 'search', 'square', 'star', 'sun', 'trash', 'triangle-alert', 'upload', 'x',
 ].map(name => `lucide:${name}`)
+
+/**
+ * Publishes each converted work under /data/ with a hash of its contents in the name,
+ * so nginx can cache it for a year (utenat.config.ts, headers.cache). Returns the
+ * table the app uses to find each work: "shakespeare/macbeth" → "/data/shakespeare/macbeth.1a2b3c4d5e6f.json".
+ */
+function publishData(publicDir: string): Record<string, string> {
+  const urls: Record<string, string> = {}
+  for (const [library, lib] of Object.entries(utenat.libraries)) {
+    mkdirSync(join(publicDir, 'data', library), { recursive: true })
+    for (const w of lib.works) {
+      const buf = readFileSync(join(lib.outDir, `${w.slug}.json`))
+      const name = `${w.slug}.${createHash('sha256').update(buf).digest('hex').slice(0, 12)}.json`
+      writeFileSync(join(publicDir, 'data', library, name), buf)
+      urls[`${library}/${w.slug}`] = `/data/${library}/${name}`
+    }
+  }
+  return urls
+}
 
 /** The web app manifest, written at build time from utenat.config.ts. */
 function manifest() {
@@ -38,12 +58,14 @@ export default defineNuxtConfig({
   compatibilityDate: '2026-11-28',
   modules: [
     '@nuxt/ui',
-    // Serves the generated manifest as a static file, in dev and in the build.
-    // (Written outside .nuxt, which Nuxt empties at the start of a build.)
+    // Serves the generated manifest and the play data as static files, in dev and in
+    // the build. (Written outside .nuxt, which Nuxt empties at the start of a build.)
     (_options, nuxt) => {
       const dir = join(nuxt.options.rootDir, 'node_modules/.cache/utenat-public')
+      mkdirSync(dir, { recursive: true })
+      // Nuxt types runtime config from its values; the table is keyed by any work id.
+      ;(nuxt.options.runtimeConfig.public as Record<string, unknown>).workUrls = publishData(dir)
       nuxt.hook('nitro:config', (nitro) => {
-        mkdirSync(dir, { recursive: true })
         writeFileSync(join(dir, 'manifest.webmanifest'), JSON.stringify(manifest(), null, 2) + '\n')
         nitro.publicAssets ||= []
         nitro.publicAssets.push({ dir, maxAge: 0 })
@@ -57,12 +79,19 @@ export default defineNuxtConfig({
   telemetry: false,
   typescript: {
     strict: true,
+    // core/ is plain TypeScript that Node also runs directly, so its imports name .ts files.
+    tsConfig: { compilerOptions: { allowImportingTsExtensions: true } },
     // Type-check the tests, scripts, and configs as Node code.
     nodeTsConfig: {
       include: ['../tests/**/*.ts', '../scripts/**/*.ts', '../core/**/*.ts', '../*.config.ts'],
       // Node runs these .ts files directly, so imports name the .ts file.
       compilerOptions: { types: ['node'], allowImportingTsExtensions: true },
     },
+  },
+
+  runtimeConfig: {
+    // Filled in at build time by publishData (above): work id → hashed /data/ URL.
+    public: { workUrls: {} as Record<string, string> },
   },
 
   ui: {

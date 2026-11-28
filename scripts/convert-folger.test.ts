@@ -38,9 +38,15 @@ function sourceCounts(body: string) {
     speeches: count(body, /<sp[ >]/g),
     // A line counts unless it is an older edition's lineation (edRef without #lemma).
     lines: lineMarkers.filter(m => !/edRef="/.test(m) || /edRef="[^"]*#lemma/.test(m)).length,
-    // Words in the text carry a line reference (n); speaker names and headings do not.
-    // A word removed in a revision is left empty, so it does not count.
-    words: count(body, /<w xml:id="[^"]+" n="[^"]+">(?!<\/w>)/g),
+    // Every word in the body, less speaker names, headings, running heads, and readings
+    // that are not the current text (an <app>'s <rdg> without #lemma). A word removed in
+    // a revision is left empty and does not count; an editorial blank (<gap/>) does.
+    words: count(
+      body
+        .replace(/<(speaker|head|fw)\b[^>]*>[\s\S]*?<\/\1>/g, '')
+        .replace(/<rdg wit="([^"]*)">[\s\S]*?<\/rdg>/g, (m, wit: string) => (wit.split(' ').includes('#lemma') ? m : '')),
+      /<w xml:id="[^"]+"[^>]*>(?!<\/w>)/g,
+    ),
   }
 }
 /** Text of every token, by id, from the XML. A few words hold markup inside them ("heaven-kissing"). */

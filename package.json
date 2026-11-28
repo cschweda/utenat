@@ -23,6 +23,7 @@
   "dependencies": {
     "@iconify-json/lucide": "^1.2.160",
     "@nuxt/ui": "^4.13.1",
+    "dexie": "^4.4.7",
     "nuxt": "^4.7.0",
     "tailwindcss": "^4.3.5"
   },
@@ -30,6 +31,7 @@
     "@axe-core/playwright": "^4.14.1",
     "@playwright/test": "^1.65.1",
     "@types/node": "^24.19.4",
+    "fake-indexeddb": "^6.2.8",
     "typescript": "^6.0.3",
     "vitest": "^5.1.2",
     "vue-tsc": "^3.3.14"

@@ -32,15 +32,16 @@ The typefaces are [Archivo](https://github.com/Omnibus-Type/Archivo) and [JetBra
 
 ## Status
 
-Phase 1 is the memorizing loop on Macbeth, Hamlet, and King Lear, plus your own monologues; then Donne and Milton. It is done when one speech from each play, and one monologue of your own, have been memorized using only the app.
+Phase 1 is the memorizing loop on six plays (Macbeth, Hamlet, King Lear, As You Like It, Richard II, and Richard III) plus your own monologues; then Donne and Milton. It is done when one speech from each play, and one monologue of your own, have been memorized using only the app.
 
 | Step | | |
 | --- | --- | --- |
 | 0 | Source check | Done |
 | 1 | Scaffold, deploy, Home Screen install | Done; live at utenat.com |
-| 2 | Converter for the Folger texts | Done |
-| 3 | Core logic and storage | Next |
-| 4–8 | Reader, Say it, drills, your own texts, backup | To come |
+| 2 | Converter for the Folger texts | Done, for all six plays |
+| 3 | Core logic and storage | Done |
+| 4 | Reader | Next |
+| 5–8 | Say it, drills, your own texts, backup | To come |
 | 9 | Donne and Milton | To come |
 
 Later phases add your own recorded voice, stress marks for verse, word glosses, plain-English paraphrase, and scene work for actors (`docs/ROADMAP.md`).

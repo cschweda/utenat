@@ -4,7 +4,7 @@ Decisions made and questions still open, so a new session can pick up where the 
 
 ## Where we are
 
-- 2026-11-28: milestone 2 (converter) done. Next: milestone 3, core and storage.
+- 2026-11-28: milestone 3 (core and storage) done. Next: milestone 4, the reader. Ask Chris about the URL structure first (kickoff: hard to reverse).
 
 ## Decided
 
@@ -36,6 +36,12 @@ Decisions made and questions still open, so a new session can pick up where the 
 
 - 2026-11-28: every sitewide setting lives in `utenat.config.ts`; new settings go there too, never in components or scripts. Shell scripts read it through `scripts/config-get.ts`; the nginx config is generated from it (`pnpm nginx-conf`). The look stays in `design/tokens.css`.
 - Utenat is framed as a memorization app for any text: Shakespeare first, then Donne, Milton, and your own texts (README, og image, site description).
+
+- 2026-11-28: the library has six plays (As You Like It, Richard II, and Richard III added at Chris's request). The phase 1 test is still one speech each from Macbeth, Hamlet, and King Lear, plus one monologue.
+- Storage layout approved 2026-11-28: settings, texts, passages, beats, reviews (one per drill unit), results (one row per unit per drill run).
+
+- `core/` takes its settings as arguments and imports nothing from the app or the config (a test enforces it); the app passes the values from `utenat.config.ts`.
+- Persistent storage is requested on the first save, not on load, so Firefox's prompt appears only once there is something to keep.
 
 ## Open
 

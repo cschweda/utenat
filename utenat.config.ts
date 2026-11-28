@@ -110,6 +110,18 @@ const config = {
      * the measure for the phase 1 test.
      */
     memorizedBox: 4,
+    /**
+     * [safe] The trouble-spot bar beside each line counts how many of a drill unit's
+     * most recent attempts needed a prompt or were missed. This is how many attempts
+     * it looks back over, so old trouble fades as you get a line right.
+     */
+    troubleWindow: 10,
+    /**
+     * [safe] How many troubled attempts (within troubleWindow) light each of the bar's
+     * five steps. With [1, 2, 3, 5, 8]: one gives step 1, two step 2, three or four
+     * step 3, five to seven step 4, eight or more step 5. None shows no bar.
+     */
+    troubleSteps: [1, 2, 3, 5, 8],
   },
 
   // ---------------------------------------------------------------------------------
@@ -128,6 +140,9 @@ const config = {
         { source: 'Mac.xml', slug: 'macbeth', title: 'Macbeth', author: 'William Shakespeare' },
         { source: 'Ham.xml', slug: 'hamlet', title: 'Hamlet', author: 'William Shakespeare' },
         { source: 'Lr.xml', slug: 'king-lear', title: 'King Lear', author: 'William Shakespeare' },
+        { source: 'AYL.xml', slug: 'as-you-like-it', title: 'As You Like It', author: 'William Shakespeare' },
+        { source: 'R2.xml', slug: 'richard-ii', title: 'Richard II', author: 'William Shakespeare' },
+        { source: 'R3.xml', slug: 'richard-iii', title: 'Richard III', author: 'William Shakespeare' },
       ],
       /** [fixed] Where the converter reads the Folger XML and writes the JSON. */
       sourceDir: 'sources/folger/folger-xml',

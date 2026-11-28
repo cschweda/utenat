@@ -32,8 +32,10 @@ const LICENSE = lib.license
 
 const tokenElements: Record<string, TokenKind> = { w: 'w', pc: 'p', c: 's' }
 const idPrefix: Record<TokenKind, string> = { w: 'w', p: 'p', s: 'c' }
-/** Tokens inside these are labels or apparatus, not text: speaker names, headings, running heads, old readings. */
-const notText = new Set(['speaker', 'head', 'fw', 'app'])
+/** Tokens inside these are labels, not text: speaker names, headings, running heads. */
+const notText = new Set(['speaker', 'head', 'fw'])
+/** An <app> holds readings; only one marked #lemma is the current text (Richard III 4.4.27). */
+const isCurrentReading = (el: XmlElement) => el.name === 'rdg' && (el.attrs.wit ?? '').split(/\s+/).includes('#lemma')
 const lineKinds: Record<string, LineKind> = { '#verse': 'v', '#short': 's', '#prose': 'p' }
 const markKinds = new Set(['emend', 'texta', 'textb'])
 const sentenceEnd = /[.?!]$/
@@ -61,6 +63,10 @@ export function convertFolger(xml: string, opts: ConvertOptions): WorkFile {
     for (const c of el.children) {
       if (typeof c === 'string') continue
       const k = tokenElements[c.name]
+      if (c.name === 'app') {
+        for (const r of c.children) if (typeof r !== 'string' && isCurrentReading(r)) collect(r, skipping)
+        continue
+      }
       if (!k) {
         collect(c, skipping || notText.has(c.name))
         continue
@@ -105,8 +111,11 @@ export function convertFolger(xml: string, opts: ConvertOptions): WorkFile {
       if (typeof scene === 'string' || scene.name !== 'div2') continue
       const r = rangeOf(scene)
       if (!r) continue
+      // A prologue or epilogue is numbered "PRO" or "EPI"; it is labeled by its type, scene 0.
       const s = Number(scene.attrs.n)
-      sections.push([`${a}.${s}`, a, s, r[0], r[1]])
+      const type = scene.attrs.type ?? 'scene'
+      const label = Number.isInteger(s) ? `${a}.${s}` : type[0]!.toUpperCase() + type.slice(1)
+      sections.push([label, a, Number.isInteger(s) ? s : 0, r[0], r[1]])
     }
   }
 
@@ -164,14 +173,17 @@ export function convertFolger(xml: string, opts: ConvertOptions): WorkFile {
   }
 
   // ---- Stage directions ---------------------------------------------------------------
+  // Headings printed in the text but never spoken ("Song.", "His oration to his soldiers.")
+  // are <label>s. They are shown and never drilled, like a stage direction, so they are
+  // kept in the same list with type "label".
   const stage: StageDirection[] = []
   for (const st of descendants(body)) {
-    if (st.name !== 'stage') continue
+    if (st.name !== 'stage' && st.name !== 'label') continue
     const r = rangeOf(st)
     if (!r) continue
     const insideLine = lines.some(l => l[3] < r[0] && r[1] < l[4])
     const inline = insideLine || (st.attrs.rend ?? '').split(/\s+/).includes('inline') ? 1 : 0
-    stage.push([st.attrs.n ?? '', st.attrs.type ?? '', r[0], r[1], inline])
+    stage.push([st.attrs.n ?? '', st.name === 'label' ? 'label' : st.attrs.type ?? '', r[0], r[1], inline])
   }
   const isStage = new Uint8Array(kind.length)
   for (const [, , from, to] of stage) isStage.fill(1, from, to + 1)

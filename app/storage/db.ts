@@ -1,0 +1,97 @@
+// Everything a person makes lives in this browser database: IndexedDB through Dexie.
+// The layout was approved on 28 November 2026 (docs/NOTES.md). Saved ranges use word
+// ids and note the source version they were made against (core/ranges.ts), never
+// token positions, so they survive a rebuild of the play data.
+//
+// Changing the layout: add a new db.version(n + 1) with the new stores and an upgrade
+// function. Never edit a version that has shipped; browsers already hold data in it.
+
+import Dexie from 'dexie'
+import type { Table } from 'dexie'
+import type { Day, Result } from '../../core/scheduler.ts'
+import type { WorkFile } from '../../core/schema.ts'
+
+export const DB_NAME = 'utenat'
+
+/** Settings the person chooses: voice, text size, last backup, and so on. */
+export interface SettingRow {
+  key: string
+  value: unknown
+}
+
+/** One of the person's own texts, stored as a full work. Never leaves the browser except in a backup. */
+export interface TextRow {
+  id: string
+  title: string
+  author: string
+  created: string
+  file: WorkFile
+}
+
+/** A range to learn. */
+export interface PassageRow {
+  id: string
+  workId: string
+  /** First and last word ids, inclusive. */
+  from: string
+  to: string
+  sourceVersion: string
+  title: string
+  created: string
+}
+
+/** A named stretch inside a passage. */
+export interface BeatRow {
+  id: string
+  passageId: string
+  name: string
+  from: string
+  to: string
+  order: number
+}
+
+/** The review state of one drill unit. One per unit, shared by every passage that contains it. */
+export interface ReviewRow {
+  workId: string
+  /** First and last word ids of the unit (core/ranges.ts, unitKey). */
+  unitKey: string
+  box: number
+  due: Day
+  last: Day | null
+  sourceVersion: string
+}
+
+export type DrillMode = 'read' | 'hide' | 'recite' | 'review'
+
+/** One unit, one drill run: the history the trouble-spot bar reads. */
+export interface ResultRow {
+  id?: number
+  workId: string
+  unitKey: string
+  passageId: string
+  mode: DrillMode
+  result: Result
+  day: Day
+  at: string
+}
+
+export class UtenatDB extends Dexie {
+  settings!: Table<SettingRow, string>
+  texts!: Table<TextRow, string>
+  passages!: Table<PassageRow, string>
+  beats!: Table<BeatRow, string>
+  reviews!: Table<ReviewRow, [string, string]>
+  results!: Table<ResultRow, number>
+
+  constructor(name = DB_NAME) {
+    super(name)
+    this.version(1).stores({
+      settings: 'key',
+      texts: 'id',
+      passages: 'id, workId',
+      beats: 'id, passageId',
+      reviews: '[workId+unitKey], workId, due',
+      results: '++id, [workId+unitKey], day, passageId',
+    })
+  }
+}

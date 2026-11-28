@@ -6,6 +6,16 @@ All notable changes to Utenat are recorded here. The format follows [Keep a Chan
 
 ### Added
 
+- **Milestone 3, core and storage.**
+  - `core/work.ts` loads and checks a work file and gives the reader its lookups: line, section, speech, drill unit, and stage direction for any token, and exact text.
+  - `core/ranges.ts` saves ranges by word id with the source version. A saved range resolves after a rebuild and says when the source changed.
+  - `core/scheduler.ts` is the review scheduler: five boxes, up only when due, down one for a prompt, back to box 1 for a miss. It also has the "memorized" test and the trouble-spot step.
+  - Storage in IndexedDB through Dexie (schema version 1, the approved layout): settings, texts, passages, beats, reviews, and results. `app/storage/repo.ts` records a result and moves its box in one transaction, and asks for persistent storage on the first save.
+  - Play data is published at build time under `/data/` with a content hash in each name, and the app loads it with `fetchWork`.
+  - The library page shows what this browser has saved for each play.
+  - New settings in `utenat.config.ts`: `drills.troubleWindow` and `drills.troubleSteps`. New dependencies: `dexie`, and `fake-indexeddb` for unit tests only.
+  - 125 unit tests and 16 browser tests.
+- As You Like It, Richard II, and Richard III join the library (`utenat.config.ts`, `libraries.shakespeare.works`), converted like the first three. They brought four new features of the Folger XML: headings in the text (`<label>`, kept as type `label` in the stage list), an Epilogue, current readings inside `<app>`, and words without a line number. The converter handles all four (`docs/SOURCES.md`, section 5), and the tests run on all six plays.
 - `utenat.config.ts`: every sitewide setting in one file, each explained and marked [safe], [care], or [fixed]. The site name and description, themes, reader and voice ranges, drill and review settings, the libraries to convert and their credit line, the HTTP headers, the deploy settings, and the local port. Everything reads from it: the app, `nuxt.config.ts`, the converter, the test server, Playwright, and `rebuild.sh` (through `scripts/config-get.ts`).
   - The web app manifest is generated from it at build time.
   - The nginx config is generated from it by `pnpm nginx-conf`, and a test fails if the committed copy drifts.

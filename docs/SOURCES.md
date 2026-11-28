@@ -182,6 +182,9 @@ Measured after milestone 2, with drill units and marks: Macbeth 429 KB (98 KB gz
 | Macbeth | 5 | 28 | 649 | 2,453 | 17,291 |
 | Hamlet | 5 | 20 | 1,138 | 4,167 | 30,724 |
 | King Lear | 5 | 26 | 1,064 | 3,645 | 26,403 |
+| As You Like It | 5 | 23 (with the Epilogue) | 815 | 2,862 | 22,276 |
+| Richard II | 5 | 19 | 555 | 2,862 | 22,683 |
+| Richard III | 5 | 25 | 1,078 | 3,765 | 29,619 |
 
 The tests take these from the XML by pattern matching, not through the converter's parser.
 
@@ -213,7 +216,7 @@ You asked for Donne, Milton, and pasted texts. The shape doesn't assume a play o
 
 ## 5. Found while building the converter (milestone 2)
 
-The converter (`scripts/convert-folger.ts`) reads Hamlet and King Lear as well as Macbeth. These features of the Folger files shaped it; each has a test in `scripts/convert-folger.test.ts`.
+The converter (`scripts/convert-folger.ts`) reads all six plays in the library: Macbeth, Hamlet, King Lear, As You Like It, Richard II, and Richard III. These features of the Folger files shaped it; each has a test in `scripts/convert-folger.test.ts`.
 
 - **Two lineations of some passages.** A few line markers carry `edRef`: `#lemma` is Folger's current text; `#prt2009 #print #adobe` and similar are an older edition's lineation of the same words. Only lines with no `edRef`, or one that includes `#lemma`, count. King Lear has 285 such passages, so ignoring this would show 286 lines twice.
 - **Turned-under rows.** A verse line too long for the printed page carries its end onto a row of its own ("Come, let me clutch / thee.", Macbeth 2.1.45–46). Folger numbers the row and marks it `rend="turnunder"`, linked back with `prev`, the same attribute it uses for shared lines. The schema has an eighth line field, `continues`, for this. `prev` and `next` mean only shares spoken by different characters, and the row and the line it finishes are drilled as one unit. **This is an addition to the approved schema.**
@@ -226,4 +229,8 @@ The converter (`scripts/convert-folger.ts`) reads Hamlet and King Lear as well a
 - **A mislabeled scene.** King Lear 4.4 is encoded as `<div2 type="act">`. Every `div2` inside an act is read as a scene.
 - **Labels differ by play.** `texta` means Folio text missing from the Second Quarto in Hamlet, and First Quarto text missing from the Folio in King Lear. Each play's labels are copied from its own file into `markLabels`.
 - **Markup inside words.** "heaven-kissing" and Hamlet's "as"es hold `<seg>` and `<hi>` inside the word. The text is read through it.
+- **Headings in the text** (As You Like It, Richard III). "Song." and "His oration to his soldiers." are `<label>` elements: printed, never spoken. They go in the stage list with type `label`, so they are shown and never drilled.
+- **Prologues and epilogues.** As You Like It's Epilogue is a `div2` numbered "EPI". Its section is labeled "Epilogue", with scene number 0.
+- **Current readings inside `<app>`** (Richard III 4.4.27). An `<app>` can hold the current text in a `<rdg wit="#lemma …">` beside an older edition's reading (`#print #adobe`). Only the `#lemma` reading is read; Folger's other readings are left out.
+- **Words with no line number.** A Latin word in `<foreign>` ("videlicet", As You Like It 4.1.102) carries no `n` attribute but is spoken text, and is kept.
 - **No conversion date in the output.** The schema draft had a `converted` date. It is left out so the same source always produces the same bytes; the source hash identifies the build. The output's `source.date` is the date the source declares.
