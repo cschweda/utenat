@@ -1,6 +1,6 @@
 // One-time, resumable fetch of Alexander Schmidt's Shakespeare Lexicon (3rd ed., 1902)
 // from the Perseus Digital Library, entry by entry, because its bulk downloads are broken
-// (docs/SOURCES.md, section 8). Polite: one request every DELAY ms, an identifying user
+// (docs/SOURCES.md, section 8). Polite: one request every DELAY ms, a generic user
 // agent, backing off on 429 and 5xx. Writes sources/perseus/schmidt-1902.jsonl, one
 // {"key", "letter", "xml"} per line, exactly as Perseus serves each entry.
 //
@@ -8,13 +8,14 @@
 //   node scripts/fetch-schmidt.ts entries        fetch every entry not yet fetched
 //   node scripts/fetch-schmidt.ts status         how far it has got
 //
-// The text is in the public domain; Perseus's digital edition is licensed CC BY-SA 3.0.
+// The 1902 book is in the public domain; the digital edition's license is not settled
+// (sources/perseus/LICENSE.md).
 
 import { appendFileSync, existsSync, readFileSync, writeFileSync } from 'node:fs'
 
 const DOC = 'Perseus:text:1999.03.0079'
 const BASE = 'https://www.perseus.tufts.edu/hopper'
-const UA = 'utenat-source-fetch/1.0 (one-time fetch of Schmidt\'s Shakespeare Lexicon for a free, open-source memorizing app; https://github.com/cschweda/utenat)'
+const UA = 'lexicon-fetch/1.0 (one-time, rate-limited fetch)'
 const DELAY = 1500
 const KEYS = 'sources/perseus/schmidt-1902.keys.json'
 const OUT = 'sources/perseus/schmidt-1902.jsonl'

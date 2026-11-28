@@ -274,3 +274,9 @@ These sources carry no word ids, so the converter mints them once, in steps of 1
   - Every poem has its standard length (The Tyger 24, London 16, The Little Girl Lost and Found 52 each).
 - ***Auguries of Innocence***, 132 lines, from Blake's fair copy, the **Pickering Manuscript** (c. 1801–1803), as transcribed on Wikisource: Blake's almost unpunctuated text, not the rearranged versions printed after his death.
 - **"And did those feet in ancient time"**, from the Preface to *Milton: a Poem* (1804), as printed by Maclagan and Russell (1907) and transcribed on Wikisource. That edition prints the hymn without stanza breaks, and so does Utenat; its margin line numbers are removed.
+
+## 8. Schmidt's Lexicon (phase 2)
+
+- **Text:** Alexander Schmidt, *Shakespeare Lexicon* (Berlin: Reimer, 1902), Perseus:text:1999.03.0079. The printed book is in the public domain in the United States.
+- **License of the digital edition: open.** The evidence, for and against, is in `sources/perseus/LICENSE.md`. Entries are not committed or published until it is settled.
+- **Fetch:** bulk downloads fail (the collection archive is missing; the full-text download stops early), so `scripts/fetch-schmidt.ts` fetches entry by entry, one request every 1.5 seconds. Perseus's robots.txt does not exclude these pages. 20,099 entry names were found.
