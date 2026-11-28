@@ -12,6 +12,7 @@ All notable changes to Utenat are recorded here. The format follows [Keep a Chan
   - The desktop panel and the phone strip, from the mockups. The voice picker groups voices by accent, the library's preferred accent first, with preview and speed. A British device voice is the default for Shakespeare. The choice is remembered per library.
   - Online voices are marked as sending the text to their maker, off until allowed, with a second opt-in for your own texts.
   - `core/speech.ts` (chunks and respelling) is unit-tested. `app/speech/engine.ts` puts the browser's speech synthesis behind a small interface, with a fake for the browser tests.
+  - Fails closed on voices: Say it speaks only with a resolved device voice, or an online one the person has allowed. It never falls back to the browser's default voice, which in Chrome can be an online voice. While the voice list is still loading it says so and stays silent. (Found by an automated security review.)
   - Fixed: settings that are objects (the voice per library) are now stored as plain data. A Vue reactive object made the IndexedDB write fail silently.
 - **Milestone 4, the reader.**
   - Addresses: `/shakespeare/macbeth/1.7`, a line as `#64` (approved). The library's titles open each play at its first scene.

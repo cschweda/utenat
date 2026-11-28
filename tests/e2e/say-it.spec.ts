@@ -11,10 +11,10 @@ const VOICES = [
   { id: 'gb-online', name: 'Google UK English Female', lang: 'en-GB', local: false },
 ]
 
-async function fakeSpeech(page: Page, ms = 150) {
+async function fakeSpeech(page: Page, ms = 150, voices = VOICES) {
   await page.addInitScript(({ voices, ms }) => {
     (window as unknown as { __UTENAT_FAKE_SPEECH__: unknown }).__UTENAT_FAKE_SPEECH__ = { voices, ms }
-  }, { voices: VOICES, ms })
+  }, { voices, ms })
 }
 interface Spoken { text: string, voiceId?: string, rate: number }
 const spoken = (page: Page): Promise<Spoken[]> =>
@@ -112,4 +112,22 @@ test('previews a voice with the preview sentence', async ({ page }) => {
   await page.getByRole('button', { name: /Change voice/ }).first().click()
   await page.getByRole('dialog').getByRole('button', { name: 'Preview Thomas' }).click()
   await expect.poll(() => spoken(page)).toEqual([expect.objectContaining({ voiceId: 'fr-local', text: expect.stringContaining('tiz done') })])
+})
+
+test('never speaks without a permitted voice: no voices yet, or only online ones', async ({ page, viewport }) => {
+  await fakeSpeech(page, 150, [])
+  await page.goto('/shakespeare/macbeth/1.7')
+  const play = isPhone(viewport?.width) ? page.getByRole('button', { name: 'Say it: play these lines' }) : page.getByRole('button', { name: 'Play' })
+  await play.click()
+  await expect(page.getByRole('alert').filter({ hasText: /voices are still loading/i, visible: true })).toBeVisible()
+  expect(await spoken(page)).toEqual([])
+})
+
+test('does not fall back to an online voice when no device voice exists', async ({ page, viewport }) => {
+  await fakeSpeech(page, 150, [VOICES[3]!])
+  await page.goto('/shakespeare/macbeth/1.7')
+  const play = isPhone(viewport?.width) ? page.getByRole('button', { name: 'Say it: play these lines' }) : page.getByRole('button', { name: 'Play' })
+  await play.click()
+  await expect(page.getByRole('alert').filter({ hasText: /No voice on this device can be used/, visible: true })).toBeVisible()
+  expect(await spoken(page)).toEqual([])
 })

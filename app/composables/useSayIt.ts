@@ -74,7 +74,13 @@ export function useSayIt(library: Ref<string> | string = 'shakespeare') {
     index.value++
     const c = queue.value[index.value]
     if (!c) return stop()
-    e.speak(c.say, { voiceId: voice.value?.id, rate: rate.value }, {
+    const v = voice.value
+    // Checked again for every chunk: a voice setting can change while reading.
+    if (!v || !permitted(v, lib.value)) {
+      problem.value = 'That voice is no longer allowed.'
+      return stop()
+    }
+    e.speak(c.say, { voiceId: v.id, rate: rate.value }, {
       end: () => {
         if (speaking.value && queue.value[index.value] === c) next()
       },
@@ -94,8 +100,14 @@ export function useSayIt(library: Ref<string> | string = 'shakespeare') {
       problem.value = 'This browser cannot read aloud.'
       return
     }
-    if (!voice.value && voices.value.length) {
-      problem.value = 'No voice on this device can be used. Allow online voices in the voice settings, or add a voice to the device.'
+    // Fail closed: speak only with a voice that is resolved and permitted. The browser's
+    // own default is never used, since it can be an online voice (Chrome).
+    if (!voices.value.length) voices.value = e.voices() // Chrome loads the list late
+    const v = voice.value
+    if (!v || !permitted(v, lib.value)) {
+      problem.value = voices.value.length
+        ? 'No voice on this device can be used. Allow online voices in the voice settings, or add a voice to the device.'
+        : 'The voices are still loading. Try again in a moment.'
       return
     }
     if (!chunks.length) return
@@ -131,6 +143,7 @@ export function useSayIt(library: Ref<string> | string = 'shakespeare') {
   function preview(v: VoiceInfo) {
     const e = speechEngine()
     stop()
+    if (!permitted(v, lib.value)) return
     e.speak(respell(utenat.voice.previewText), { voiceId: v.id, rate: rate.value }, { end: () => {}, error: () => {} })
   }
 

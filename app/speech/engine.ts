@@ -43,12 +43,13 @@ class BrowserEngine implements SpeechEngine {
 
   speak(text: string, opts: SpeakOptions, done: { end: () => void, error: (e: string) => void }) {
     if (!this.synth) return done.error('unavailable')
+    // Never fall back to the browser's default voice: in Chrome it can be an online
+    // voice, which would send the text out without the person's opt-in.
+    const voice = opts.voiceId ? this.synth.getVoices().find(v => v.voiceURI === opts.voiceId) : undefined
+    if (!voice) return done.error('no-voice')
     const u = new SpeechSynthesisUtterance(text)
-    const voice = this.synth.getVoices().find(v => v.voiceURI === opts.voiceId)
-    if (voice) {
-      u.voice = voice
-      u.lang = voice.lang
-    }
+    u.voice = voice
+    u.lang = voice.lang
     u.rate = opts.rate
     u.onend = () => {
       if (this.current === u) this.current = undefined
@@ -97,7 +98,9 @@ class FakeEngine implements SpeechEngine {
     return () => {}
   }
 
-  speak(text: string, opts: SpeakOptions, done: { end: () => void }) {
+  speak(text: string, opts: SpeakOptions, done: { end: () => void, error: (e: string) => void }) {
+    // Like the browser engine: no voice, or an unknown one, is refused, never defaulted.
+    if (!opts.voiceId || !this.setup.voices.some(v => v.id === opts.voiceId)) return done.error('no-voice')
     window.__utenatSpoken!.push({ text, voiceId: opts.voiceId, rate: opts.rate })
     this.timer = setTimeout(done.end, this.setup.ms)
   }
