@@ -1,4 +1,5 @@
 <script setup lang="ts">
+import type { Gloss } from '~/composables/useGlosses'
 import type { PrintedLine, Row, Segment } from '../../core/layout.ts'
 
 export type MenuTarget =
@@ -13,6 +14,8 @@ const props = defineProps<{
   notes?: ReadonlyMap<number, number>
   /** Stress marks (when shown): a stretch of a verse line as words, each with its marks. */
   pieces?: (from: number, to: number) => { text: string, marks?: string }[]
+  /** Notes (when shown): a stretch of text as runs, each with its note if it has one. */
+  runs?: (from: number, to: number) => { from: number, to: number, text: string, gloss?: Gloss }[]
 }>()
 
 /** The trouble-spot bar's style for a line: one of five steps of --mark, or nothing. */
@@ -24,7 +27,14 @@ const heatLabel = (line: number) => {
   const step = props.trouble?.get(line)
   return step ? `Trouble spot: ${step} of 5` : undefined
 }
-const emit = defineEmits<{ menu: [MenuTarget], note: [line: number] }>()
+const emit = defineEmits<{ menu: [MenuTarget], note: [line: number], gloss: [Gloss] }>()
+/** A press opens the note; the end of a drag that selected words does not. */
+function openGloss(e: MouseEvent, g: Gloss) {
+  const sel = window.getSelection()
+  if (sel && !sel.isCollapsed) return
+  ;(e.currentTarget as HTMLElement).focus()
+  emit('gloss', g)
+}
 /** How many of your notes start on a line (0 for none). */
 const noteCount = (line: number) => props.notes?.get(line) ?? 0
 
@@ -124,6 +134,7 @@ watch(() => props.speaking, (lines) => {
               <span v-if="s.gap" class="gap" role="img" aria-label="a blank the editors left in the text" />
               <span v-else-if="s.stage" class="sd">{{ s.text }}</span>
               <i v-else-if="s.added" class="added">{{ s.text }}</i>
+              <template v-else-if="runs"><template v-for="run in runs(s.from, s.to)" :key="run.from"><span v-if="run.gloss" class="gl" role="button" tabindex="0" aria-haspopup="dialog" @click="openGloss($event, run.gloss)" @keydown.enter.prevent="emit('gloss', run.gloss)" @keydown.space.prevent="emit('gloss', run.gloss)"><RunText :text="run.text" :pieces="pieces?.(run.from, run.to)" /></span><RunText v-else :text="run.text" :pieces="pieces?.(run.from, run.to)" /></template></template>
               <template v-else-if="pieces">
                 <template v-for="(pc, k) in pieces(s.from, s.to)" :key="k"><ruby v-if="pc.marks">{{ pc.text }}<rp>(</rp><rt aria-hidden="true">{{ pc.marks }}</rt><rp>)</rp></ruby><template v-else>{{ pc.text }}</template></template>
               </template>
@@ -151,6 +162,7 @@ watch(() => props.speaking, (lines) => {
                 <span v-if="s.gap" class="gap" role="img" aria-label="a blank the editors left in the text" />
                 <span v-else-if="s.stage" class="sd">{{ s.text }}</span>
               <i v-else-if="s.added" class="added">{{ s.text }}</i>
+                <template v-else-if="runs"><template v-for="run in runs(s.from, s.to)" :key="run.from"><span v-if="run.gloss" class="gl" role="button" tabindex="0" aria-haspopup="dialog" @click="openGloss($event, run.gloss)" @keydown.enter.prevent="emit('gloss', run.gloss)" @keydown.space.prevent="emit('gloss', run.gloss)">{{ run.text }}</span><template v-else>{{ run.text }}</template></template></template>
                 <template v-else>{{ s.text }}</template>
               </template>
               <button v-if="noteCount(p.line)" type="button" class="notemark" :aria-label="`Your ${noteCount(p.line) === 1 ? 'note' : `${noteCount(p.line)} notes`} on line ${p.anchor}`" @click="emit('note', p.line)">note<template v-if="noteCount(p.line) > 1"> {{ noteCount(p.line) }}</template></button>
@@ -178,6 +190,10 @@ watch(() => props.speaking, (lines) => {
 /* Stage directions: italic, secondary color. */
 .sd-row { margin: 12px 0 12px 72px; font-style: italic; color: var(--mu); font-size: calc(18px * var(--text-scale)); line-height: 1.4; }
 .sd { font-style: italic; color: var(--mu); }
+
+/* Words with a note: a light underline. */
+.gl { text-decoration: underline dotted 1px; text-decoration-color: var(--mu); text-underline-offset: 5px; cursor: pointer; }
+.gl:hover { text-decoration: underline solid 2px; text-decoration-color: var(--fg); text-underline-offset: 5px; }
 
 /* Words the King James translators added. */
 .added { font-style: italic; }

@@ -117,6 +117,7 @@ export function isUsage(v: unknown): boolean {
 export const RESTORABLE: Record<string, (v: unknown) => boolean> = {
   textScale: inRange(utenat.reader.textScale),
   stressMarks: isBool,
+  scholarlyNotes: isBool,
   lineSpacing: inRange(utenat.reader.lineSpacing),
   voiceRate: inRange(utenat.voice.rate),
   alternateVoices: isBool,

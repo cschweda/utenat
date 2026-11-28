@@ -17,7 +17,7 @@ export function selectionChunks(root: HTMLElement, work: Work, respell: (t: stri
   for (let n = walker.nextNode(); n; n = walker.nextNode()) {
     if (!range.intersectsNode(n)) continue
     const el = n.parentElement!
-    if (el.closest('.sd, .sd-row, .speaker-row, button, .gap')) continue
+    if (el.closest('.sd, .sd-row, .speaker-row, button, .gap, rt, rp')) continue
     const host = el.closest<HTMLElement>('[data-line]')
     if (!host) continue
     let text = n.textContent ?? ''

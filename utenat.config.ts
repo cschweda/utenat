@@ -36,6 +36,13 @@ const config = {
    */
   librariesOff: [] as string[],
 
+  /**
+   * [care] The off switch for the Yale Shakespeare's notes, by play: ['hamlet'] takes Hamlet's
+   * off the site at the next deploy, ['*'] takes off every one. The plays themselves stay. As
+   * with librariesOff, it does not remove the notes from the public repository.
+   */
+  scholarlyNotesOff: [] as string[],
+
   // ---------------------------------------------------------------------------------
   // The site: what browsers, phones, and search engines are told.
   // ---------------------------------------------------------------------------------

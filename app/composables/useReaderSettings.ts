@@ -8,6 +8,8 @@ const textScale = ref<number>(utenat.reader.textScale.default)
 const lineSpacing = ref<number>(utenat.reader.lineSpacing.default)
 /** Stress marks over verse (approximate): off until turned on. */
 const stressMarks = ref(false)
+/** The Yale Shakespeare's notes: off until turned on. */
+const scholarlyNotes = ref(false)
 let loaded = false
 // A change made before the stored value arrives wins over it.
 const touched = { textScale: false, lineSpacing: false }
@@ -25,6 +27,7 @@ export function useReaderSettings() {
     getSetting(db, 'textScale', textScale.value).then((v) => { if (!touched.textScale) textScale.value = ok(v, utenat.reader.textScale) })
     getSetting(db, 'lineSpacing', lineSpacing.value).then((v) => { if (!touched.lineSpacing) lineSpacing.value = ok(v, utenat.reader.lineSpacing) })
     getSetting(db, 'stressMarks', false).then(v => (stressMarks.value = v === true))
+    getSetting(db, 'scholarlyNotes', false).then(v => (scholarlyNotes.value = v === true))
   }
   function step(which: 'textScale' | 'lineSpacing', dir: 1 | -1) {
     const r = utenat.reader[which]
@@ -38,6 +41,11 @@ export function useReaderSettings() {
     lineSpacing: readonly(lineSpacing),
     ranges: utenat.reader,
     step,
+    scholarlyNotes: readonly(scholarlyNotes),
+    setScholarlyNotes(v: boolean) {
+      scholarlyNotes.value = v
+      setSetting(useDb(), 'scholarlyNotes', v)
+    },
     stressMarks: readonly(stressMarks),
     setStressMarks(v: boolean) {
       stressMarks.value = v

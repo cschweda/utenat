@@ -1,4 +1,6 @@
 <script setup lang="ts">
+import { missingSpace } from '../../../../core/text.ts'
+import type { Gloss } from '~/composables/useGlosses'
 import { judgeLines, summarizeMeter, summarySentence } from '../../../../core/meter.ts'
 import utenat from '~~/utenat.config'
 import { lineLabel, sectionIndex, sectionName, sectionNumeral, sectionRows, sectionShort, sectionSlug } from '../../../../core/layout.ts'
@@ -105,6 +107,44 @@ const scanWords = computed(() => {
 function editStress(line: number) {
   scanLine.value = line
   scanOpen.value = true
+}
+
+// ---- The Yale Shakespeare's notes ---------------------------------------------------------
+const yale = useGlosses(work)
+const glossOpen = ref(false)
+const glossList = shallowRef<Gloss[]>([])
+/** A stretch of text as runs, split where a note begins or ends. */
+const glossRuns = computed(() => {
+  const w = work.value
+  const by = yale.byToken.value
+  if (!w || !by.size) return undefined
+  return (from: number, to: number) => {
+    const out: { from: number, to: number, text: string, gloss?: Gloss }[] = []
+    for (let i = from; i <= to; i++) {
+      const g = by.get(i)
+      const last = out.at(-1)
+      const space = i > from && missingSpace(w.tokens, i - 1, i) ? ' ' : ''
+      if (last && last.gloss === g) {
+        last.text += space + w.tokens.text[i]!
+        last.to = i
+      }
+      else {
+        if (last && space) last.text += space
+        out.push({ from: i, to: i, text: w.tokens.text[i]!, ...(g ? { gloss: g } : {}) })
+      }
+    }
+    return out
+  }
+})
+function showGlosses(list: Gloss[]) {
+  glossList.value = list
+  glossOpen.value = true
+}
+function glossesIn(t: MenuTarget): Gloss[] {
+  const w = work.value
+  if (!w) return []
+  const [from, to] = t.type === 'line' ? [w.file.lines[t.line]![3], w.file.lines[t.line]![4]] : [w.file.speeches[t.speech]![1], w.file.speeches[t.speech]![2]]
+  return yale.glosses.value.filter(g => g.to >= from && g.from <= to).sort((a, b) => a.from - b.from)
 }
 
 // ---- Meter --------------------------------------------------------------------------------
@@ -354,6 +394,7 @@ const menuItems = computed(() => {
     { label: `Learn this ${what}`, action: () => { const t = menu.value; closeMenu(); if (t) learnTarget(t) } },
     ...(meaningOn.value ? [{ label: `${utenat.meaning.label} of this ${what}`, action: () => { const t = menu.value; closeMenu(); if (t) meaningTarget(t) } }] : []),
     { label: `Add a note to this ${what}`, action: () => { const t = menu.value; closeMenu(); if (t) noteTarget(t) } },
+    ...(menu.value && glossesIn(menu.value).length ? [{ label: `Notes on this ${what}`, action: () => { const t = menu.value; closeMenu(); if (t) showGlosses(glossesIn(t)) } }] : []),
     ...(hasMeter(menu.value ?? undefined) ? [{ label: `Meter of this ${what}`, action: () => { const t = menu.value; closeMenu(); if (t) meterTarget(t) } }] : []),
     ...(menu.value?.type === 'line' && scansion.hasMarks(menu.value.line) ? [{ label: 'Edit stress marks', action: () => { const t = menu.value; closeMenu(); if (t?.type === 'line') editStress(t.line) } }] : []),
     { label: `Copy this ${what}`, action: () => copy('text') },
@@ -427,10 +468,11 @@ const menuItems = computed(() => {
         <h1 :class="poemTitle ? 'poem-title' : 'sr-only'"><span class="sr-only">{{ meta?.title }}, </span>{{ sceneName }}</h1>
         <p v-if="!work" class="mono loading">Loading {{ meta?.title }}…</p>
         <div v-else ref="sceneRoot">
-          <SceneText :rows="rows" :target="target" :speaking="sayIt.speakingLines.value" :trouble="trouble" :notes="noteCounts" :pieces="stressPieces" @menu="openMenu" @note="openNotesOn" />
+          <SceneText :rows="rows" :target="target" :speaking="sayIt.speakingLines.value" :trouble="trouble" :notes="noteCounts" :pieces="stressPieces" :runs="glossRuns" @gloss="g => showGlosses([g])" @menu="openMenu" @note="openNotesOn" />
         <ScansionDialog v-if="work && scanLine >= 0" v-model:open="scanOpen" :words="scanWords" :suggested="scansion.suggestedFor(scanLine)" :edited="scansion.isEdited(scanLine)" :label="`line ${lineLabel(work, scanLine)}`" @save="(m) => scansion.save(scanLine, m)" @reset="scansion.reset(scanLine)" />
         </div>
         <SelectionBar :root="sceneRoot" :work="work" :library="libraryId" @learn="learnSelection" @meaning="openMeaning" @note="noteFromParts" :meter="!!sectionMeter" @meter="openMeter" />
+        <GlossDialog v-if="work && yale.source.value" v-model:open="glossOpen" :work="work" :glosses="glossList" :source="yale.source.value" />
         <MeterDialog v-if="work" v-model:open="meterOpen" :work="work" :judged="judgedLines" :syllables="scansion.lineMarks" />
         <NoteDialog v-if="work" v-model:open="noteOpen" :work="work" :notes="noteList" :adding="noteAdding" @add="(a, b, t) => notes.add(a, b, t)" @save="onNoteSave" @remove="onNoteRemove" />
         <MeaningDialog v-if="work && meaningParts.length" v-model:open="meaningOpen" :work="work" :parts="meaningParts" :section-name="sceneName" :library="libraryId" />
@@ -441,6 +483,7 @@ const menuItems = computed(() => {
           <NuxtLink v-if="next" :to="next.to" class="pg">{{ next.label }} →</NuxtLink>
         </nav>
         <p v-if="work && meta?.credit" class="credit">{{ meta.credit }} <a :href="meta.licenseUrl">{{ meta.license }}</a>.</p>
+        <p v-if="work && yale.source.value" class="credit">Notes: <cite>{{ yale.source.value.title }}</cite>, edited by {{ yale.source.value.editor }} ({{ yale.source.value.year }}), as transcribed at <a :href="yale.source.value.url">Wikisource</a>, <a :href="yale.source.value.licenseUrl">{{ yale.source.value.license }}</a>.<template v-if="yale.source.value.usOnly"> The notes are in the public domain in the United States; they may still be under copyright in other countries, including the United Kingdom and the European Union.</template></p>
         <p v-if="work && meta?.mine" class="credit">Your text. It is kept only in this browser and your backup files.</p>
       </main>
 

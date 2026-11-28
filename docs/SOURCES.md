@@ -306,3 +306,12 @@ eBible.org's `eng-kjv` in USFM, the standardized text of 1769, public domain, 28
 - **Its line numbers** are a true count, 1 to 434. The edition's printed numbers agree to 350 and are one lower from 360 to the end.
 - **Rights.** Public domain in the United States; under copyright through 2035 in countries of life plus seventy years. Added with a notice and an off switch (`librariesOff`) at Chris's decision, 28 November 2026. The switch does not take the text out of the public repository.
 - Neither has stress marks or meter: the verse is mostly free.
+
+## 12. Notes on Shakespeare: the Yale Shakespeare
+
+Approved by Chris, 28 November 2026. Candidates and evidence: `NOTES-SOURCES.md`. The 23 volumes fully proofread on Wikisource, fetched page by page (`scripts/fetch-yale.ts`); the pages are not kept in the repository, each revision is recorded in the fetched file. Converted by `scripts/yale.ts`.
+
+- **How a gloss is placed.** The volume's words are lined up with Folger's (`core/align.ts`). A gloss is kept only if its own words are found there in order, or in exactly one place between the matched words around it, **and** its footnote agrees about the act, scene, and roughly the line. Anything else is left out. Tests shift the footnotes, and swap the play, and check that the glosses are then refused.
+- **Not used:** introductions, appendices, notes on stage directions and speakers, and any note whose markup the converter does not know.
+- **Rights:** `libraries/shakespeare-notes/LICENSE.md`. Switched off by play, or all at once, with `scholarlyNotesOff`.
+- **Shown** when reading, and only when turned on; hidden in the drills.

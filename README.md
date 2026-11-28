@@ -22,6 +22,7 @@ It has seven bodies of work that reward the effort: **all of Shakespeare**, **Jo
 | Library | Source | Terms |
 | --- | --- | --- |
 | Shakespeare | **Folger Digital Texts** (The Folger Shakespeare), edited by Barbara A. Mowat and Paul Werstine, Folger Shakespeare Library. Downloaded as Folger XML, which marks every word with a stable id and records verse and prose, shared lines, stage directions, emendations, and text found in only one early printing. [Download page](https://www.folger.edu/explore/shakespeares-works/download/) · [copyright policy](https://www.folger.edu/copyright-policy/) | [CC BY-NC 3.0](https://creativecommons.org/licenses/by-nc/3.0/): free to adapt with credit and a note of changes; no commercial use, so Utenat stays free |
+| Notes on Shakespeare | **The Yale Shakespeare** (1917-1927), 23 volumes, as transcribed on [Wikisource](https://en.wikisource.org/). | Notes: public domain in the United States, some still under copyright elsewhere; transcription: [CC BY-SA 4.0](https://creativecommons.org/licenses/by-sa/4.0/) |
 | Donne | **H. J. C. Grierson's Oxford edition, *The Poems of John Donne*** (1912), volume 1, in its original spelling, from the [Project Gutenberg transcription (eBook #48688)](https://www.gutenberg.org/ebooks/48688). A selection of 57 poems: thirty of the Songs and Sonets, three Elegies, Satyre III, all nineteen Holy Sonnets, and four of the Divine Poems. | Public domain |
 | Milton | ***Paradise Lost***, the twelve-book text of 1674 in modern spelling, all 10,565 lines, from the [Project Gutenberg transcription (eBook #26)](https://www.gutenberg.org/ebooks/26). One line the transcription repeats by mistake (Book III) is removed, as recorded in `utenat.config.ts`. The prose Argument before each book comes from an [1890 reprint on Wikisource](https://en.wikisource.org/wiki/Paradise_Lost_(1890)). | Public domain |
 | Blake | ***Songs of Innocence and of Experience***, all 45, from Copy Z (1826), Blake's own illuminated copy at the Library of Congress, in his spelling; ***Auguries of Innocence*** from his fair copy, the Pickering Manuscript; and **"And did those feet"** from the Preface to *Milton* (ed. Maclagan and Russell, 1907). All from [Wikisource](https://en.wikisource.org/wiki/Songs_of_Innocence_and_of_Experience_(1826)) transcriptions. | Public domain |
@@ -192,6 +193,7 @@ Two findings, both fixed the same day.
 ## Licenses
 
 - **Code:** MIT; see `LICENSE`.
+- **Notes on Shakespeare:** CC BY-SA 4.0, in their own folder; see `libraries/shakespeare-notes/LICENSE.md`.
 - **Shakespeare text:** CC BY-NC 3.0, credited to Folger Digital Texts.
 - ***The Waste Land*:** public domain in the United States only; see `sources/eliot/LICENSE.md`.
 - **Donne, Milton, Blake, Whitman, and the King James Bible:** public domain (Grierson's 1912 Donne; the 1674 *Paradise Lost*; Blake's Copy Z and manuscripts; the 1769 text, whose printing the Crown restricts in the United Kingdom).

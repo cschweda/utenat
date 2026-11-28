@@ -1,5 +1,5 @@
 <script setup lang="ts">
-const { textScale, lineSpacing, ranges, step, stressMarks, setStressMarks } = useReaderSettings()
+const { textScale, lineSpacing, ranges, step, stressMarks, setStressMarks, scholarlyNotes, setScholarlyNotes } = useReaderSettings()
 const pct = (v: number) => `${Math.round(v * 100)}%`
 </script>
 
@@ -20,6 +20,10 @@ const pct = (v: number) => `${Math.round(v * 100)}%`
     <label class="stress">
       <input type="checkbox" :checked="stressMarks" @change="setStressMarks(($event.target as HTMLInputElement).checked)">
       <span>Stress marks over verse <span class="approx">(˘ weak, / strong; approximate)</span></span>
+    </label>
+    <label class="stress">
+      <input type="checkbox" :checked="scholarlyNotes" @change="setScholarlyNotes(($event.target as HTMLInputElement).checked)">
+      <span>Notes on the words <span class="approx">(Shakespeare, where there are some)</span></span>
     </label>
   </div>
 </template>

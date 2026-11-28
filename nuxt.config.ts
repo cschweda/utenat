@@ -1,4 +1,6 @@
 import { libraries } from './app/libraries.ts'
+import { notesOn } from './core/libraries.ts'
+import { yaleVolumes } from './scripts/yale-volumes.ts'
 import { createHash } from 'node:crypto'
 import { existsSync, mkdirSync, readFileSync, rmSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
@@ -22,7 +24,7 @@ const uiIcons = [
  * so nginx can cache it for a year (utenat.config.ts, headers.cache). Returns the
  * table the app uses to find each work: "shakespeare/macbeth" → "/data/shakespeare/macbeth.1a2b3c4d5e6f.json".
  */
-function publishData(publicDir: string): { works: Record<string, string>, scansion: Record<string, string> } {
+function publishData(publicDir: string): { works: Record<string, string>, scansion: Record<string, string>, notes: Record<string, string> } {
   const works: Record<string, string> = {}
   const scansion: Record<string, string> = {}
   const publish = (library: string, file: string, stem: string) => {
@@ -42,7 +44,15 @@ function publishData(publicDir: string): { works: Record<string, string>, scansi
       if (existsSync(marks)) scansion[`${library}/${w.slug}`] = publish(library, marks, `${w.slug}.scansion`)
     }
   }
-  return { works, scansion }
+  // The Yale Shakespeare's notes, for the plays whose notes are on (scripts/yale.ts).
+  const notes: Record<string, string> = {}
+  if (libraries().some(([id]) => id === 'shakespeare')) {
+    mkdirSync(join(publicDir, 'data', 'shakespeare-notes'), { recursive: true })
+    for (const slug of notesOn(yaleVolumes.map(v => v.slug), utenat.scholarlyNotesOff)) {
+      notes[`shakespeare/${slug}`] = publish('shakespeare-notes', join('libraries/shakespeare-notes', `${slug}.json`), slug)
+    }
+  }
+  return { works, scansion, notes }
 }
 
 /** The web app manifest, written at build time from utenat.config.ts. */
@@ -77,6 +87,7 @@ export default defineNuxtConfig({
       const published = publishData(dir)
       ;(nuxt.options.runtimeConfig.public as Record<string, unknown>).workUrls = published.works
       ;(nuxt.options.runtimeConfig.public as Record<string, unknown>).scansionUrls = published.scansion
+      ;(nuxt.options.runtimeConfig.public as Record<string, unknown>).notesUrls = published.notes
       ;(nuxt.options.runtimeConfig.public as Record<string, unknown>).appVersion = JSON.parse(readFileSync(join(nuxt.options.rootDir, 'package.json'), 'utf8')).version
       nuxt.hook('nitro:config', (nitro) => {
         writeFileSync(join(dir, 'manifest.webmanifest'), JSON.stringify(manifest(), null, 2) + '\n')

@@ -5,7 +5,8 @@
 import { createHash } from 'node:crypto'
 import { existsSync, readdirSync, readFileSync } from 'node:fs'
 import { join } from 'node:path'
-import { librariesOn } from '../core/libraries.ts'
+import { librariesOn, notesOn } from '../core/libraries.ts'
+import { yaleVolumes } from './yale-volumes.ts'
 import utenat from '../utenat.config.ts'
 
 export interface Published { outDir: string, works: readonly { slug: string }[] }
@@ -33,7 +34,11 @@ export function compareData(want: ReadonlySet<string>, got: readonly string[]): 
 if (import.meta.main) {
   const dir = join(process.argv[2] ?? '.output/public', 'data')
   const got = readdirSync(dir).flatMap(lib => readdirSync(join(dir, lib)).map(f => `${lib}/${f}`))
-  const { extra, missing } = compareData(expectedData(librariesOn(utenat.libraries, utenat.librariesOff) as [string, Published][]), got)
+  const on = librariesOn(utenat.libraries, utenat.librariesOff) as [string, Published][]
+  const { extra, missing } = compareData(expectedData([
+    ...on,
+    ...(on.some(([id]) => id === 'shakespeare') ? [['shakespeare-notes', { outDir: 'libraries/shakespeare-notes', works: notesOn(yaleVolumes.map(v => v.slug), utenat.scholarlyNotesOff).map(slug => ({ slug })) }] as const] : []),
+  ]), got)
   if (extra.length || missing.length) {
     console.error(`ERROR: published texts are wrong. Should not be there: ${extra.join(', ') || 'none'}. Missing: ${missing.join(', ') || 'none'}.`)
     process.exit(1)

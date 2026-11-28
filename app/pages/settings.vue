@@ -27,7 +27,7 @@ async function storeAllTexts() {
   const pub = useRuntimeConfig().public
   // A text's stress marks are a file of their own, stored with it.
   const texts = Object.values(pub.workUrls as Record<string, string>)
-  const urls = [...texts, ...Object.values((pub.scansionUrls ?? {}) as Record<string, string>)]
+  const urls = [...texts, ...Object.values((pub.scansionUrls ?? {}) as Record<string, string>), ...Object.values((pub.notesUrls ?? {}) as Record<string, string>)]
   Object.assign(offline, { busy: true, done: 0, total: urls.length, message: '' })
   let failed = 0
   for (const u of urls) {
