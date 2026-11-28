@@ -32,7 +32,7 @@ Later phases add to the loop without changing it: the user's own recorded voice,
 
 There is no application server and no database server. A script converts each play once; nginx on a DigitalOcean droplet serves the files; everything a person creates lives in their own browser.
 
-![Architecture: build step, host, and browser](hld/architecture.png)
+![Architecture: build step, host, and browser](../assets/diagrams/architecture.png)
 
 The only thing that crosses from the browser back out is a backup file the user saves and restores by hand. A server route for language-model explanations arrives in phase 3, on the same droplet, and is the first moving part on a server.
 
@@ -76,7 +76,7 @@ The noncommercial term on the Shakespeare text means the app stays free: no ads,
 
 Phase 1 is deliberately small. Everything that depends on an outside source or on browser audio recording waits for phase 2.
 
-![Roadmap: eight phases and two gates](hld/phases.png)
+![Roadmap: eight phases and two gates](../assets/diagrams/phases.png)
 
 Two gates hold the scope. Phase 2 does not start until one speech from each of the three plays and one uploaded monologue have been memorized with the app. Donne and Milton come in phase 1; no other author's library is started until phases 1 to 4 are in daily use.
 
@@ -117,8 +117,8 @@ This document is the overview. The repository holds the rest.
 
 | File | What it covers |
 | --- | --- |
-| `HLD.md` | This document |
+| `HLD.md` | This document. All of these files are in `docs/` |
 | `DESIGN.md` | The full specification for phases 1 and 2: data model, reader, drills, audio, privacy, accessibility, stack |
 | `ROADMAP.md` | The later libraries and scene mode |
-| `UI.md` and `ui/` | The Meter look: tokens, type, grid, components, phone layout, reference mockups, screenshots, fonts |
+| `UI.md`, `design/`, and `assets/` | The Meter look: the mockups and tokens in `design/`; fonts, screenshots, diagrams, and the social image in `assets/` |
 | `KICKOFF.md` | The prompt that starts the build in Claude Code |

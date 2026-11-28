@@ -15,6 +15,8 @@ All notable changes to Utenat are recorded here. The format follows [Keep a Chan
 
 ### Changed
 
+- Files arranged into folders: documents in `docs/`, the mockups in `design/`, fonts, the og image, diagrams, and screenshots in `assets/`. The duplicate og images at the root are removed. The README opens with the og image and maps the layout.
+- The mockup sample text in `design/ref.js` is now Folger's Macbeth 1.7.1–7 word for word; the screenshots are retaken.
 - Donne and Milton move from phase 8 into phase 1, as milestone 9: their own source check, converted texts with minted word ids, and a poem layout to approve. They are not part of the phase 1 test. Their glosses stay in phase 8.
 - The mockups in `ui/` are now the source of truth for the look; `UI.md` explains them and covers states, keys, and accessibility.
 - "Line!" shows the next three words of the current drill unit, never past its end.

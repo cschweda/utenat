@@ -8,6 +8,9 @@ Decisions made and questions still open, so a new session can pick up where the 
 
 ## Decided
 
+- 2026-11-28: files arranged as `docs/`, `design/` (mockups), `assets/` (fonts, og image, diagrams, screenshots), `sources/`. Root keeps README, LICENSE, CHANGELOG, `.gitignore`. This file lives at `docs/NOTES.md`.
+- 2026-11-28: the mockup sample text in `design/ref.js` now matches Folger's Macbeth 1.7.1–7.
+
 - Converter input: Folger XML (approved 2026-11-28). TEI Simple is kept for its lemmas in phase 2.
 - Schema and id scheme as in `SOURCES.md`, section 3 (approved 2026-11-28).
 - Shared verse lines keep Folger's separate numbers, linked by prev and next (approved 2026-11-28).
@@ -18,8 +21,7 @@ Decisions made and questions still open, so a new session can pick up where the 
 ## Open
 
 - Editions for Donne and Milton: chosen at the start of milestone 9.
-- `ui/ref.js` sample text differs from Folger in Macbeth 1.7.3, 1.7.4, and 1.7.7.
-
+- 
 ## Later
 
 - Glosses and paraphrase for Donne and Milton (phase 8).

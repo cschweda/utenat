@@ -4,18 +4,18 @@ This is the chosen look. It treats the play text as data: a strict grid, ruled l
 
 ## Reference files
 
-Everything needed to build from is in the `ui/` folder next to this file:
+Everything needed to build from is in `design/` and `assets/` at the root of the repository:
 
 | File | What it is |
 | --- | --- |
-| `ui/tokens.css` | The token values: color for dark, light, and high-contrast themes, type, space. The source of truth for numbers. |
-| `ui/meter.css` | Reference styles showing how the components are put together from the tokens. |
-| `ui/meter-desktop.html` | The desktop reading screen. Open it in a browser. A strip at the bottom switches themes and switches between "phase 1 only" and "everything." |
-| `ui/meter-phone-read.html` | The phone reading screen, 390 by 844. |
-| `ui/meter-phone-recite.html` | The phone Recite drill. |
-| `ui/shots/*.png` | Screenshots of the above, dark and light. |
-| `ui/fonts/` | Archivo and JetBrains Mono as variable fonts, with their Open Font License texts. |
-| `ui/ref.js` | Sample data and helpers for the mockups only. Not app code. |
+| `design/tokens.css` | The token values: color for dark, light, and high-contrast themes, type, space. The source of truth for numbers. |
+| `design/meter.css` | Reference styles showing how the components are put together from the tokens. |
+| `design/meter-desktop.html` | The desktop reading screen. Open it in a browser. A strip at the bottom switches themes and switches between "phase 1 only" and "everything." |
+| `design/meter-phone-read.html` | The phone reading screen, 390 by 844. |
+| `design/meter-phone-recite.html` | The phone Recite drill. |
+| `assets/screenshots/*.png` | Screenshots of the above, dark and light. |
+| `assets/fonts/` | Archivo and JetBrains Mono as variable fonts, with their Open Font License texts. |
+| `design/ref.js` | Sample data and helpers for the mockups only. Not app code. |
 
 **The mockups are the source of truth for the look.** Match them: layout, proportions, type, color, spacing, and feel. Where this file and a mockup differ, the mockup wins. This file explains the mockups and covers what a static screen cannot show: interaction, states, keyboard use, and accessibility. If something in a mockup cannot be built or fails WCAG 2.2 AA, say so and propose a change to the mockup; do not quietly diverge.
 
@@ -63,7 +63,7 @@ Check every text pair at 4.5:1 or better, including the 12px labels.
 
 - **Reading and interface:** Archivo, variable, width 75 to 125 and weight 400 to 800. Fallback Helvetica, Arial, sans-serif.
 - **Measured things:** JetBrains Mono, 400 and 600. Line numbers, labels, stress marks, locations, counts.
-- Both fonts are in `ui/fonts/` under the Open Font License. Self-host them so the app works offline.
+- Both fonts are in `assets/fonts/` under the Open Font License. Self-host them so the app works offline.
 
 | Use | Size / line height | Weight | Width | Notes |
 | --- | --- | --- | --- | --- |

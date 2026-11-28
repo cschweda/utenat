@@ -1,7 +1,7 @@
 /* Utenat design tokens: the Meter direction. Source of truth for color, type, space.
    Dark is the default. Set data-theme="light" or "contrast" on <html> to switch. */
-@font-face { font-family: "Archivo"; src: url("fonts/archivo-variable.woff2") format("woff2-variations"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
-@font-face { font-family: "JetBrains Mono"; src: url("fonts/jetbrains-mono-variable.woff2") format("woff2-variations"); font-weight: 100 800; font-display: swap; }
+@font-face { font-family: "Archivo"; src: url("../assets/fonts/archivo-variable.woff2") format("woff2-variations"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("../assets/fonts/jetbrains-mono-variable.woff2") format("woff2-variations"); font-weight: 100 800; font-display: swap; }
 
 :root {
   /* color, dark */

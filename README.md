@@ -1,57 +1,74 @@
-# Utenat starter package
+<picture>
+  <source media="(prefers-color-scheme: light)" srcset="assets/og/og-image-light.png">
+  <img src="assets/og/og-image-dark.png" alt="utenat: learn it by heart" width="1200">
+</picture>
 
-Everything needed to start building Utenat in Claude Code. Unzip this into an empty repository.
+# Utenat
 
-## What is here
+A free, open-source web app for reading Shakespeare with help and learning passages by heart. "Utenat" is Norwegian for "by heart". The app is not built yet. This repository holds the design and the build plan, and the build runs in Claude Code from `docs/KICKOFF.md`.
 
-| File | Purpose |
+## Layout
+
+| Path | What is there |
 | --- | --- |
-| `KICKOFF.md` | The prompt to paste into Claude Code. Start here. |
-| `CHANGELOG.md` | What has changed, kept up to date at each milestone. |
-| `LICENSE` | MIT, for the code only. The Shakespeare text and the fonts carry their own licenses. |
-| `HLD.md` | The high-level design: the product, the loop, architecture, phases, decisions, risks. Two diagrams in `hld/`. |
-| `DESIGN.md` | The specification for phases 1 and 2: data model, reader, drills, audio, privacy, accessibility, stack, phases. |
-| `ROADMAP.md` | Later work: the further bundled libraries and scene mode. Not being built yet. |
-| `UI.md` | Notes on the look: tokens, type, grid, components, drill states and keys. The mockups in `ui/` are the source of truth for how it looks. |
-| `ui/` | Token values, reference styles, three HTML mockups that open in a browser, screenshots, and the two fonts. |
-| `og/` | The social preview image in the Meter style, 1200 by 630, dark and light, with the HTML it was rendered from. |
+| `docs/KICKOFF.md` | The prompt that drives the build in Claude Code. Start here. |
+| `docs/HLD.md` | The high-level design: the product, the loop, architecture, phases, decisions, risks. |
+| `docs/DESIGN.md` | The specification for phases 1 and 2: data model, reader, drills, audio, privacy, accessibility, stack, phases. |
+| `docs/UI.md` | Notes on the look: tokens, type, grid, components, drill states and keys. |
+| `docs/ROADMAP.md` | Later work: the further bundled libraries and scene mode. |
+| `docs/SOURCES.md` | The source check: what the Folger files encode, and the approved data schema. |
+| `docs/NOTES.md` | Decisions made and questions open, so a new session can pick up the thread. |
+| `design/` | The Meter mockups, which are the source of truth for the look: three HTML screens that open in a browser, `tokens.css`, reference styles, and sample data. |
+| `assets/fonts/` | Archivo and JetBrains Mono, self-hosted, with their licenses. |
+| `assets/og/` | The social preview image, 1200 by 630, dark and light, with the HTML it was rendered from. |
+| `assets/diagrams/` | The architecture and phases diagrams; `phases.html` is the source of `phases.png`. |
+| `assets/screenshots/` | The mockups rendered in dark and light. |
+| `sources/folger/` | The Folger Shakespeare source files, unchanged, with their license and credit. |
+| `CHANGELOG.md` | What has changed, updated at each milestone. |
+| `LICENSE` | MIT, for the code only. |
 
 ## How to start
 
-1. Unzip into an empty Git repository and commit. `.gitignore` is included.
-2. Open `ui/meter-desktop.html` and the two phone mockups in a browser, to see what you are asking for.
-3. Open Claude Code in the repository and paste everything below the line in `KICKOFF.md`.
-4. The first session ends when Claude Code has written `SOURCES.md`. Read it and approve it before any app code is written.
+1. Open `design/meter-desktop.html` and the two phone mockups in a browser to see the look.
+2. Open Claude Code at the root of the repository and paste everything below the line in `docs/KICKOFF.md`.
+3. Step 0, the source check, is done and approved (`docs/SOURCES.md`). The next session starts at milestone 1, the scaffold.
 
 ## What phase 1 is
 
-The memorizing loop, and nothing else: read Macbeth, Hamlet, and King Lear; hear a passage with Say it; mark a passage; drill it with Read, Hide, Recite, and Review; upload or paste your own monologue and do the same; back everything up. Then Donne and Milton, to see the same tools on poems and on *Paradise Lost*.
+The memorizing loop and nothing else:
 
-It is done when one speech from each play, and one uploaded monologue, has been memorized using only the app. Donne and Milton are not part of that test.
+- read Macbeth, Hamlet, and King Lear;
+- hear a passage with Say it;
+- mark a passage;
+- drill it with Read, Hide, Recite, and Review;
+- upload or paste your own monologue and do the same;
+- back everything up.
 
-Your own recorded voice, scansion, and word glosses are phase 2.
+Then Donne and Milton, to see the same tools on poems and on *Paradise Lost*.
+
+Phase 1 is done when one speech from each play, and one uploaded monologue, have been memorized using only the app. Donne and Milton are not part of that test. Your own recorded voice, scansion, and word glosses are phase 2.
 
 ## Hosting
 
-The app builds to plain static files and is served by nginx on the DigitalOcean droplet, deployed through Laravel Forge. Phase 1 has no server code. Point utenat.com at the droplet when the first build is ready; until then the teaser stays where it is.
+The app builds to plain static files, served by nginx on a DigitalOcean droplet and deployed through Laravel Forge. Phase 1 has no server code. Point utenat.com at the droplet when the first build is ready; until then the teaser stays where it is.
 
 ## What has been checked, and what has not
 
-Checked on 27 November 2026:
+Checked:
 
-- The Folger Shakespeare texts are licensed CC BY-NC 3.0, which allows a free site to convert and publish them with credit. Source: <https://folger.edu/copyright-policy/>.
-- The mockups in `ui/` were rendered in Chrome and looked at, in dark and light.
+- The Folger license (CC BY-NC 3.0), and what the Folger XML encodes: word ids, line numbers, verse and prose, shared lines, stage directions, and variant marking. See `docs/SOURCES.md`. Checked on 28 November 2026.
+- The mockups in `design/`: rendered in Chrome in dark and light, and passing axe at AA and a contrast check.
 
 Not checked:
 
-- What the Folger XML files actually contain (word ids, headwords, shared lines). Step 0 of the kickoff does this.
-- Whether the Perseus lexicon download is Schmidt's *Lexicon* and how well it lines up with the Folger text. Phase 2.
+- Whether the Perseus lexicon download is Schmidt's *Lexicon*, and how well it lines up with the Folger text. Phase 2.
 - How well the Prosodic metrical parser scans dramatic verse with elisions. Phase 2.
-- The high-contrast theme and the mockups on a real phone.
+- Public-domain editions for Donne and Milton. Milestone 9.
+- The high-contrast theme, and the mockups on a real phone.
 - Home Screen install on a real iPhone, and that progress survives a week without opening the app.
 
 ## Licenses
 
-- Code you write: MIT, as planned.
-- Fonts in `ui/fonts/`: SIL Open Font License 1.1; the license texts are alongside them.
-- Shakespeare text, once converted: CC BY-NC 3.0, credited to Folger Digital Texts, kept in its own folder with its own license file.
+- **Code:** MIT; see `LICENSE`.
+- **Fonts** in `assets/fonts/`: SIL Open Font License 1.1, with the license texts alongside.
+- **Shakespeare text:** CC BY-NC 3.0, credited to Folger Digital Texts. The source files and the converted output each sit in their own folder with their own license file.
