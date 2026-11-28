@@ -195,7 +195,7 @@ watch(() => props.speaking, (lines) => {
   min-width: 44px; min-height: 1.4em; line-height: inherit;
 }
 .pn.quiet { opacity: 0; }
-.pn, .lineno { user-select: none; } /* selecting and copying text leaves the numbers out */
+.pn, .lineno, .speaker { user-select: none; } /* selecting text leaves numbers and speaker names out */
 .pn.quiet:focus-visible, .pn:hover { opacity: 1; color: var(--fg); }
 
 /* An editorial blank: an open box where a word is missing. */

@@ -3,7 +3,7 @@ import type { VoiceInfo } from '~/speech/engine'
 import utenat from '~~/utenat.config'
 
 const props = defineProps<{ library: string }>()
-const { voices, voice, secondVoice, alternate, rate, allowRemote, allowRemoteMine, permitted, choose, chooseSecond, setAlternate, setRate, setAllowRemote, preview } = useSayIt(computed(() => props.library))
+const { voices, voice, secondVoice, alternate, sayOnSelect, setSayOnSelect, rate, allowRemote, allowRemoteMine, permitted, choose, chooseSecond, setAlternate, setRate, setAllowRemote, preview } = useSayIt(computed(() => props.library))
 const seconds = computed(() => voices.value.filter(v => v.id !== voice.value?.id && permitted(v)))
 
 /** Voices grouped by accent: the library's preferred accent first, then English, then the rest by name. */
@@ -48,6 +48,10 @@ const hasRemote = computed(() => voices.value.some(v => !v.local))
     </fieldset>
 
     <div class="alt">
+      <label class="check">
+        <input type="checkbox" :checked="sayOnSelect" @change="setSayOnSelect(($event.target as HTMLInputElement).checked)">
+        <span>Read words aloud as soon as I select them</span>
+      </label>
       <label class="check">
         <input type="checkbox" :checked="alternate" @change="setAlternate(($event.target as HTMLInputElement).checked)">
         <span>Switch voices when the speaker changes</span>

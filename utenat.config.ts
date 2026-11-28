@@ -95,6 +95,13 @@ const config = {
      * failing that the same language. Can be turned off in the picker.
      */
     alternateSpeakers: true,
+    /**
+     * [safe] Select some words in the reader (drag across them, or long-press on a
+     * phone) and exactly those words are read once, with a "Listen again" button to
+     * repeat them. The default for a new browser; each person can turn it off in the
+     * voice picker.
+     */
+    sayOnSelect: true,
     /** [safe] What a voice says when you press Preview in the voice picker. */
     previewText: 'If it were done when ’tis done, then ’twere well it were done quickly.',
     /**

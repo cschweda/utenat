@@ -6,6 +6,7 @@ All notable changes to Utenat are recorded here. The format follows [Keep a Chan
 
 ### Added
 
+- Select and listen: drag across any words in the reader (or long-press on a phone), and exactly those words are read once. A bar by the selection repeats them with "Listen again", or makes them a passage with "Learn this". Speaker names, line numbers, and stage directions inside a selection are left out. It can be turned off in the voice picker (`voice.sayOnSelect` in `utenat.config.ts`).
 - **Milestone 8, backup.**
   - `/backup` downloads one file with everything saved in this browser: texts, passages, beats, review state, results, and settings. Nothing is uploaded.
   - Restoring checks the file and says what it holds, then replaces everything in this browser after a second press, in one transaction (all or nothing).

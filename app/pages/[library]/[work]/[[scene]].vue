@@ -67,6 +67,8 @@ watch([rows, target], async () => {
 const { textScale, lineSpacing } = useReaderSettings()
 const styleVars = computed(() => ({ '--text-scale': String(textScale.value), '--line-spacing': String(lineSpacing.value) }))
 
+const sceneRoot = ref<HTMLElement>()
+
 // ---- Passages and trouble spots ---------------------------------------------------------
 const passages = ref<PassageSummary[]>([])
 const trouble = shallowRef<Map<number, number>>(new Map())
@@ -278,7 +280,10 @@ const menuItems = computed(() => {
       <main class="text" :aria-busy="!work">
         <h1 class="sr-only">{{ meta?.title }}, {{ sceneName }}</h1>
         <p v-if="!work" class="mono loading">Loading {{ meta?.title }}…</p>
-        <SceneText v-else :rows="rows" :target="target" :speaking="sayIt.speakingLines.value" :trouble="trouble" @menu="openMenu" />
+        <div v-else ref="sceneRoot">
+          <SceneText :rows="rows" :target="target" :speaking="sayIt.speakingLines.value" :trouble="trouble" @menu="openMenu" />
+        </div>
+        <SelectionBar :root="sceneRoot" :work="work" :library="libraryId" @learn="learnSelection" />
 
         <nav v-if="work" class="pager" aria-label="Scenes before and after">
           <NuxtLink v-if="prev" :to="prev.to" class="pg">← {{ prev.label }}</NuxtLink>

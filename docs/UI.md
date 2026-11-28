@@ -117,6 +117,10 @@ Same grid as the reader. The rail: the passage's title and span, "Back to the sc
 
 Recite leaves hidden lines empty, with the cursor on the line being said. Hide draws hidden words as underlined boxes about their width; level 2 keeps the first letter (and a leading apostrophe). Lines already said, cues, and stage directions are in `--mu`; the line being said has the panel color.
 
+### Select and listen
+
+Selecting words in the reader reads exactly them once. A small bar appears just above the selection, on the panel color with an `--ol` outline: "Listen again" and "Learn this" (the accent). It follows the selection as the page scrolls and goes when the selection does. Speaker names and line numbers cannot be selected.
+
 ### Line and speech menu
 
 Every line number and every speaker name is a button that opens the menu for that line or speech. Desktop: one popover beside the button, on the panel color with an `--ol` outline, items highlighted with the accent fill. Phone: the same items in a sheet from the bottom. Phase 1 items: Say this line (or speech), Learn this line (or speech), copy the text, copy a link. On a passage's Read page: Say this line and Start a beat here.

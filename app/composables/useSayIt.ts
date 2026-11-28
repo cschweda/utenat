@@ -19,6 +19,7 @@ const allowRemoteMine = ref(false)
 const chosen = ref<Record<string, string>>({})
 const chosen2 = ref<Record<string, string>>({})
 const alternate = ref<boolean>(utenat.voice.alternateSpeakers)
+const sayOnSelect = ref<boolean>(utenat.voice.sayOnSelect)
 /** Which of the two voices is reading, and the speaker it last read. */
 let turn = 0
 let lastSpeaker: number | undefined
@@ -38,6 +39,7 @@ function load() {
   getSetting<Record<string, string>>(db, 'voiceByLibrary', {}).then(v => (chosen.value = v))
   getSetting<Record<string, string>>(db, 'secondVoiceByLibrary', {}).then(v => (chosen2.value = v))
   getSetting(db, 'alternateVoices', alternate.value).then(v => (alternate.value = v))
+  getSetting(db, 'sayOnSelect', sayOnSelect.value).then(v => (sayOnSelect.value = v))
 }
 
 /** Whether a voice may be used for this library: online voices need the opt-in, and a second one for your own texts. */
@@ -164,6 +166,10 @@ export function useSayIt(library: Ref<string> | string = 'shakespeare') {
     alternate.value = v
     setSetting(useDb(), 'alternateVoices', v)
   }
+  function setSayOnSelect(v: boolean) {
+    sayOnSelect.value = v
+    setSetting(useDb(), 'sayOnSelect', v)
+  }
   function setRate(r: number) {
     const { min, max } = utenat.voice.rate
     rate.value = Math.round(Math.min(max, Math.max(min, r)) * 100) / 100
@@ -187,6 +193,7 @@ export function useSayIt(library: Ref<string> | string = 'shakespeare') {
     voice,
     secondVoice,
     alternate: readonly(alternate),
+    sayOnSelect: readonly(sayOnSelect),
     rate: readonly(rate),
     allowRemote: readonly(allowRemote),
     allowRemoteMine: readonly(allowRemoteMine),
@@ -202,6 +209,7 @@ export function useSayIt(library: Ref<string> | string = 'shakespeare') {
     choose,
     chooseSecond,
     setAlternate,
+    setSayOnSelect,
     setRate,
     setAllowRemote,
     preview,
