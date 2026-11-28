@@ -4,6 +4,10 @@ All notable changes to Utenat are recorded here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Changed
+
+- The library page gives each author a shelf of their own: a heavy rule, the name large in a left column with full name and dates, and the works beside it, so Shakespeare, Donne, Milton, and Blake read as separate sections.
+
 ### Added
 
 - **Blake.** *Songs of Innocence and of Experience*, all 45, from Copy Z (1826), Blake's own illuminated copy, in his spelling and punctuation; *Auguries of Innocence* from the Pickering Manuscript; and "And did those feet in ancient time" from the Preface to *Milton*. Famous lines for each.

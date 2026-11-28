@@ -175,6 +175,8 @@ const config = {
     shakespeare: {
       /** [safe] The library's name as shown. */
       title: 'Shakespeare',
+      /** [safe] The line under the library's name on the library page. */
+      byline: 'William Shakespeare, 1564–1616',
       /**
        * [care] Source files to convert, in the order they are listed, and their output
        * names. The output name becomes part of each play's address and of saved data;
@@ -210,6 +212,8 @@ const config = {
     donne: {
       /** [safe] The library's name as shown. */
       title: 'Donne',
+      /** [safe] The line under the library's name on the library page. */
+      byline: 'John Donne, 1572–1631',
       /** [safe] What one section is called: "Poem 12", "Choose a poem". */
       sectionNoun: 'poem',
       /** [fixed] The public-domain edition: Grierson, The Poems of John Donne (Oxford, 1912), volume 1, as transcribed. */
@@ -303,6 +307,8 @@ const config = {
     milton: {
       /** [safe] The library's name as shown. */
       title: 'Milton',
+      /** [safe] The line under the library's name on the library page. */
+      byline: 'John Milton, 1608–1674',
       /** [safe] What one section is called. */
       sectionNoun: 'book',
       /** [fixed] The public-domain text: the 1674 second edition in modern spelling, as transcribed. */
@@ -360,6 +366,8 @@ const config = {
     blake: {
       /** [safe] The library's name as shown. */
       title: 'Blake',
+      /** [safe] The line under the library's name on the library page. */
+      byline: 'William Blake, 1757–1827',
       /** [safe] What one section is called. */
       sectionNoun: 'poem',
       sourceDir: 'sources/wikisource',

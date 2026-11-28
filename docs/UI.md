@@ -91,6 +91,10 @@ Check every text pair at 4.5:1 or better, including the 12px labels.
 
 The mark (an 18px square in the accent with a 2px `--fg` outline: the scene grid's current-scene square, "you are here"), the wordmark, then the location in mono ("Shakespeare / Macbeth / 1.7 / lines 1–7"), then the theme button. One hairline rule below.
 
+### Library
+
+One **shelf** per author, then My texts. Each shelf opens with a 2px `--fg` rule across the page; under it, a left column (17rem) holds the shelf's number in the mono label style, the name at 44px weight 800 (36px below 900px), and a mono byline with the full name and dates (`byline` in `utenat.config.ts`). The works sit in the right column, one ruled row each: number, title, and what is saved. The author is not repeated on each row. Below 900px the columns stack.
+
 ### Left rail
 
 1. **Scene numeral.** "1.7" at display size with a mono label above it. For My texts, show the piece's initials or a line count in the same slot.
