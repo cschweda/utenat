@@ -1,21 +1,24 @@
 <script setup lang="ts">
-import famous from '~~/libraries/shakespeare/famous.json'
 import { findLine } from '../../core/famous.ts'
 import type { FamousEntry } from '../../core/famous.ts'
-import { lineAnchor } from '../../core/layout.ts'
+import { lineAnchor, lineLabel } from '../../core/layout.ts'
 import type { Work } from '../../core/work.ts'
 
-const props = defineProps<{ work: Work, base: string, slug: string }>()
+const props = defineProps<{ work: Work, base: string, slug: string, library: string }>()
+
+/** Each library's list: libraries/<library>/famous.json. */
+const lists = import.meta.glob<Record<string, FamousEntry[]>>('~~/libraries/*/famous.json', { eager: true, import: 'default' })
 const emit = defineEmits<{ go: [] }>()
 
-/** The famous passages of this play (libraries/shakespeare/famous.json), with their lines found in the text. */
+/** The famous passages of this work, with their lines found in the text. */
 const items = computed(() => {
-  const list = (famous as unknown as Record<string, FamousEntry[]>)[props.slug] ?? []
+  const file = Object.entries(lists).find(([path]) => path.endsWith(`/libraries/${props.library}/famous.json`))?.[1]
+  const list = file?.[props.slug] ?? []
   return list.flatMap((e) => {
     const i = findLine(props.work, e.scene, e.find)
     if (i < 0) return []
-    const n = props.work.file.lines[i]![0]
-    return [{ ...e, n, to: `${props.base}/${e.scene}#${lineAnchor(n)}` }]
+    const n = lineLabel(props.work, i)
+    return [{ ...e, n, to: `${props.base}/${e.scene}#${lineAnchor(props.work.file.lines[i]![0])}` }]
   })
 })
 </script>

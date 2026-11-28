@@ -1,3 +1,4 @@
+import { lineLabel } from '../../core/layout.ts'
 import { mainSpeaker } from '../../core/drill.ts'
 import { snapToUnits, toStored, unitKey } from '../../core/ranges.ts'
 import { resolve } from '../../core/ranges.ts'
@@ -16,6 +17,16 @@ export function passageTitle(work: Work, from: number, to: number): string {
 
 /** "1.7.1–28", or "1.7.1–1.8.4" across scenes. */
 export function passageSpan(work: Work, from: number, to: number): string {
+  const la = work.lineAt(from)
+  const lb = work.lineAt(to)
+  const named = lineLabel(work, la)
+  if (named && named !== work.file.lines[la]?.[0]) {
+    // A poem cited by name: "The Flea 1–9", or "The Flea 1 – The Relique 4" across poems.
+    const nb = lineLabel(work, lb)
+    const prefix = named.slice(0, named.lastIndexOf(' '))
+    if (la === lb) return named
+    return nb.startsWith(`${prefix} `) ? `${named}–${nb.slice(prefix.length + 1)}` : `${named} – ${nb}`
+  }
   const a = work.file.lines[work.lineAt(from)]?.[0] ?? ''
   const b = work.file.lines[work.lineAt(to)]?.[0] ?? ''
   if (!a || !b || a === b) return a

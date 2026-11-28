@@ -94,7 +94,8 @@ watch(() => props.speaking, (lines) => {
         v-else-if="row.type === 'verse'"
         :id="row.printed.anchor"
         class="line"
-        :class="{ turned: row.printed.turned, staged: row.printed.inStage, target: target === row.printed.anchor, speaking: speaking?.has(row.printed.line) }"
+        :class="{ turned: row.printed.turned, staged: row.printed.inStage, stanza: row.printed.stanza, target: target === row.printed.anchor, speaking: speaking?.has(row.printed.line) }"
+        :style="row.printed.indent ? { '--indent': row.printed.indent } : undefined"
         :data-line="row.printed.line"
       >
         <button
@@ -178,6 +179,9 @@ watch(() => props.speaking, (lines) => {
   padding: 4px 0 0 1.5em; text-indent: -1.5em; /* a wrapped line hangs */
 }
 .turned .verse { text-align: right; }
+/* Poems: the source's indentation and stanza breaks. */
+.verse { margin-left: calc(var(--indent, 0) * 1.25em); }
+.line.stanza { margin-top: 20px; }
 .staged .verse { font-style: italic; color: var(--mu); }
 .target { background: var(--pn); }
 /* The line being read aloud: the panel color, with the bar beside it filled. */
@@ -202,6 +206,8 @@ watch(() => props.speaking, (lines) => {
 .gap { display: inline-block; width: 2.2em; height: .9em; border: var(--rule-w) solid var(--ol); vertical-align: -.05em; }
 
 @media (max-width: 899px) {
+  .verse { margin-left: calc(var(--indent, 0) * .75em); }
+  .line.stanza { margin-top: 14px; }
   .line { grid-template-columns: 22px 8px minmax(0, 1fr); column-gap: 10px; padding: 9px 0; }
   .lineno { font-size: 12px; min-width: 22px; }
   .verse { font-size: calc(19px * var(--text-scale)); line-height: calc(1.4 * var(--line-spacing, 1)); padding-left: 1em; text-indent: -1em; }

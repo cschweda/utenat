@@ -234,3 +234,29 @@ The converter (`scripts/convert-folger.ts`) reads all six plays in the library: 
 - **Current readings inside `<app>`** (Richard III 4.4.27). An `<app>` can hold the current text in a `<rdg wit="#lemma …">` beside an older edition's reading (`#print #adobe`). Only the `#lemma` reading is read; Folger's other readings are left out.
 - **Words with no line number.** A Latin word in `<foreign>` ("videlicet", As You Like It 4.1.102) carries no `n` attribute but is spoken text, and is kept.
 - **No conversion date in the output.** The schema draft had a `converted` date. It is left out so the same source always produces the same bytes; the source hash identifies the build. The output's `source.date` is the date the source declares.
+
+
+## 6. Donne and Milton (milestone 9)
+
+Both come from Project Gutenberg plain-text transcriptions, kept unchanged in `sources/gutenberg/` with Gutenberg's license text. Converted by `scripts/convert-poems.ts` (rules in `scripts/poems.ts`, tests in `scripts/poems.test.ts`); what to take from each is in `utenat.config.ts` (`libraries.donne`, `libraries.milton`).
+
+### Choosing the editions
+
+- **Milton.** Gutenberg #26 is *Paradise Lost* in the 1674 twelve-book text, in modern spelling. Every book has the standard line count except Book III, which has one line too many (below). The alternatives were worse: #20 is the 1667 ten-book first edition (not the text people learn); Beeching's *Poetical Works* (#1745) in Gutenberg's copy does not include *Paradise Lost*; and Wikisource's "Paradise Lost (1674)" is the same transcription as #26, with the same extra line in Book III, plus three lines missing from Book IV and one extra in Book IX.
+- **Donne.** Gutenberg #48688 is volume 1 (the text) of Grierson's Oxford edition, 1912, in its original spelling. Grierson's is the standard scholarly text of its century and long out of copyright. The spelling is kept ("Goe, and catche a falling starre"); Say it reads it as printed, and the respelling table can be extended where a voice stumbles.
+
+### How the files are read
+
+- **Paradise Lost:** the book headings ("Book I" … "Book XII", flush left; the table of contents lists them indented) divide the text. An indented line begins a verse paragraph and is kept indented. The transcriber's note at the end is left out.
+- **Grierson:** a poem is its flush-left heading (italics marked with underscores, e.g. `_The Flea._`), any flush-left subtitle lines, then its lines, indented, until Grierson's notes (indented, in square brackets) or the next flush-left heading. Repeated headings ("Song.", the Holy Sonnets' numerals) are found after an anchor line. Line numbers in the right margin are dropped, and checked against the count. Underscores are dropped. Indentation is kept in steps of two spaces from the poem's own margin, and blank lines become stanza breaks.
+- Nothing else is changed. A line containing anything that looks like editorial markup (`[ ] { } ^ * < > |`) fails the conversion.
+
+### Findings
+
+- **Book III, a repeated line.** Between "So were I equall’d with them in renown," and "Blind Thamyris, and blind Maeonides," the transcription has "Thy sovran command, that Man should find grace;", a line that belongs about 110 lines later. It is removed, by an entry in `utenat.config.ts` that names the book, line, and exact text; the conversion fails if that text is not there. Every book then has its standard count (798, 1055, 742, 1015, 907, 912, 640, 653, 1189, 1104, 901, 649: 10,565), which the conversion also checks.
+- **A margin number off by one.** Grierson's margin prints 35 against the last line of "A Valediction: forbidding mourning", which has nine four-line stanzas: 36 lines. The count is used; the converter reports the disagreement on every run, and a test expects exactly this one.
+- **The download can arrive truncated.** The first fetch of #48688 stopped at 262 KB of 1 MB, ending mid-word in the Elegies. The converter requires Gutenberg's start and end markers, so a cut-off file fails instead of quietly missing the Holy Sonnets.
+
+### Ids
+
+Gutenberg texts carry no word ids, so the converter makes them from each token's place: poem (or book) number × 1,000,000 + line × 100 + position in the line. They are the same on every conversion of the same text (tested). A poem's number is its place in the config's list, so poems are only ever added at the end.

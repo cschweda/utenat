@@ -14,8 +14,11 @@ export type LineKind = 'v' | 's' | 'p'
 
 export interface WorkSource {
   name: string
-  /** folger-xml: converted at build time; text: your own text, built in the browser at import. */
-  format: 'folger-xml' | 'text'
+  /**
+   * folger-xml: converted at build time; gutenberg-text: a Project Gutenberg plain-text
+   * edition, converted at build time; text: your own text, built in the browser at import.
+   */
+  format: 'folger-xml' | 'gutenberg-text' | 'text'
   file: string
   /** The edition number the source declares, e.g. "0.9.2.1". */
   edition: string
@@ -29,7 +32,8 @@ export interface WorkMeta {
   title: string
   author: string
   library: string
-  kind: 'play' | 'text'
+  /** play: acts and scenes, speakers. poem: books or poems, no speakers. text: your own. */
+  kind: 'play' | 'poem' | 'text'
   source: WorkSource
   license: string
 }
@@ -84,6 +88,14 @@ export interface WorkFile {
     t: string[]
   }
   sections: Section[]
+  /**
+   * Optional, added after schema 1 shipped (readers without it still work): the name
+   * shown for each section, parallel to sections ("Book IV", "The Flea"). Plays leave
+   * it out and are named "Act 1, Scene 7".
+   */
+  sectionTitles?: string[]
+  /** Optional: names of the parts that group sections, by Section's second field ("Songs and Sonets"). */
+  partTitles?: string[]
   lines: Line[]
   speeches: Speech[]
   stage: StageDirection[]

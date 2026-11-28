@@ -1,6 +1,6 @@
 <script setup lang="ts">
 import utenat from '~~/utenat.config'
-import { sectionIndex, sectionRows, sectionSlug } from '../../../../core/layout.ts'
+import { lineLabel, sectionIndex, sectionName, sectionNumeral, sectionRows, sectionShort, sectionSlug } from '../../../../core/layout.ts'
 import type { Work } from '../../../../core/work.ts'
 import { chunks } from '../../../../core/speech.ts'
 import type { PassageSummary } from '~/composables/usePassages'
@@ -37,22 +37,29 @@ const section = computed(() => (work.value && sectionIdx.value >= 0 ? work.value
 const rows = computed(() => (work.value && sectionIdx.value >= 0 ? sectionRows(work.value, sectionIdx.value) : []))
 const notFound = computed(() => failed.value || missing.value || (!!work.value && sectionIdx.value < 0))
 
-const sceneName = computed(() => {
-  const s = section.value
-  if (!s) return ''
-  return s[2] === 0 ? s[0] : `Act ${s[1]}, Scene ${s[2]}`
+const sceneName = computed(() => (work.value && section.value ? sectionName(work.value, sectionIdx.value) : ''))
+/** Poems carry a title per section, shown above the text. Plays and your own texts do not. */
+const poemTitle = computed(() => (work.value?.file.sectionTitles ? sceneName.value : ''))
+/** "scene", "book", "poem", or "part" for your own text. */
+const noun = computed(() => meta.value?.sectionNoun ?? 'scene')
+const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
+const railLabel = computed(() => {
+  if (meta.value?.mine) return 'Your text'
+  if (work.value?.file.sectionTitles) return cap(noun.value)
+  return section.value && section.value[2] === 0 ? 'Part' : 'Act · Scene'
 })
+const listLabel = computed(() => (work.value?.file.sectionTitles ? (noun.value === 'book' ? 'The poem, by book' : 'The poems') : 'The play, by scene'))
 // Your own text shows its initials in the numeral's place (docs/UI.md).
 const initials = (t: string) => t.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]!.toUpperCase()).join('')
-const numeral = computed(() => meta.value?.mine ? initials(meta.value.title) : section.value?.[0] === 'Epilogue' ? 'Epi.' : section.value?.[0] === 'Prologue' ? 'Pro.' : section.value?.[0] ?? '')
+const numeral = computed(() => meta.value?.mine ? initials(meta.value.title) : work.value && section.value ? sectionNumeral(work.value, sectionIdx.value) : '')
 const neighbor = (d: -1 | 1) => {
   const s = work.value?.file.sections[sectionIdx.value + d]
-  return s ? { label: s[0], to: `${base.value}/${sectionSlug(s[0])}` } : undefined
+  return s ? { label: sectionShort(work.value!, sectionIdx.value + d), to: `${base.value}/${sectionSlug(s[0])}` } : undefined
 }
 const prev = computed(() => neighbor(-1))
 const next = computed(() => neighbor(1))
 
-useHead(() => ({ title: meta.value ? `${meta.value.title}${section.value ? ` ${section.value[0]}` : ''} · ${utenat.site.name}` : utenat.site.name }))
+useHead(() => ({ title: meta.value ? `${meta.value.title}${section.value && !meta.value.mine ? ` ${work.value?.file.sectionTitles ? `· ${sceneName.value}` : section.value[0]}` : ''} · ${utenat.site.name}` : utenat.site.name }))
 
 // Open a /…/1.7#64 link at line 64, once the scene is drawn.
 const target = computed(() => decodeURIComponent(route.hash.replace(/^#/, '')))
@@ -185,7 +192,7 @@ const menuTitle = computed(() => {
   const t = menu.value
   const w = work.value
   if (!t || !w) return ''
-  if (t.type === 'line') return `Line ${w.file.lines[t.line]![0]}`
+  if (t.type === 'line') return `Line ${lineLabel(w, t.line)}`
   return `${w.file.speakers[w.file.speeches[t.speech]![0]]![1] || 'Speech'}, speech`
 })
 function textFor(t: MenuTarget): string {
@@ -229,11 +236,11 @@ const menuItems = computed(() => {
 <template>
   <div class="app" :style="styleVars">
     <!-- Desktop top bar -->
-    <TopBar class="desk-only" :location="meta ? `${meta.libraryTitle} / ${meta.title}${section && !meta.mine ? ` / ${section[0]}` : ''}` : notFound ? 'Not found' : ''" />
+    <TopBar class="desk-only" :location="meta ? `${meta.libraryTitle} / ${meta.title}${section && !meta.mine ? ` / ${poemTitle || section[0]}` : ''}` : notFound ? 'Not found' : ''" />
 
     <!-- Phone top bar: the scene numeral opens the scene sheet -->
     <header class="phonebar phone-only">
-      <button v-if="section" type="button" class="pnum" @click="scenesOpen = true">{{ numeral }}<span class="sr-only">, {{ sceneName }}. Choose a scene</span></button>
+      <button v-if="section" type="button" class="pnum" @click="scenesOpen = true">{{ numeral }}<span class="sr-only">, {{ sceneName }}. Choose a {{ noun }}</span></button>
       <div class="ptitle">
         <NuxtLink to="/" class="pplay">{{ meta?.title ?? 'utenat' }}</NuxtLink>
         <div class="mono">{{ sceneName }}</div>
@@ -243,13 +250,13 @@ const menuItems = computed(() => {
 
     <main v-if="notFound" class="missing">
       <h1 class="label">Not found</h1>
-      <p>There is no such play or scene. <NuxtLink to="/">Back to the library</NuxtLink>.</p>
+      <p>There is nothing at this address. <NuxtLink to="/">Back to the library</NuxtLink>.</p>
     </main>
 
     <div v-else class="cols">
       <aside class="rail desk-only" aria-label="Scene and settings">
         <div>
-          <div class="label">{{ meta?.mine ? 'Your text' : section && section[2] === 0 ? 'Part' : 'Act · Scene' }}</div>
+          <div class="label">{{ railLabel }}</div>
           <div class="numeral" aria-hidden="true">{{ numeral }}</div>
         </div>
         <div v-if="work && meta?.mine">
@@ -257,8 +264,9 @@ const menuItems = computed(() => {
           <p class="mono">{{ work.file.lines.length }} lines</p>
         </div>
         <div v-if="work && !meta?.mine">
-          <div class="label">The play, by scene</div>
-          <SceneGrid :sections="work.file.sections" :current="sectionIdx" :base="base" />
+          <div class="label">{{ listLabel }}</div>
+          <SectionList v-if="work.file.sectionTitles" :work="work" :current="sectionIdx" :base="base" />
+          <SceneGrid v-else :sections="work.file.sections" :current="sectionIdx" :base="base" />
         </div>
         <div v-if="work">
           <div class="label">Your passages</div>
@@ -266,7 +274,7 @@ const menuItems = computed(() => {
         </div>
         <div v-if="work && !meta?.mine">
           <div class="label">Famous passages</div>
-          <FamousPassages :work="work" :base="base" :slug="workSlug" />
+          <FamousPassages :work="work" :base="base" :slug="workSlug" :library="libraryId" />
         </div>
         <div v-if="meta?.mine" class="danger">
           <button type="button" class="link" @click="removeText">{{ confirmDelete ? 'Press again to delete this text and everything learned from it' : 'Delete this text' }}</button>
@@ -278,14 +286,14 @@ const menuItems = computed(() => {
       </aside>
 
       <main class="text" :aria-busy="!work">
-        <h1 class="sr-only">{{ meta?.title }}, {{ sceneName }}</h1>
+        <h1 :class="poemTitle ? 'poem-title' : 'sr-only'"><span class="sr-only">{{ meta?.title }}, </span>{{ sceneName }}</h1>
         <p v-if="!work" class="mono loading">Loading {{ meta?.title }}…</p>
         <div v-else ref="sceneRoot">
           <SceneText :rows="rows" :target="target" :speaking="sayIt.speakingLines.value" :trouble="trouble" @menu="openMenu" />
         </div>
         <SelectionBar :root="sceneRoot" :work="work" :library="libraryId" @learn="learnSelection" />
 
-        <nav v-if="work" class="pager" aria-label="Scenes before and after">
+        <nav v-if="work" class="pager" :aria-label="`${cap(noun)}s before and after`">
           <NuxtLink v-if="prev" :to="prev.to" class="pg">← {{ prev.label }}</NuxtLink>
           <span v-else />
           <NuxtLink v-if="next" :to="next.to" class="pg">{{ next.label }} →</NuxtLink>
@@ -295,7 +303,7 @@ const menuItems = computed(() => {
       </main>
 
       <aside v-if="work" class="panel desk-only" aria-label="Say it">
-        <SayItPanel :library="libraryId" :target="hasSelection ? 'Plays your selection' : 'Plays this scene'" @play="playScene" @voice="voiceOpen = true" />
+        <SayItPanel :library="libraryId" :target="hasSelection ? 'Plays your selection' : `Plays this ${noun}`" @play="playScene" @voice="voiceOpen = true" />
         <div class="learn-wrap">
           <p v-if="learnProblem" class="learn-problem" role="alert">{{ learnProblem }}</p>
           <button type="button" class="learn" @click="learnSelection">Learn this →</button>
@@ -340,19 +348,20 @@ const menuItems = computed(() => {
     </UDrawer>
 
     <!-- Phone: the scene grid and text settings, from the numeral -->
-    <UDrawer v-model:open="scenesOpen" title="Scenes" description="Choose a scene, or change the text size.">
+    <UDrawer v-model:open="scenesOpen" :title="`${cap(noun)}s`" :description="`Choose a ${noun}, or change the text size.`">
       <template #content>
         <div class="sheet">
           <template v-if="!meta?.mine">
-            <div class="label">The play, by scene</div>
-            <SceneGrid v-if="work" :sections="work.file.sections" :current="sectionIdx" :base="base" @click="scenesOpen = false" />
+            <div class="label">{{ listLabel }}</div>
+            <SectionList v-if="work?.file.sectionTitles" :work="work" :current="sectionIdx" :base="base" @go="scenesOpen = false" />
+            <SceneGrid v-else-if="work" :sections="work.file.sections" :current="sectionIdx" :base="base" @click="scenesOpen = false" />
           </template>
           <template v-if="work">
             <div class="label sheet-gap">Your passages</div>
             <PassageList :passages="passages" :base="base" @go="scenesOpen = false" />
             <template v-if="!meta?.mine">
               <div class="label sheet-gap">Famous passages</div>
-              <FamousPassages :work="work" :base="base" :slug="workSlug" @go="scenesOpen = false" />
+              <FamousPassages :work="work" :base="base" :slug="workSlug" :library="libraryId" @go="scenesOpen = false" />
             </template>
           </template>
           <div class="label sheet-gap">Text</div>
@@ -366,7 +375,9 @@ const menuItems = computed(() => {
 <style scoped>
 .app { min-height: 100vh; display: flex; flex-direction: column; }
 .cols { display: flex; flex-grow: 1; }
-.rail { flex: 0 0 auto; min-width: var(--rail-w); padding: var(--s10) var(--s8); border-right: var(--rule-w) solid var(--ru); display: flex; flex-direction: column; gap: var(--s8); }
+.rail { flex: 0 0 auto; min-width: var(--rail-w); max-width: 22rem; padding: var(--s10) var(--s8); border-right: var(--rule-w) solid var(--ru); display: flex; flex-direction: column; gap: var(--s8); }
+/* A poem's title, above its first line. */
+.poem-title { margin: 0 0 var(--s6); font-size: calc(30px * var(--text-scale)); font-weight: 800; letter-spacing: -.02em; line-height: 1.15; }
 .text { flex: 1 1 auto; min-width: 0; padding: var(--s10); max-width: 64rem; }
 /* The Say it panel stays in view while the text scrolls. */
 .panel { flex: 0 0 var(--panel-w); align-self: flex-start; position: sticky; top: 0; min-height: 100vh; padding: var(--s10); background: var(--pn); border-left: var(--rule-w) solid var(--ru); margin-left: auto; }

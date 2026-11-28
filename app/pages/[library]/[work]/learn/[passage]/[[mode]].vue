@@ -2,7 +2,7 @@
 import utenat from '~~/utenat.config'
 import { drillItems, missed as markMissed, promptLine, startDrill, check as pressCheck, next as pressNext } from '../../../../../../core/drill.ts'
 import type { DrillItem, DrillMode, DrillState, HideLevel } from '../../../../../../core/drill.ts'
-import { rangeRows, sectionSlug } from '../../../../../../core/layout.ts'
+import { lineLabel, rangeRows, sectionSlug } from '../../../../../../core/layout.ts'
 import { resolve } from '../../../../../../core/ranges.ts'
 import { chunks } from '../../../../../../core/speech.ts'
 import { today } from '../../../../../../core/scheduler.ts'
@@ -259,7 +259,7 @@ function closeMenu() {
 watch([menuOpen, sheetOpen], ([a, b]) => {
   if (!a && !b) nextTick(() => opener?.focus())
 })
-const menuTitle = computed(() => (menu.value?.type === 'line' && work.value ? `Line ${work.value.file.lines[menu.value.line]![0]}` : 'Speech'))
+const menuTitle = computed(() => (menu.value?.type === 'line' && work.value ? `Line ${lineLabel(work.value, menu.value.line)}` : 'Speech'))
 const menuItems = computed(() => {
   const t = menu.value
   if (!t) return []
@@ -322,7 +322,7 @@ const modeLabel = computed(() => modes.find(m => m.id === modeId.value)?.label ?
           <div class="label">Passage</div>
           <div class="ptitle-big">{{ passage?.title }}</div>
           <div class="mono">{{ span }}</div>
-          <NuxtLink :to="sceneLink" class="back">← Back to the scene</NuxtLink>
+          <NuxtLink :to="sceneLink" class="back">← Back to the text</NuxtLink>
         </div>
         <nav aria-label="Practice">
           <div class="label">Practice</div>

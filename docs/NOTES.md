@@ -4,7 +4,7 @@ Decisions made and questions still open, so a new session can pick up where the 
 
 ## Where we are
 
-- 2026-11-28: milestone 8 (backup) done. Next: milestone 9, Donne and Milton; then select-and-listen (Chris's request: say exactly the selected words, with Listen again).
+- 2026-11-28: milestone 9 (Donne and Milton) done, and select-and-listen. Phase 1 is ready for its test: one speech from each play, and one monologue, memorized using only the app.
 
 ## Decided
 

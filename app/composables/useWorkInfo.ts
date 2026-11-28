@@ -10,9 +10,11 @@ export interface WorkInfo {
   license?: string
   licenseUrl?: string
   mine: boolean
+  /** What one section is called: "scene", "book", "poem". */
+  sectionNoun: string
 }
 
-type Library = (typeof utenat.libraries)['shakespeare']
+type Library = (typeof utenat.libraries)[keyof typeof utenat.libraries]
 
 /** Title, author, and library for a work's pages: from the config for bundled works, from storage for your own. */
 export function useWorkInfo(library: Ref<string>, slug: Ref<string>) {
@@ -27,16 +29,16 @@ export function useWorkInfo(library: Ref<string>, slug: Ref<string>) {
         missing.value = true
         return
       }
-      info.value = { title: row.title, author: row.author, libraryTitle: utenat.mine.title, mine: true }
+      info.value = { title: row.title, author: row.author, libraryTitle: utenat.mine.title, mine: true, sectionNoun: 'part' }
       return
     }
     const l = (utenat.libraries as Record<string, Library>)[lib]
-    const w = l?.works.find(x => x.slug === s)
+    const w = (l?.works as readonly { slug: string, title: string, author: string }[] | undefined)?.find(x => x.slug === s)
     if (!l || !w) {
       missing.value = true
       return
     }
-    info.value = { title: w.title, author: w.author, libraryTitle: l.title, credit: l.credit, license: l.license, licenseUrl: l.licenseUrl, mine: false }
+    info.value = { title: w.title, author: w.author, libraryTitle: l.title, credit: l.credit, license: l.license, licenseUrl: l.licenseUrl, mine: false, sectionNoun: l.sectionNoun }
   }, { immediate: true })
   return { info, missing }
 }

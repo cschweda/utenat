@@ -2,12 +2,13 @@ import { expect, test } from '@playwright/test'
 import utenat from '../../utenat.config'
 import { expectNoAxeViolations } from './axe'
 
-test('every play is published under /data/ with a content hash, cached for a year', async ({ page, request }) => {
+test('every bundled work is published under /data/ with a content hash, cached for a year', async ({ page, request }) => {
   await page.goto('/')
   const urls = await page.evaluate(() => (window as unknown as { __NUXT__: { config: { public: { workUrls: Record<string, string> } } } }).__NUXT__.config.public.workUrls)
-  expect(Object.keys(urls).sort()).toEqual(utenat.libraries.shakespeare.works.map(w => `shakespeare/${w.slug}`).sort())
+  const expected = Object.entries(utenat.libraries).flatMap(([lib, l]) => (l.works as readonly { slug: string }[]).map(w => `${lib}/${w.slug}`))
+  expect(Object.keys(urls).sort()).toEqual(expected.sort())
   for (const [id, url] of Object.entries(urls)) {
-    expect(url, id).toMatch(/^\/data\/shakespeare\/[a-z-]+\.[0-9a-f]{12}\.json$/)
+    expect(url, id).toMatch(/^\/data\/[a-z]+\/[a-z-]+\.[0-9a-f]{12}\.json$/)
     const res = await request.get(url)
     expect(res.ok(), url).toBe(true)
     expect(res.headers()['cache-control']).toBe(utenat.headers.cache.long)

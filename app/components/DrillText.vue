@@ -68,7 +68,8 @@ const heat = (line: number) => {
           v-for="p in (row.type === 'verse' ? [row.printed] : row.lines)"
           :key="p.line"
           class="line"
-          :class="{ current: currentLines.has(p.line), prose: row.type === 'prose', turned: p.turned }"
+          :class="{ current: currentLines.has(p.line), prose: row.type === 'prose', turned: p.turned, stanza: p.stanza }"
+          :style="p.indent ? { '--indent': p.indent } : undefined"
         >
           <span class="lineno">{{ p.anchor }}</span>
           <div class="heat" :style="heat(p.line)" aria-hidden="true" />
@@ -101,6 +102,8 @@ const heat = (line: number) => {
 .heat { width: 12px; align-self: stretch; }
 .verse { font-size: var(--fs-verse); line-height: var(--lh); font-weight: 500; letter-spacing: -.01em; padding: 4px 0 0 1.5em; text-indent: -1.5em; }
 .turned .verse { text-align: right; }
+.verse { margin-left: calc(var(--indent, 0) * 1.25em); }
+.line.stanza { margin-top: 20px; }
 .prose .verse { font-size: calc(22px * var(--text-scale)); }
 .mu { color: var(--mu); }
 /* A hidden word: an empty box about its width. Withheld from screen readers. */
@@ -110,6 +113,8 @@ const heat = (line: number) => {
 .cursor { display: inline-block; width: 10px; height: 1em; background: var(--fg); vertical-align: -.15em; margin-left: 2px; }
 
 @media (max-width: 899px) {
+  .verse { margin-left: calc(var(--indent, 0) * .75em); }
+  .line.stanza { margin-top: 14px; }
   .line { grid-template-columns: 22px 8px minmax(0, 1fr); column-gap: 10px; }
   .lineno { font-size: 12px; }
   .verse { font-size: calc(18px * var(--text-scale)); padding-left: 1em; text-indent: -1em; }

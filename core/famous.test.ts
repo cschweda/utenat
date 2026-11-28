@@ -4,10 +4,13 @@ import { findLine } from './famous.ts'
 import type { FamousEntry } from './famous.ts'
 import { loadWork } from './work.ts'
 
-const famous = JSON.parse(readFileSync('libraries/shakespeare/famous.json', 'utf8')) as Record<string, FamousEntry[] | string>
+const lists = ['shakespeare', 'donne', 'milton'].flatMap((lib) => {
+  const famous = JSON.parse(readFileSync(`libraries/${lib}/famous.json`, 'utf8')) as Record<string, FamousEntry[] | string>
+  return (Object.entries(famous).filter(([k]) => !k.startsWith('_')) as [string, FamousEntry[]][]).map(([slug, entries]) => [`${lib}/${slug}`, entries] as const)
+})
 
-describe.each(Object.entries(famous).filter(([k]) => !k.startsWith('_')) as [string, FamousEntry[]][])('famous passages in %s', (slug, entries) => {
-  const work = loadWork(JSON.parse(readFileSync(`libraries/shakespeare/${slug}.json`, 'utf8')))
+describe.each(lists)('famous passages in %s', (key, entries) => {
+  const work = loadWork(JSON.parse(readFileSync(`libraries/${key}.json`, 'utf8')))
 
   it.each(entries.map(e => [e.title, e] as const))('finds “%s” in its scene, spoken by the right character', (_t, e) => {
     const i = findLine(work, e.scene, e.find)

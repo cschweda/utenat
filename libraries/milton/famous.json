@@ -1,0 +1,14 @@
+{
+  "_about": "Quick jumps to famous passages, by book and the words of the first line as printed. Checked by core/famous.test.ts.",
+  "paradise-lost": [
+    { "title": "Of Man’s first disobedience", "who": "The invocation", "speaker": "", "scene": "1", "find": "Of Man’s first disobedience, and the fruit" },
+    { "title": "Better to reign in Hell", "who": "Satan", "speaker": "", "scene": "1", "find": "Is this the region, this the soil, the clime" },
+    { "title": "Hail, holy Light", "who": "The invocation", "speaker": "", "scene": "3", "find": "Hail, holy Light, offspring of Heaven firstborn" },
+    { "title": "Satan on Niphates", "who": "Satan", "speaker": "", "scene": "4", "find": "O thou, that, with surpassing glory crowned" },
+    { "title": "With thee conversing", "who": "Eve", "speaker": "", "scene": "4", "find": "With thee conversing I forget all time" },
+    { "title": "Hail, wedded Love", "who": "The poet", "speaker": "", "scene": "4", "find": "Hail, wedded Love, mysterious law, true source" },
+    { "title": "Descend from Heaven, Urania", "who": "The invocation", "speaker": "", "scene": "7", "find": "Descend from Heaven, Urania, by that name" },
+    { "title": "No more of talk", "who": "The invocation", "speaker": "", "scene": "9", "find": "No more of talk where God or Angel guest" },
+    { "title": "The world was all before them", "who": "The ending", "speaker": "", "scene": "12", "find": "Some natural tears they dropt, but wiped them soon" }
+  ]
+}

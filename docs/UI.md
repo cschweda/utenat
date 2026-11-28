@@ -97,6 +97,14 @@ The mark (an 18px square in the accent with a 2px `--fg` outline: the scene grid
 2. **The play, by scene.** One row per act, one 24px square per scene, 4px apart. The current scene is filled and also carries a 2px `--fg` outline, so it is not marked by color alone. Each square is a link to that scene with an accessible name such as "Act 2, scene 3."
 3. **Practice.** The modes as a two-column grid of square buttons. The active mode is the accent fill, in weight 700, with `aria-pressed`.
 
+### Poems (Donne, Milton)
+
+A poem is drawn with the same ruled rows as verse in a play, with two additions from the source: **indentation**, 1.25em per step (0.75em on a phone), as the edition prints it, and a **20px gap** before each stanza or verse paragraph that follows a blank line (14px on a phone). Paradise Lost has no blank lines; each verse paragraph begins on an indented line, as in the book. There are no speaker names.
+
+The section is named, not numbered by act and scene: the poem's title (or "Book IV") stands above the first line in weight 800, and in the rail the scene grid becomes **the contents**, a list of titles under the source's parts (Songs and Sonets, Elegies, Satyres, Holy Sonnets, Divine Poems), the current one marked by an accent bar and weight 700. The numeral is the book's number, or the poem's place in the list. Lines are cited as "1.263" in Paradise Lost and "The Flea 5" in Donne.
+
+Flagged for Chris: this layout was decided while building, not drawn in a mockup first.
+
 ### Famous passages
 
 A section in the left rail, under the scene grid (and in the phone's scene sheet): the famous passages of the play, each a link to its first line, with the line number and speaker in mono. The list is curated in `libraries/shakespeare/famous.json` by scene and opening words; the reader finds the line, and a test checks each entry.

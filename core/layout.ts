@@ -33,6 +33,10 @@ export interface PrintedLine {
   turned: boolean
   /** The whole line lies inside a stage direction (Hamlet's dumb show). */
   inStage: boolean
+  /** Poems: indentation steps as the source prints them (0 at the margin). */
+  indent: number
+  /** Poems: a new stanza or verse paragraph begins here. */
+  stanza: boolean
 }
 
 export type Row =
@@ -91,6 +95,7 @@ export function rangeRows(work: Work, from: number, to: number): Row[] {
     if (l[3] >= from && l[4] <= to) lineIdx.push(i)
   })
   const byFtln = new Map(file.lines.map((l, i) => [l[1], i]))
+  const { indent, stanza } = lineMarks(work)
 
   // Stage directions drawn as their own rows: those not inside a line, not nested in
   // another stage direction, and not holding lines themselves (the dumb show's lines
@@ -117,6 +122,8 @@ export function rangeRows(work: Work, from: number, to: number): Row[] {
       sharePrev: prev ? byFtln.get(prev) ?? -1 : -1,
       turned: continues > 0,
       inStage,
+      indent: indent.get(a) ?? 0,
+      stanza: stanza.has(a),
     }
   }
 
@@ -152,12 +159,63 @@ export function rangeRows(work: Work, from: number, to: number): Row[] {
   return rows
 }
 
+const marksCache = new WeakMap<Work, { indent: Map<number, number>, stanza: Set<number> }>()
+/** Indentation (by a line's first token) and stanza starts, from the work's marks. */
+export function lineMarks(work: Work): { indent: Map<number, number>, stanza: Set<number> } {
+  let m = marksCache.get(work)
+  if (!m) {
+    m = { indent: new Map(), stanza: new Set() }
+    for (const [kind, from] of work.file.marks) {
+      if (kind === 'stanza') m.stanza.add(from)
+      else if (/^indent\d$/.test(kind)) m.indent.set(from, Number(kind.slice(6)))
+    }
+    marksCache.set(work, m)
+  }
+  return m
+}
+
 /** The section index for a URL segment: "1.7", or "epilogue" / "prologue". -1 if none. */
 export function sectionIndex(work: Work, slug: string): number {
   return work.file.sections.findIndex(s => sectionSlug(s[0]) === slug.toLowerCase())
 }
 
-/** The URL segment for a section label: "1.7" stays, "Epilogue" becomes "epilogue". */
+/** The URL segment for a section label: "1.7" and "the-flea" stay, "Epilogue" becomes "epilogue". */
 export function sectionSlug(label: string): string {
   return label.toLowerCase()
+}
+
+/** What a section is called: "Act 1, Scene 7", "Epilogue", "Book IV", "The Flea". */
+export function sectionName(work: Work, i: number): string {
+  const s = work.file.sections[i]
+  if (!s) return ''
+  const title = work.file.sectionTitles?.[i]
+  if (title) return title
+  return s[2] === 0 ? s[0] : `Act ${s[1]}, Scene ${s[2]}`
+}
+
+/** The big numeral for a section: "1.7", "Epi.", a book's number, a poem's place in the list. */
+export function sectionNumeral(work: Work, i: number): string {
+  const s = work.file.sections[i]
+  if (!s) return ''
+  if (s[0] === 'Epilogue') return 'Epi.'
+  if (s[0] === 'Prologue') return 'Pro.'
+  return /^[\d.]+$/.test(s[0]) ? s[0] : String(i + 1)
+}
+
+/**
+ * How a line is cited: "1.7.64" in a play, "1.263" in Paradise Lost (book and line),
+ * "The Flea 5" in a poem whose address is a name rather than a number.
+ */
+export function lineLabel(work: Work, line: number): string {
+  const l = work.file.lines[line]
+  if (!l) return ''
+  const s = work.file.sections.findIndex(x => l[3] >= x[3] && l[4] <= x[4])
+  const sec = work.file.sections[s]
+  if (!sec || /^[\d.]+$/.test(sec[0]) || !work.file.sectionTitles) return l[0]
+  return `${work.file.sectionTitles[s]} ${lineAnchor(l[0])}`
+}
+
+/** Short name for the pager: a play's "1.7", or a poem's title. */
+export function sectionShort(work: Work, i: number): string {
+  return work.file.sectionTitles?.[i] ?? work.file.sections[i]?.[0] ?? ''
 }

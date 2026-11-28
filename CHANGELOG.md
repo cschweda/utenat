@@ -6,6 +6,12 @@ All notable changes to Utenat are recorded here. The format follows [Keep a Chan
 
 ### Added
 
+- **Milestone 9, Donne and Milton.**
+  - *Paradise Lost*, all twelve books of the 1674 text in modern spelling (10,565 lines, each book's count checked), cited by book and line ("1.263").
+  - Donne: 57 poems from Grierson's 1912 edition in its original spelling: thirty of the Songs and Sonets, three Elegies, Satyre III, all nineteen Holy Sonnets, and four Divine Poems.
+  - Poems keep their indentation and stanza breaks, show their title above the text, and list the contents by part in the rail. Famous passages for both. Reading, Say it, select-and-listen, and every drill work on them unchanged.
+  - A new converter, `scripts/convert-poems.ts`, for Project Gutenberg plain text. Sources in `sources/gutenberg/`, findings in `docs/SOURCES.md` section 6: one line the Paradise Lost transcription repeats in Book III is removed, on the record.
+  - The library page lists every library.
 - Select and listen: drag across any words in the reader (or long-press on a phone), and exactly those words are read once. A bar by the selection repeats them with "Listen again", or makes them a passage with "Learn this". Speaker names, line numbers, and stage directions inside a selection are left out. It can be turned off in the voice picker (`voice.sayOnSelect` in `utenat.config.ts`).
 - **Milestone 8, backup.**
   - `/backup` downloads one file with everything saved in this browser: texts, passages, beats, review state, results, and settings. Nothing is uploaded.

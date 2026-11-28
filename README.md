@@ -22,11 +22,11 @@ It starts with three bodies of work that reward the effort: **Shakespeare's play
 | Library | Source | Terms |
 | --- | --- | --- |
 | Shakespeare | **Folger Digital Texts** (The Folger Shakespeare), edited by Barbara A. Mowat and Paul Werstine, Folger Shakespeare Library. Downloaded as Folger XML, which marks every word with a stable id and records verse and prose, shared lines, stage directions, emendations, and text found in only one early printing. [Download page](https://www.folger.edu/explore/shakespeares-works/download/) · [copyright policy](https://www.folger.edu/copyright-policy/) | [CC BY-NC 3.0](https://creativecommons.org/licenses/by-nc/3.0/): free to adapt with credit and a note of changes; no commercial use, so Utenat stays free |
-| Donne | A public-domain edition, chosen and checked in milestone 9. Candidate: H. J. C. Grierson's Oxford edition, *The Poems of John Donne* (1912). | Public domain |
-| Milton | A public-domain edition, chosen and checked in milestone 9. Candidate: H. C. Beeching's Oxford edition, *The Poetical Works of John Milton* (1900). | Public domain |
+| Donne | **H. J. C. Grierson's Oxford edition, *The Poems of John Donne*** (1912), volume 1, in its original spelling, from the [Project Gutenberg transcription (eBook #48688)](https://www.gutenberg.org/ebooks/48688). A selection of 57 poems: thirty of the Songs and Sonets, three Elegies, Satyre III, all nineteen Holy Sonnets, and four of the Divine Poems. | Public domain |
+| Milton | ***Paradise Lost***, the twelve-book text of 1674 in modern spelling, all 10,565 lines, from the [Project Gutenberg transcription (eBook #26)](https://www.gutenberg.org/ebooks/26). One line the transcription repeats by mistake (Book III) is removed, as recorded in `utenat.config.ts`. | Public domain |
 | Your own texts | Whatever you paste or upload. | Yours. Kept only in your browser and your backup file; never in this repository or the published site |
 
-The Folger files are kept unchanged in `sources/folger/`, and the converted texts in `libraries/shakespeare/`, each folder with its own license and credit. How the Folger XML is read, and every quirk the converter handles, is in `docs/SOURCES.md`.
+The source files are kept unchanged in `sources/folger/` and `sources/gutenberg/`, and the converted texts in `libraries/`. How each source is read, and every quirk the converters handle, is in `docs/SOURCES.md`.
 
 The typefaces are [Archivo](https://github.com/Omnibus-Type/Archivo) and [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), both under the SIL Open Font License and self-hosted, so the app makes no requests to anyone else.
 
@@ -45,8 +45,7 @@ Phase 1 is the memorizing loop on six plays (Macbeth, Hamlet, King Lear, As You 
 | 6 | Passages and drills | Done |
 | 7 | Your own texts | Done |
 | 8 | Backup | Done |
-| 9 | Donne and Milton | Next |
-| 9 | Donne and Milton | To come |
+| 9 | Donne and Milton | Done |
 
 Later phases add your own recorded voice, stress marks for verse, word glosses, plain-English paraphrase, and scene work for actors (`docs/ROADMAP.md`).
 
@@ -93,5 +92,5 @@ pnpm convert      # rebuild libraries/shakespeare from the Folger XML
 
 - **Code:** MIT; see `LICENSE`.
 - **Shakespeare text:** CC BY-NC 3.0, credited to Folger Digital Texts.
-- **Donne and Milton:** public domain, once the editions are confirmed.
+- **Donne and Milton:** public domain (Grierson's 1912 Donne; the 1674 *Paradise Lost*).
 - **Fonts:** SIL Open Font License 1.1, with the license texts in `assets/fonts/`.

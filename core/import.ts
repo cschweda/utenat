@@ -40,6 +40,23 @@ const WORD = /[’'‘]*[\p{L}\p{N}]+(?:[’'‘\-][\p{L}\p{N}]+)*[’']?/uy
 const SPACE = /[ \t ]+/y
 const PUNCT = /([^\p{L}\p{N}\s])\1*/uy
 
+/** Splits one line of text into word, space, and punctuation tokens. Never changes a character. */
+export function tokenizeLine(src: string): { kind: TokenKind, text: string }[] {
+  const out: { kind: TokenKind, text: string }[] = []
+  let at = 0
+  while (at < src.length) {
+    for (const [re, k] of [[WORD, 'w'], [SPACE, 's'], [PUNCT, 'p']] as const) {
+      re.lastIndex = at
+      const m = re.exec(src)
+      if (!m) continue
+      out.push({ kind: k, text: k === 's' ? ' ' : m[0] })
+      at = re.lastIndex
+      break
+    }
+  }
+  return out
+}
+
 export function importText(raw: string, opts: ImportOptions, s: ImportSettings): WorkFile {
   if (raw.length > s.maxLength) throw new ImportError(`The text is too long: ${raw.length.toLocaleString()} characters; the most is ${s.maxLength.toLocaleString()}.`)
   const sourceLines = raw.replace(/\r\n?/g, '\n').split('\n').map(l => l.trim()).filter(l => l !== '')
@@ -50,17 +67,9 @@ export function importText(raw: string, opts: ImportOptions, s: ImportSettings):
   const lines: Line[] = []
   for (const [n, src] of sourceLines.entries()) {
     const from = kind.length
-    let at = 0
-    while (at < src.length) {
-      for (const [re, k] of [[WORD, 'w'], [SPACE, 's'], [PUNCT, 'p']] as const) {
-        re.lastIndex = at
-        const m = re.exec(src)
-        if (!m) continue
-        kind.push(k)
-        text.push(k === 's' ? ' ' : m[0])
-        at = re.lastIndex
-        break
-      }
+    for (const t of tokenizeLine(src)) {
+      kind.push(t.kind)
+      text.push(t.text)
     }
     const ln = n + 1
     lines.push([String(ln), ln, src.length > s.proseLineLength ? 'p' : 'v', from, kind.length - 1, 0, 0, 0])

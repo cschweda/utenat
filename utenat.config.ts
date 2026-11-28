@@ -191,6 +191,11 @@ const config = {
       /** [fixed] Where the converter reads the Folger XML and writes the JSON. */
       sourceDir: 'sources/folger/folger-xml',
       outDir: 'libraries/shakespeare',
+      /** [safe] What one section is called: "Choose a scene". */
+      sectionNoun: 'scene',
+      /** [fixed] How the converter reads the source (scripts/convert-folger.ts). */
+      format: 'folger-xml',
+      parts: [],
       /** [fixed] The license the Folger text carries. Set by Folger, not by us. */
       license: 'CC BY-NC 3.0',
       licenseUrl: 'https://creativecommons.org/licenses/by-nc/3.0/',
@@ -200,6 +205,138 @@ const config = {
        * note that the text was changed; keep all three if you reword it.
        */
       credit: 'Shakespeare texts from Folger Digital Texts, edited by Barbara A. Mowat and Paul Werstine, Folger Shakespeare Library. Converted for Utenat; the words and punctuation are not altered.',
+    },
+
+    donne: {
+      /** [safe] The library's name as shown. */
+      title: 'Donne',
+      /** [fixed] How the converter reads the source (scripts/convert-poems.ts). */
+      format: 'grierson',
+      /** [safe] What one section is called: "Poem 12", "Choose a poem". */
+      sectionNoun: 'poem',
+      /** [fixed] The public-domain edition: Grierson, The Poems of John Donne (Oxford, 1912), volume 1, as transcribed. */
+      sourceDir: 'sources/gutenberg',
+      outDir: 'libraries/donne',
+      /** [safe] The groups the poems are listed under, as Grierson names them. A poem's `part` is its place in this list, from 1. */
+      parts: ['Songs and Sonets', 'Elegies', 'Satyres', 'Holy Sonnets', 'Divine Poems'],
+      works: [
+        {
+          source: 'pg48688.txt',
+          slug: 'poems',
+          title: 'Poems',
+          author: 'John Donne',
+          /**
+           * [care] The selection, in reading order. `heading` is the poem's heading
+           * exactly as the source prints it (underscores are its italics); `after`
+           * narrows the search when a heading repeats ("Song.", the sonnets' numerals).
+           * The slug is the poem's address and is kept in saved data, and a poem's
+           * word ids come from its place in this list: add new poems at the end,
+           * and never reorder, remove, or rename one once published.
+           */
+          poems: [
+        { slug: 'the-good-morrow', title: 'The good-morrow', heading: '_The good-morrow._', part: 1 },
+        { slug: 'goe-and-catche-a-falling-starre', title: 'Song: Goe, and catche a falling starre', heading: '_Song._', part: 1 },
+        { slug: 'womans-constancy', title: 'Womans constancy', heading: '_Womans constancy._', part: 1 },
+        { slug: 'the-sunne-rising', title: 'The Sunne Rising', heading: '_The Sunne Rising._', part: 1 },
+        { slug: 'the-canonization', title: 'The Canonization', heading: '_The Canonization._', part: 1 },
+        { slug: 'lovers-infinitenesse', title: 'Lovers infinitenesse', heading: '_Lovers infinitenesse._', part: 1 },
+        { slug: 'sweetest-love-i-do-not-goe', title: 'Song: Sweetest love, I do not goe', heading: '_Song._', after: '_Lovers infinitenesse._', part: 1 },
+        { slug: 'the-legacie', title: 'The Legacie', heading: '_The Legacie._', part: 1 },
+        { slug: 'a-feaver', title: 'A Feaver', heading: '_A Feaver._', part: 1 },
+        { slug: 'aire-and-angels', title: 'Aire and Angels', heading: '_Aire and Angels._', part: 1 },
+        { slug: 'breake-of-day', title: 'Breake of day', heading: '_Breake of day._', part: 1 },
+        { slug: 'the-anniversarie', title: 'The Anniversarie', heading: '_The Anniversarie._', part: 1 },
+        { slug: 'twicknam-garden', title: 'Twicknam garden', heading: '_Twicknam garden._', part: 1 },
+        { slug: 'the-dreame', title: 'The Dreame', heading: '_The Dreame._', part: 1 },
+        { slug: 'a-valediction-of-weeping', title: 'A Valediction: of weeping', heading: '_A Valediction: of weeping._', part: 1 },
+        { slug: 'loves-alchymie', title: 'Loves Alchymie', heading: '_Loves Alchymie._', part: 1 },
+        { slug: 'the-flea', title: 'The Flea', heading: '_The Flea._', part: 1 },
+        { slug: 'a-nocturnall-upon-s-lucies-day', title: 'A nocturnall upon S. Lucies day', heading: '_A nocturnall upon S._ Lucies _day,_', part: 1 },
+        { slug: 'the-baite', title: 'The Baite', heading: '_The Baite._', part: 1 },
+        { slug: 'the-apparition', title: 'The Apparition', heading: '_The Apparition._', part: 1 },
+        { slug: 'the-broken-heart', title: 'The broken heart', heading: '_The broken heart._', part: 1 },
+        { slug: 'a-valediction-forbidding-mourning', title: 'A Valediction: forbidding mourning', heading: '_A Valediction: forbidding mourning._', part: 1 },
+        { slug: 'the-extasie', title: 'The Extasie', heading: '_The Extasie._', part: 1 },
+        { slug: 'loves-deitie', title: 'Loves Deitie', heading: '_Loves Deitie._', part: 1 },
+        { slug: 'the-funerall', title: 'The Funerall', heading: '_The Funerall._', part: 1 },
+        { slug: 'the-blossome', title: 'The Blossome', heading: '_The Blossome._', part: 1 },
+        { slug: 'the-relique', title: 'The Relique', heading: '_The Relique._', part: 1 },
+        { slug: 'the-prohibition', title: 'The Prohibition', heading: '_The Prohibition._', part: 1 },
+        { slug: 'the-expiration', title: 'The Expiration', heading: '_The Expiration._', part: 1 },
+        { slug: 'a-lecture-upon-the-shadow', title: 'A Lecture upon the Shadow', heading: '_A Lecture upon the Shadow._', part: 1 },
+        { slug: 'his-picture', title: 'Elegie V: His Picture', heading: 'ELEGIE V.', part: 2 },
+        { slug: 'the-autumnall', title: 'Elegie IX: The Autumnall', heading: 'ELEGIE IX.', part: 2 },
+        { slug: 'going-to-bed', title: 'Elegie XIX: Going to Bed', heading: '_Going to Bed._', part: 2 },
+        { slug: 'satyre-iii', title: 'Satyre III', heading: '_Satyre III._', part: 3 },
+        { slug: 'thou-hast-made-me', title: 'Holy Sonnet I: Thou hast made me', heading: 'I.', after: '_Holy Sonnets._', part: 4 },
+        { slug: 'as-due-by-many-titles', title: 'Holy Sonnet II: As due by many titles', heading: 'II.', after: '_Holy Sonnets._', part: 4 },
+        { slug: 'o-might-those-sighes', title: 'Holy Sonnet III: O might those sighes and teares', heading: 'III.', after: '_Holy Sonnets._', part: 4 },
+        { slug: 'oh-my-blacke-soule', title: 'Holy Sonnet IV: Oh my blacke Soule', heading: 'IV.', after: '_Holy Sonnets._', part: 4 },
+        { slug: 'i-am-a-little-world', title: 'Holy Sonnet V: I am a little world', heading: 'V.', after: '_Holy Sonnets._', part: 4 },
+        { slug: 'this-is-my-playes-last-scene', title: 'Holy Sonnet VI: This is my playes last scene', heading: 'VI.', after: '_Holy Sonnets._', part: 4 },
+        { slug: 'at-the-round-earths-imagind-corners', title: 'Holy Sonnet VII: At the round earths imagin\'d corners', heading: 'VII.', after: '_Holy Sonnets._', part: 4 },
+        { slug: 'if-faithfull-soules', title: 'Holy Sonnet VIII: If faithfull soules', heading: 'VIII.', after: '_Holy Sonnets._', part: 4 },
+        { slug: 'if-poysonous-mineralls', title: 'Holy Sonnet IX: If poysonous mineralls', heading: 'IX.', after: '_Holy Sonnets._', part: 4 },
+        { slug: 'death-be-not-proud', title: 'Holy Sonnet X: Death be not proud', heading: 'X.', after: '_Holy Sonnets._', part: 4 },
+        { slug: 'spit-in-my-face', title: 'Holy Sonnet XI: Spit in my face', heading: 'XI.', after: '_Holy Sonnets._', part: 4 },
+        { slug: 'why-are-wee-by-all-creatures', title: 'Holy Sonnet XII: Why are wee by all creatures', heading: 'XII.', after: '_Holy Sonnets._', part: 4 },
+        { slug: 'what-if-this-present', title: 'Holy Sonnet XIII: What if this present', heading: 'XIII.', after: '_Holy Sonnets._', part: 4 },
+        { slug: 'batter-my-heart', title: 'Holy Sonnet XIV: Batter my heart', heading: 'XIV.', after: '_Holy Sonnets._', part: 4 },
+        { slug: 'wilt-thou-love-god', title: 'Holy Sonnet XV: Wilt thou love God', heading: 'XV.', after: '_Holy Sonnets._', part: 4 },
+        { slug: 'father-part-of-his-double-interest', title: 'Holy Sonnet XVI: Father, part of his double interest', heading: 'XVI.', after: '_Holy Sonnets._', part: 4 },
+        { slug: 'since-she-whom-i-lovd', title: 'Holy Sonnet XVII: Since she whom I lov\'d', heading: 'XVII.', after: '_Holy Sonnets._', part: 4 },
+        { slug: 'show-me-deare-christ', title: 'Holy Sonnet XVIII: Show me deare Christ', heading: 'XVIII.', after: '_Holy Sonnets._', part: 4 },
+        { slug: 'oh-to-vex-me', title: 'Holy Sonnet XIX: Oh, to vex me', heading: 'XIX.', after: '_Holy Sonnets._', part: 4 },
+        { slug: 'goodfriday-1613-riding-westward', title: 'Goodfriday, 1613. Riding Westward', heading: '_Goodfriday_, 1613. _Riding Westward._', part: 5 },
+        { slug: 'a-hymne-to-christ', title: 'A Hymne to Christ, at the Authors last going into Germany', heading: '_A Hymne to Christ, at the Authors last going into Germany._', part: 5 },
+        { slug: 'hymne-to-god-my-god', title: 'Hymne to God my God, in my sicknesse', heading: '_Hymne to God my God, in my sicknesse._', part: 5 },
+        { slug: 'a-hymne-to-god-the-father', title: 'A Hymne to God the Father', heading: '_A Hymne to God the Father:_', part: 5 },
+          ],
+        },
+      ],
+      license: 'Public domain',
+      licenseUrl: 'https://creativecommons.org/publicdomain/mark/1.0/',
+      /** [care] Shown with the text. Keep the edition named. */
+      credit: 'Donne’s poems as edited by Herbert J. C. Grierson, The Poems of John Donne (Oxford, 1912), in its original spelling. Converted for Utenat; the words and punctuation are not altered.',
+    },
+
+    milton: {
+      /** [safe] The library's name as shown. */
+      title: 'Milton',
+      /** [fixed] How the converter reads the source (scripts/convert-poems.ts). */
+      format: 'paradise-lost',
+      /** [safe] What one section is called. */
+      sectionNoun: 'book',
+      /** [fixed] The public-domain text: the 1674 second edition in modern spelling, as transcribed. */
+      sourceDir: 'sources/gutenberg',
+      outDir: 'libraries/milton',
+      parts: [],
+      works: [
+        {
+          source: 'pg26.txt',
+          slug: 'paradise-lost',
+          title: 'Paradise Lost',
+          author: 'John Milton',
+          /** [fixed] Lines per book in the 1674 text; the conversion fails on any other count. */
+          expectLines: [798, 1055, 742, 1015, 907, 912, 640, 653, 1189, 1104, 901, 649],
+          /**
+           * [care] Lines removed from the source, each with the exact text and why.
+           * The conversion fails if the text is not where a removal says.
+           */
+          removals: [
+            {
+              section: 3,
+              line: 35,
+              text: 'Thy sovran command, that Man should find grace;',
+              why: 'A transcription error: the line belongs about 110 lines later (after “O Father, gracious was that word which clos’d”), and is repeated here between “So were I equall’d with them in renown,” and “Blind Thamyris, and blind Maeonides,”. Without it Book III has its 742 lines; Wikisource’s copy of the same transcription has the same extra line.',
+            },
+          ],
+        },
+      ],
+      license: 'Public domain',
+      licenseUrl: 'https://creativecommons.org/publicdomain/mark/1.0/',
+      /** [care] Shown with the text. Say what was changed, if anything ever is. */
+      credit: 'Paradise Lost in the twelve-book text of 1674, in modern spelling. Converted for Utenat; the words and punctuation are not altered, except one line repeated by mistake in Book III, removed.',
     },
   },
 
@@ -294,7 +431,7 @@ const config = {
      * [safe] Paths that must answer 200, before and after a release goes live. Add a
      * path when a new kind of page appears (a play's reading view, for example).
      */
-    smokePaths: ['/', '/200.html', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/apple-touch-icon.png', '/version.json', '/shakespeare/macbeth/1.7'],
+    smokePaths: ['/', '/200.html', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/apple-touch-icon.png', '/version.json', '/shakespeare/macbeth/1.7', '/donne/poems/the-flea', '/milton/paradise-lost/1'],
     /**
      * [fixed] The Forge site's id, used in its nginx include and log lines. It
      * changes only if the site is deleted and created again in Forge.

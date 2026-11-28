@@ -1,0 +1,15 @@
+{
+  "_about": "Quick jumps to famous lines, by poem and the words of the line as printed. Checked by core/famous.test.ts.",
+  "poems": [
+    { "title": "For Godsake hold your tongue", "who": "The Canonization", "speaker": "", "scene": "the-canonization", "find": "For Godsake hold your tongue, and let me love" },
+    { "title": "Busie old foole, unruly Sunne", "who": "The Sunne Rising", "speaker": "", "scene": "the-sunne-rising", "find": "Busie old foole, unruly Sunne" },
+    { "title": "Goe, and catche a falling starre", "who": "Song", "speaker": "", "scene": "goe-and-catche-a-falling-starre", "find": "Goe, and catche a falling starre" },
+    { "title": "Stiffe twin compasses", "who": "A Valediction: forbidding mourning", "speaker": "", "scene": "a-valediction-forbidding-mourning", "find": "If they be two, they are two so" },
+    { "title": "A bracelet of bright haire about the bone", "who": "The Relique", "speaker": "", "scene": "the-relique", "find": "A bracelet of bright haire about the bone" },
+    { "title": "Doubt wisely", "who": "Satyre III", "speaker": "", "scene": "satyre-iii", "find": "To stand inquiring right, is not to stray" },
+    { "title": "Death be not proud", "who": "Holy Sonnet X", "speaker": "", "scene": "death-be-not-proud", "find": "Death be not proud" },
+    { "title": "Batter my heart", "who": "Holy Sonnet XIV", "speaker": "", "scene": "batter-my-heart", "find": "Batter my heart, three person'd God" },
+    { "title": "At the round earths imagin’d corners", "who": "Holy Sonnet VII", "speaker": "", "scene": "at-the-round-earths-imagind-corners", "find": "At the round earths imagin'd corners" },
+    { "title": "Wilt thou forgive that sinne", "who": "A Hymne to God the Father", "speaker": "", "scene": "a-hymne-to-god-the-father", "find": "Wilt thou forgive that sinne" }
+  ]
+}

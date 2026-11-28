@@ -4,8 +4,8 @@ import { lineAnchor, sectionIndex, sectionRows, sectionSlug } from './layout.ts'
 import type { Row, Segment } from './layout.ts'
 import { loadWork } from './work.ts'
 
-const works = ['macbeth', 'hamlet', 'king-lear', 'as-you-like-it', 'richard-ii', 'richard-iii']
-  .map(slug => loadWork(JSON.parse(readFileSync(`libraries/shakespeare/${slug}.json`, 'utf8'))))
+const works = [...['macbeth', 'hamlet', 'king-lear', 'as-you-like-it', 'richard-ii', 'richard-iii'].map(s => `shakespeare/${s}`), 'donne/poems', 'milton/paradise-lost']
+  .map(key => loadWork(JSON.parse(readFileSync(`libraries/${key}.json`, 'utf8'))))
 const macbeth = works[0]!
 const hamlet = works[1]!
 

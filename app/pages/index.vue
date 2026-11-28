@@ -2,9 +2,17 @@
 import utenat from '~~/utenat.config'
 import { listTexts, progressFor } from '~/storage/repo'
 
-// The phase 1 library. The plays open once the reader exists (milestone 4).
-const library = utenat.libraries.shakespeare
-const works = library.works
+// Every library in utenat.config.ts, in its order, then your own texts.
+const libraries = Object.entries(utenat.libraries).map(([id, l]) => ({
+  id,
+  title: l.title,
+  credit: l.credit,
+  license: l.license,
+  licenseUrl: l.licenseUrl,
+  works: (l.works as readonly { slug: string, title: string, author: string }[]).map(w => ({ ...w, key: `${id}/${w.slug}` })),
+}))
+const works = libraries.flatMap(l => l.works)
+const num = (i: number) => String(i + 1).padStart(2, '0')
 
 /** Saved progress per work, read from this browser's storage once the page is open. */
 const progress = ref<Record<string, number>>({})
@@ -13,11 +21,11 @@ const texts = ref<Awaited<ReturnType<typeof listTexts>>>()
 onMounted(async () => {
   const db = useDb()
   texts.value = await listTexts(db)
-  const entries = await Promise.all(works.map(async w => [w.slug, (await progressFor(db, `shakespeare/${w.slug}`)).passages] as const))
+  const entries = await Promise.all(works.map(async w => [w.key, (await progressFor(db, w.key)).passages] as const))
   progress.value = Object.fromEntries(entries)
 })
-const caption = (slug: string) => {
-  const n = progress.value[slug]
+const caption = (key: string) => {
+  const n = progress.value[key]
   if (n === undefined) return ''
   return n === 0 ? 'Nothing saved yet' : `${n} ${n === 1 ? 'passage' : 'passages'} saved`
 }
@@ -29,17 +37,20 @@ useHead({ title: 'Library · Utenat' })
   <div class="app">
     <TopBar location="Library" />
     <main class="library">
-      <h1 class="label">01 · {{ library.title }}</h1>
-      <ol class="works">
-        <li v-for="(work, i) in works" :key="work.title" class="work">
-          <span class="n">{{ String(i + 1).padStart(2, '0') }}</span>
-          <NuxtLink class="title" :to="`/shakespeare/${work.slug}`">{{ work.title }}</NuxtLink>
-          <span class="author">{{ work.author }}</span>
-          <span class="saved" :data-testid="`progress-${work.slug}`">{{ caption(work.slug) }}</span>
-        </li>
-      </ol>
+      <h1 class="sr-only">Library</h1>
+      <section v-for="(lib, k) in libraries" :key="lib.id" :aria-labelledby="`lib-${lib.id}`">
+        <h2 :id="`lib-${lib.id}`" class="label">{{ num(k) }} · {{ lib.title }}</h2>
+        <ol class="works">
+          <li v-for="(work, i) in lib.works" :key="work.key" class="work">
+            <span class="n">{{ num(i) }}</span>
+            <NuxtLink class="title" :to="`/${work.key}`">{{ work.title }}</NuxtLink>
+            <span class="author">{{ work.author }}</span>
+            <span class="saved" :data-testid="`progress-${work.slug}`">{{ caption(work.key) }}</span>
+          </li>
+        </ol>
+      </section>
       <section aria-labelledby="mine-label">
-        <h2 id="mine-label" class="label">02 · {{ utenat.mine.title }}</h2>
+        <h2 id="mine-label" class="label">{{ num(libraries.length) }} · {{ utenat.mine.title }}</h2>
         <ol v-if="texts?.length" class="works">
           <li v-for="(t, i) in texts" :key="t.id" class="work">
             <span class="n">{{ String(i + 1).padStart(2, '0') }}</span>
@@ -53,9 +64,9 @@ useHead({ title: 'Library · Utenat' })
       <BackupNudge />
       <AddToHomeScreen />
       <p class="tools"><NuxtLink to="/backup">Backup and restore</NuxtLink></p>
-      <p class="credit">
-        {{ library.credit }}
-        <a :href="library.licenseUrl">{{ library.license }}</a>.
+      <p v-for="lib in libraries" :key="lib.id" class="credit">
+        {{ lib.credit }}
+        <a :href="lib.licenseUrl">{{ lib.license }}</a>.
       </p>
     </main>
   </div>
