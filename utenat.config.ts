@@ -509,6 +509,8 @@ const config = {
     /** [safe] Printed lines before and after the selection sent with it as context. */
     contextBefore: 20,
     contextAfter: 4,
+    /** [safe] The most characters of context on each side, whatever the line count (long prose lines). */
+    contextChars: 2000,
     /** [safe] The most characters a selection may have, to keep a mistaken select-all from costing money. */
     maxSelection: 6000,
     /**

@@ -22,18 +22,30 @@ describe('Modern meaning: the request', () => {
   })
 
   it('says where it is from, with context before and after, inside the scene only', () => {
-    const p = meaningPrompt({ work: hamlet, selected, sectionName: 'Act 3, Scene 1', contextBefore: 3, contextAfter: 2 })
+    const p = meaningPrompt({ work: hamlet, selected, sectionName: 'Act 3, Scene 1', contextBefore: 3, contextAfter: 2, contextChars: 2000 })
     expect(p.startsWith('From Hamlet by William Shakespeare, Act 3, Scene 1.')).toBe(true)
     expect(p).toContain('Context before (for understanding only):\nKING: Than is my deed to my most painted word.\nO heavy burden!\nPOLONIUS: I hear him coming. Let’s withdraw, my lord.')
     expect(p).toContain('Selected words to put into modern English:\nHAMLET: To be or not to be')
     expect(p).toContain('Context after (for understanding only):\nHAMLET: No more—and by a sleep to say we end')
-    const atStart = meaningPrompt({ work: hamlet, selected: wholeLines(hamlet, line('3.1.1'), line('3.1.1')), sectionName: '', contextBefore: 5, contextAfter: 0 })
+    const atStart = meaningPrompt({ work: hamlet, selected: wholeLines(hamlet, line('3.1.1'), line('3.1.1')), sectionName: '', contextBefore: 5, contextAfter: 0, contextChars: 2000 })
     expect(atStart).not.toContain('Context before') // nothing from the previous scene
   })
 
   it('sends only the selected words of a partly selected line', () => {
-    const p = meaningPrompt({ work: hamlet, selected: [{ line: first, text: 'To be or not to be' }], sectionName: 'Act 3, Scene 1', contextBefore: 0, contextAfter: 0 })
+    const p = meaningPrompt({ work: hamlet, selected: [{ line: first, text: 'To be or not to be' }], sectionName: 'Act 3, Scene 1', contextBefore: 0, contextAfter: 0, contextChars: 2000 })
     expect(p.endsWith('Selected words to put into modern English:\nHAMLET: To be or not to be')).toBe(true)
+  })
+})
+
+describe('Modern meaning: the context budget', () => {
+  it('keeps the context within its character budget, the lines nearest the selection first', () => {
+    const first = line('3.1.64')
+    const p = meaningPrompt({ work: hamlet, selected: wholeLines(hamlet, first, first), sectionName: '', contextBefore: 20, contextAfter: 20, contextChars: 60 })
+    const before = p.split('Context before (for understanding only):\n')[1]!.split('\n\n')[0]!
+    expect(before.length).toBeLessThanOrEqual(60)
+    expect(before.endsWith('POLONIUS: I hear him coming. Let’s withdraw, my lord.')).toBe(true)
+    const after = p.split('Context after (for understanding only):\n')[1]!
+    expect(after.length).toBeLessThanOrEqual(60)
   })
 })
 

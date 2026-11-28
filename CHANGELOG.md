@@ -10,6 +10,8 @@ All notable changes to Utenat are recorded here. The format follows [Keep a Chan
   - Providers: Anthropic and OpenAI. The model defaults to each provider's cheapest (Claude Haiku 5.5; GPT-5 nano), and can be changed.
   - With no key, a key the provider rejects, or no credit, it says so and links to Settings. Your own texts are never sent unless you allow it.
   - One press in the dialog turns it off everywhere; Settings turns it back on.
+- Modern meaning errors show everything the provider said: HTTP status, error type and code, its message word for word, the request id, the model, and the full response, with a plain summary, what to do next, and Copy error details.
+- Your own texts: the consent to send them is kept per browser (outside backups, so a backup file cannot switch it on), decided from the text being sent, and checked again just before any call. Context around a selection is capped in characters as well as lines.
 - **Settings** (`/settings`, linked in the top bar): Modern meaning on or off, provider, model with its prices, the API key per provider, your own texts allowed or not, a usage and approximate-cost count per model (with reset), text size and spacing, and backup.
   - API keys are kept only in this browser (localStorage): never in IndexedDB, so never in a backup file (tested), and sent only to their own provider.
 - The content security policy allows `https://api.anthropic.com` and `https://api.openai.com`, the only hosts beyond this site, for Modern meaning alone. Re-paste the nginx config into Forge.

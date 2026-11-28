@@ -3,14 +3,16 @@ import utenat from '~~/utenat.config'
 import { MEANING_SYSTEM, asScript, meaningPrompt } from '../../core/meaning.ts'
 import type { LinePart } from '../../core/meaning.ts'
 import type { Work } from '../../core/work.ts'
-import { MeaningProblem } from '~/composables/useMeaning'
+import { MeaningProblem, modelFor } from '~/composables/useMeaning'
 
 /**
  * Modern meaning (utenat.config.ts, meaning): the selected words put into plain
  * present-day English by the reader's chosen provider, with their own API key.
  * A modal on desktop, a sheet on the phone, like the line menu.
  */
-const props = defineProps<{ work: Work, parts: LinePart[], sectionName: string, mine: boolean }>()
+const props = defineProps<{ work: Work, parts: LinePart[], sectionName: string }>()
+/** Your own text, decided from the text being sent, not from page metadata that may not have loaded. */
+const mine = computed(() => props.work.file.work.library === 'mine' || props.work.file.work.kind === 'text')
 const open = defineModel<boolean>('open', { required: true })
 
 const cfg = utenat.meaning
@@ -29,7 +31,7 @@ async function ask() {
   await m.ready()
   answer.value = undefined
   problem.value = undefined
-  if (props.mine && !m.allowMine.value) {
+  if (mine.value && !m.allowMine.value) {
     problem.value = new MeaningProblem('other', 'Modern meaning is off for your own texts, so they are never sent anywhere. You can allow it in Settings.')
     state.value = 'problem'
     return
@@ -41,7 +43,7 @@ async function ask() {
   }
   state.value = 'asking'
   try {
-    answer.value = await m.ask(MEANING_SYSTEM, meaningPrompt({ work: props.work, selected: props.parts, sectionName: props.sectionName, contextBefore: cfg.contextBefore, contextAfter: cfg.contextAfter }))
+    answer.value = await m.ask(MEANING_SYSTEM, meaningPrompt({ work: props.work, selected: props.parts, sectionName: props.sectionName, contextBefore: cfg.contextBefore, contextAfter: cfg.contextAfter, contextChars: cfg.contextChars }), { mine: mine.value })
     state.value = 'done'
   }
   catch (e) {
@@ -57,7 +59,27 @@ async function turnOff() {
   await m.setOn(false)
   open.value = false
 }
-const needsSettings = computed(() => problem.value && ['no-key', 'bad-key', 'credit'].includes(problem.value.kind) || (props.mine && !m.allowMine.value))
+/** What to do next, by kind of problem. */
+const hint = computed(() => ({
+  'bad-key': 'Check the key in Settings: it may be mistyped, revoked, or for another provider.',
+  'credit': 'Add credit or raise the spending limit in your provider account, then try again.',
+  'rate': 'Your provider is limiting how often your key may be used. Wait a minute and press Ask again.',
+  'refused': 'Try a shorter or different selection.',
+  'network': 'Check your connection and press Ask again.',
+} as Record<string, string>)[problem.value?.kind ?? ''] ?? '')
+const modelName = computed(() => modelFor(m.provider.value, m.models.value).name)
+const copied = ref(false)
+async function copyDetail() {
+  const p = problem.value
+  if (!p) return
+  try {
+    await navigator.clipboard.writeText(JSON.stringify({ summary: p.message, model: modelName.value, ...p.detail }, null, 2))
+    copied.value = true
+    setTimeout(() => (copied.value = false), 2500)
+  }
+  catch { /* clipboard refused: the details are on screen to copy by hand */ }
+}
+const needsSettings = computed(() => problem.value && ['no-key', 'bad-key', 'credit'].includes(problem.value.kind) || (mine.value && !m.allowMine.value))
 </script>
 
 <template>
@@ -81,7 +103,25 @@ const needsSettings = computed(() => problem.value && ['no-key', 'bad-key', 'cre
         <div v-else-if="state === 'problem' && problem" class="problem" role="alert">
           <p>{{ problem.message }}</p>
           <p v-if="problem.kind === 'no-key'">Add your key in Settings to use it. You pay your provider for each use, usually a small fraction of a cent.</p>
+          <p v-if="hint" class="hint">{{ hint }}</p>
         </div>
+
+        <section v-if="state === 'problem' && problem?.detail" class="detail" aria-label="Error details">
+          <h3 class="dlabel">What {{ problem.detail.provider }} said</h3>
+          <dl>
+            <template v-if="problem.detail.status"><dt>HTTP status</dt><dd>{{ problem.detail.status }}</dd></template>
+            <template v-if="problem.detail.type"><dt>Error type</dt><dd>{{ problem.detail.type }}</dd></template>
+            <template v-if="problem.detail.code"><dt>Error code</dt><dd>{{ problem.detail.code }}</dd></template>
+            <template v-if="problem.detail.message"><dt>Message</dt><dd>{{ problem.detail.message }}</dd></template>
+            <template v-if="problem.detail.requestId"><dt>Request id</dt><dd>{{ problem.detail.requestId }}</dd></template>
+            <dt>Provider and model</dt><dd>{{ problem.detail.provider }}, {{ modelName }}</dd>
+          </dl>
+          <template v-if="problem.detail.body">
+            <h3 class="dlabel">Full response</h3>
+            <pre class="raw" tabindex="0">{{ problem.detail.body }}</pre>
+          </template>
+          <button type="button" class="secondary" @click="copyDetail">{{ copied ? 'Copied' : 'Copy error details' }}</button>
+        </section>
 
         <div class="actions">
           <NuxtLink v-if="needsSettings" to="/settings" class="primary" @click="open = false">Open Settings →</NuxtLink>
@@ -101,6 +141,14 @@ const needsSettings = computed(() => problem.value && ['no-key', 'bad-key', 'cre
 .status { margin: 0; color: var(--mu); }
 .byline { margin: 0; font-size: 12px; color: var(--mu); }
 .problem p { margin: 0 0 6px; font-weight: 600; }
+.problem .hint { font-weight: 400; color: var(--mu); }
+/* The provider's full answer: everything it said, so the reader can see the cause. */
+.detail { display: flex; flex-direction: column; gap: 8px; align-items: flex-start; border: var(--rule-w) solid var(--ol); padding: var(--s3); }
+.dlabel { margin: 0; font-family: var(--mono); font-size: 12px; font-weight: 400; color: var(--mu); text-transform: uppercase; letter-spacing: .06em; }
+.detail dl { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; font-size: 14px; }
+.detail dt { color: var(--mu); }
+.detail dd { margin: 0; font-family: var(--mono); overflow-wrap: anywhere; }
+.raw { margin: 0; max-height: 12rem; width: 100%; overflow: auto; padding: 8px; background: var(--bg); border: var(--rule-w) solid var(--ru); font-family: var(--mono); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .actions { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: center; }
 .primary { display: inline-flex; align-items: center; min-height: var(--target); padding: 0 20px; background: var(--ac); color: var(--ai); border: var(--rule-w) solid var(--ac-outline); font-weight: 800; text-decoration: none; }
 .secondary { min-height: var(--target); padding: 0 16px; background: transparent; color: var(--fg); border: var(--rule-w) solid var(--fg); font: inherit; font-weight: 700; cursor: pointer; }

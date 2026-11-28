@@ -118,14 +118,67 @@ test('with OpenAI chosen, it asks OpenAI’s cheapest model with that key', asyn
   expect(seen[0]!.body.model).toBe('gpt-5-nano')
 })
 
-test('a key the provider rejects says so, and points to Settings', async ({ page }) => {
+test('a key the provider rejects says so, shows everything the provider said, and points to Settings', async ({ page }) => {
   const seen: Seen[] = []
   await fakeAnthropic(page, seen, 401)
   await saveKey(page, 'Anthropic', 'sk-ant-wrong')
   await askAboutToBe(page)
   const dialog = page.getByRole('dialog')
-  await expect(dialog.getByRole('alert')).toContainText('Anthropic did not accept this API key')
+  await expect(dialog.getByRole('alert')).toContainText('Anthropic did not accept this API key. Anthropic said: “invalid x-api-key”')
+  const detail = dialog.getByRole('region', { name: 'Error details' })
+  await expect(detail.getByText('What Anthropic said')).toBeVisible()
+  await expect(detail.locator('dd', { hasText: /^401$/ })).toBeVisible()
+  await expect(detail.locator('dd', { hasText: 'authentication_error' })).toBeVisible()
+  await expect(detail.locator('dd', { hasText: 'invalid x-api-key' })).toBeVisible()
+  await expect(detail.locator('dd', { hasText: 'Anthropic, Claude Haiku 5.5' })).toBeVisible()
+  await expect(detail.locator('pre')).toContainText('"type": "authentication_error"')
   await expect(dialog.getByRole('link', { name: 'Open Settings →' })).toBeVisible()
+})
+
+test('an OpenAI account out of credit shows OpenAI’s own code and message', async ({ page }) => {
+  await page.route('https://api.openai.com/**', async (route: Route) => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors })
+    await route.fulfill({
+      status: 429,
+      headers: { ...cors, 'x-request-id': 'req_test123', 'Access-Control-Expose-Headers': 'x-request-id' },
+      contentType: 'application/json',
+      body: JSON.stringify({ error: { message: 'You exceeded your current quota, please check your plan and billing details.', type: 'insufficient_quota', param: null, code: 'insufficient_quota' } }),
+    })
+  })
+  await saveKey(page, 'OpenAI', 'sk-openai-broke')
+  await askAboutToBe(page)
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('alert')).toContainText('Your OpenAI account cannot pay for this request. OpenAI said: “You exceeded your current quota')
+  const detail = dialog.getByRole('region', { name: 'Error details' })
+  await expect(detail.locator('dd', { hasText: /^429$/ })).toBeVisible()
+  await expect(detail.locator('dd', { hasText: /^insufficient_quota$/ }).first()).toBeVisible()
+  await expect(detail.locator('dd', { hasText: 'req_test123' })).toBeVisible()
+})
+
+test('a provider that cannot be reached is named, with the browser’s own error', async ({ page }) => {
+  await page.route('https://api.anthropic.com/**', route => route.abort('internetdisconnected'))
+  await saveKey(page, 'Anthropic', 'sk-ant-offline')
+  await askAboutToBe(page)
+  const dialog = page.getByRole('dialog')
+  await expect(dialog.getByRole('alert')).toContainText('Could not reach Anthropic.')
+  await expect(dialog.getByRole('region', { name: 'Error details' })).toContainText('The browser could not reach the provider')
+})
+
+test('your own text is never sent without your consent, even with a key', async ({ page }) => {
+  const seen: Seen[] = []
+  await fakeAnthropic(page, seen)
+  await saveKey(page, 'Anthropic', 'sk-ant-test-key')
+  await page.goto('/mine/new')
+  await page.getByRole('textbox', { name: 'Title' }).fill('Mine')
+  await page.getByRole('textbox', { name: 'Author' }).fill('Me')
+  await page.getByRole('textbox', { name: 'The text' }).fill('I knew these people.\nThese two people.')
+  await page.getByRole('button', { name: 'Add to My texts →' }).click()
+  await expect(page).toHaveURL(/\/mine\/[a-km-np-z2-9]{8}$/)
+  await page.locator('[id="1"]').waitFor()
+  await page.getByRole('button', { name: 'Line 1: options' }).click()
+  await page.getByRole('menuitem', { name: 'Modern meaning of this line' }).click()
+  await expect(page.getByRole('dialog').getByRole('alert')).toContainText('off for your own texts')
+  expect(seen).toEqual([])
 })
 
 test('one press turns Modern meaning off everywhere, and Settings turns it back on', async ({ page }) => {

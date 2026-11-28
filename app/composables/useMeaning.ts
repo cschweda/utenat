@@ -13,6 +13,12 @@ export type ProviderId = keyof typeof cfg.providers & string
 export const providerIds = Object.keys(cfg.providers) as ProviderId[]
 
 const KEY_PREFIX = 'utenat-api-key-'
+/**
+ * Consent to send your own texts: kept in this browser's localStorage like the keys, so a
+ * backup file (which anyone could edit) can never switch it on. Only the exact value
+ * "true" counts.
+ */
+const MINE_CONSENT = 'utenat-meaning-mine'
 
 export interface Usage {
   /** When the tally was started or last reset. */
@@ -25,7 +31,7 @@ const emptyUsage = (): Usage => ({ since: new Date().toISOString().slice(0, 10),
 const on = ref(true)
 const provider = ref<ProviderId>(cfg.defaultProvider as ProviderId)
 const models = ref<Record<string, string>>({})
-const allowMine = ref(!cfg.mineOffByDefault)
+const allowMine = ref(false)
 const usage = ref<Usage>(emptyUsage())
 const keys = ref<Record<string, string>>({})
 let loaded: Promise<void> | undefined
@@ -35,11 +41,11 @@ function load(): Promise<void> {
   loaded ??= (async () => {
     const db = useDb()
     for (const p of providerIds) keys.value[p] = localStorage.getItem(KEY_PREFIX + p) ?? ''
-    ;[on.value, provider.value, models.value, allowMine.value, usage.value] = await Promise.all([
+    allowMine.value = localStorage.getItem(MINE_CONSENT) === 'true'
+    ;[on.value, provider.value, models.value, usage.value] = await Promise.all([
       getSetting(db, 'meaningOn', true),
       getSetting(db, 'meaningProvider', cfg.defaultProvider as ProviderId),
       getSetting(db, 'meaningModels', {} as Record<string, string>),
-      getSetting(db, 'meaningMine', !cfg.mineOffByDefault),
       getSetting(db, 'meaningUsage', emptyUsage()),
     ])
     if (!providerIds.includes(provider.value)) provider.value = cfg.defaultProvider as ProviderId
@@ -53,12 +59,35 @@ export function modelFor(p: ProviderId, chosen: Record<string, string> = models.
   return list.find(m => m.id === chosen[p]) ?? cheapestModel(list)
 }
 
-/** Why a meaning could not be fetched, in words the reader can act on. */
+/** Everything the provider said about a failure, shown to the reader in full. */
+export interface ProblemDetail {
+  provider: string
+  /** HTTP status, when there was a response. */
+  status?: number
+  /** The provider's error type ("authentication_error", "insufficient_quota", …). */
+  type?: string | null
+  /** A more specific code, when the provider gives one. */
+  code?: string | null
+  /** The provider's own message, word for word. */
+  message?: string | null
+  /** The provider's id for the request: what its support asks for. */
+  requestId?: string | null
+  /** The whole response body, as received. */
+  body?: string
+}
+
+/** Why a meaning could not be fetched: a summary in plain words, and the provider's full answer. */
 export class MeaningProblem extends Error {
-  constructor(readonly kind: 'no-key' | 'bad-key' | 'credit' | 'rate' | 'refused' | 'network' | 'other', message: string) {
+  constructor(
+    readonly kind: 'no-key' | 'bad-key' | 'credit' | 'rate' | 'refused' | 'network' | 'other',
+    message: string,
+    readonly detail?: ProblemDetail,
+  ) {
     super(message)
   }
 }
+
+const NETWORK_HELP = 'The browser could not reach the provider: no internet connection, the provider down, or a network, firewall, or browser extension blocking the request.'
 
 async function askAnthropic(key: string, model: string, system: string, prompt: string) {
   const { default: Anthropic } = await import('@anthropic-ai/sdk')
@@ -73,23 +102,42 @@ async function askAnthropic(key: string, model: string, system: string, prompt: 
       output_config: { effort: cfg.effort },
       messages: [{ role: 'user', content: prompt }],
     } as Parameters<typeof client.messages.create>[0]) as import('@anthropic-ai/sdk').default.Message
-    if (msg.stop_reason === 'refusal') throw new MeaningProblem('refused', 'The model declined to answer for this passage.')
+    if (msg.stop_reason === 'refusal') {
+      const d = (msg as unknown as { stop_details?: { category?: string | null, explanation?: string | null } }).stop_details
+      throw new MeaningProblem('refused', 'The model declined to answer for this passage.', { provider: 'Anthropic', type: 'refusal', code: d?.category, message: d?.explanation, requestId: (msg as unknown as { _request_id?: string })._request_id, body: JSON.stringify(msg, null, 2) })
+    }
     const text = msg.content.flatMap(b => (b.type === 'text' ? [b.text] : [])).join('').trim()
     return { text, input: msg.usage.input_tokens, output: msg.usage.output_tokens }
   }
   catch (e) {
     if (e instanceof MeaningProblem) throw e
-    if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) throw new MeaningProblem('bad-key', 'Anthropic did not accept this API key.')
-    if (e instanceof Anthropic.RateLimitError) throw new MeaningProblem('rate', 'Anthropic says too many requests: wait a moment and try again.')
-    if (e instanceof Anthropic.BadRequestError && /credit|billing|balance/i.test(e.message)) throw new MeaningProblem('credit', 'Your Anthropic account has no credit left for API use.')
-    if (e instanceof Anthropic.APIConnectionError) throw new MeaningProblem('network', 'Could not reach Anthropic. Are you online?')
-    if (e instanceof Anthropic.APIError) throw new MeaningProblem('other', `Anthropic answered with an error: ${e.message}`)
-    throw new MeaningProblem('other', String(e))
+    if (e instanceof Anthropic.APIConnectionError) {
+      const cause = (e as { cause?: unknown }).cause
+      throw new MeaningProblem('network', 'Could not reach Anthropic.', { provider: 'Anthropic', message: `${e.message}${cause ? ` (${String((cause as Error).message ?? cause)})` : ''}. ${NETWORK_HELP}` })
+    }
+    if (e instanceof Anthropic.APIError) {
+      const detail: ProblemDetail = {
+        provider: 'Anthropic',
+        status: e.status,
+        type: e.type,
+        code: e.errorCode,
+        message: e.apiMessage ?? e.message,
+        requestId: e.requestID,
+        body: e.error ? JSON.stringify(e.error, null, 2) : undefined,
+      }
+      const said = detail.message ? ` Anthropic said: “${detail.message}”` : ''
+      if (e instanceof Anthropic.AuthenticationError || e instanceof Anthropic.PermissionDeniedError) throw new MeaningProblem('bad-key', `Anthropic did not accept this API key.${said}`, detail)
+      if (e instanceof Anthropic.RateLimitError) throw new MeaningProblem('rate', `Anthropic is limiting requests: wait a moment and try again.${said}`, detail)
+      if (/credit|billing|balance|quota/i.test(`${e.errorCode ?? ''} ${detail.message ?? ''}`)) throw new MeaningProblem('credit', `Your Anthropic account cannot pay for this request.${said}`, detail)
+      throw new MeaningProblem('other', `Anthropic answered with an error${e.status ? ` (HTTP ${e.status})` : ''}.${said}`, detail)
+    }
+    throw new MeaningProblem('other', `Something went wrong asking Anthropic: ${String(e)}`, { provider: 'Anthropic', message: String(e) })
   }
 }
 
 async function askOpenAI(key: string, model: string, system: string, prompt: string) {
   let res: Response
+  const provider = 'OpenAI'
   try {
     res = await fetch(`${cfg.providers.openai!.api}/v1/chat/completions`, {
       method: 'POST',
@@ -102,20 +150,42 @@ async function askOpenAI(key: string, model: string, system: string, prompt: str
       }),
     })
   }
-  catch {
-    throw new MeaningProblem('network', 'Could not reach OpenAI. Are you online?')
+  catch (e) {
+    throw new MeaningProblem('network', 'Could not reach OpenAI.', { provider, message: `${String((e as Error).message ?? e)}. ${NETWORK_HELP}` })
   }
-  const body = await res.json().catch(() => ({})) as {
-    error?: { message?: string, code?: string }
+  const raw = await res.text().catch(() => '')
+  let body: {
+    error?: { message?: string, type?: string, code?: string | null, param?: string | null }
     choices?: { message?: { content?: string | null, refusal?: string | null } }[]
     usage?: { prompt_tokens?: number, completion_tokens?: number }
+  } = {}
+  try {
+    body = JSON.parse(raw)
   }
-  if (res.status === 401 || res.status === 403) throw new MeaningProblem('bad-key', 'OpenAI did not accept this API key.')
-  if (body.error?.code === 'insufficient_quota') throw new MeaningProblem('credit', 'Your OpenAI account has no credit left for API use.')
-  if (res.status === 429) throw new MeaningProblem('rate', 'OpenAI says too many requests: wait a moment and try again.')
-  if (!res.ok) throw new MeaningProblem('other', `OpenAI answered with an error: ${body.error?.message ?? res.status}`)
+  catch { /* not JSON: shown below as received */ }
+  const detail: ProblemDetail = {
+    provider,
+    status: res.status,
+    type: body.error?.type,
+    code: body.error?.code,
+    message: body.error?.message,
+    requestId: res.headers.get('x-request-id'),
+    body: (() => {
+      try {
+        return JSON.stringify(JSON.parse(raw), null, 2)
+      }
+      catch {
+        return raw
+      }
+    })(),
+  }
+  const said = detail.message ? ` OpenAI said: “${detail.message}”` : ''
+  if (res.status === 401 || res.status === 403) throw new MeaningProblem('bad-key', `OpenAI did not accept this API key.${said}`, detail)
+  if (body.error?.code === 'insufficient_quota' || /billing|quota|credit/i.test(`${body.error?.type ?? ''}`)) throw new MeaningProblem('credit', `Your OpenAI account cannot pay for this request.${said}`, detail)
+  if (res.status === 429) throw new MeaningProblem('rate', `OpenAI is limiting requests: wait a moment and try again.${said}`, detail)
+  if (!res.ok) throw new MeaningProblem('other', `OpenAI answered with an error (HTTP ${res.status}).${said}`, detail)
   const m = body.choices?.[0]?.message
-  if (m?.refusal) throw new MeaningProblem('refused', 'The model declined to answer for this passage.')
+  if (m?.refusal) throw new MeaningProblem('refused', 'The model declined to answer for this passage.', { ...detail, type: 'refusal', message: m.refusal })
   return { text: (m?.content ?? '').trim(), input: body.usage?.prompt_tokens ?? 0, output: body.usage?.completion_tokens ?? 0 }
 }
 
@@ -152,9 +222,10 @@ export function useMeaning() {
       models.value = { ...models.value, [p]: id }
       await setSetting(useDb(), 'meaningModels', models.value)
     },
-    async setAllowMine(v: boolean) {
-      allowMine.value = v
-      await setSetting(useDb(), 'meaningMine', v)
+    setAllowMine(v: boolean) {
+      allowMine.value = v === true
+      if (allowMine.value) localStorage.setItem(MINE_CONSENT, 'true')
+      else localStorage.removeItem(MINE_CONSENT)
     },
     setKey(p: ProviderId, key: string) {
       const k = key.trim()
@@ -167,8 +238,10 @@ export function useMeaning() {
       await setSetting(useDb(), 'meaningUsage', usage.value)
     },
     /** Asks the chosen provider; records the call's tokens and approximate cost. */
-    async ask(system: string, prompt: string): Promise<{ text: string, model: { id: string, name: string }, provider: string }> {
+    async ask(system: string, prompt: string, opts: { mine: boolean }): Promise<{ text: string, model: { id: string, name: string }, provider: string }> {
       await load()
+      // Checked here as well as in the dialog: your own texts are never sent without consent.
+      if (opts.mine && !allowMine.value) throw new MeaningProblem('other', 'Modern meaning is off for your own texts, so they are never sent anywhere. You can allow it in Settings.')
       const p = provider.value
       const key = keys.value[p]
       if (!key) throw new MeaningProblem('no-key', `Modern meaning uses your own ${cfg.providers[p]!.name} API key, and none is set in this browser.`)
