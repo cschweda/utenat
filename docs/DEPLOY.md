@@ -2,7 +2,7 @@
 
 Utenat is static files. Laravel Forge builds them on the droplet on every push to `main`, and nginx serves them. `rebuild.sh` at the root of the repository does the work: it builds, checks the new release on a spare port, and switches a `live` symlink to it only if every check passes. Run `./rebuild.sh --help` for the details.
 
-State on 28 November 2026: the old Netlify teaser site has been deleted, so utenat.com serves nothing until the steps below are done. DNS is at DNSimple. The repository is not yet on GitHub.
+State on 28 November 2026: the old Netlify teaser site has been deleted, so utenat.com serves nothing until the steps below are done. DNS is at DNSimple. The repository is public at <https://github.com/cschweda/utenat>; step 1 is done.
 
 ## Order
 
@@ -17,7 +17,7 @@ Steps 2 and 3 don't depend on each other. Do DNS first, so it propagates while y
 
 ## 1. GitHub
 
-Create `cschweda/utenat` (public, since the code is MIT) and push `main`. Forge deploys from it.
+Done: <https://github.com/cschweda/utenat>, public, default branch `main`. Forge deploys from it.
 
 ## 2. DNSimple
 

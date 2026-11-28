@@ -25,11 +25,12 @@ Decisions made and questions still open, so a new session can pick up where the 
 - Play data will be served from `/data/` with a content hash in each file name, so nginx can cache it for a year (decide the exact naming in milestone 2).
 
 - 2026-11-28: the Netlify teaser site was deleted at Chris's request. utenat.com serves nothing until the droplet is set up (`docs/DEPLOY.md`).
+- 2026-11-28: the repository is public at https://github.com/cschweda/utenat.
 - Deploys: Forge Quick Deploy on push to `main` runs `rebuild.sh`. Static releases, checked before the `live` symlink switches, with version.json for verification.
 
 ## Open
 
-- The GitHub repository `cschweda/utenat` doesn't exist yet; Forge needs it.
+- DNSimple and Forge setup for utenat.com: steps 2 to 6 in `docs/DEPLOY.md`.
 
 - Editions for Donne and Milton: chosen at the start of milestone 9.
 - 
