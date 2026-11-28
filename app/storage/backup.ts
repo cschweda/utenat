@@ -57,6 +57,8 @@ export function parseBackup(text: string): Backup {
   for (const t of TABLES) {
     if (!Array.isArray(b.tables[t])) throw new BackupError(`This backup is incomplete: it has no ${t}.`)
   }
+  // Checked here, before anything is replaced (security audit 2026-11-28, R3).
+  if (typeof b.exported !== 'string' || Number.isNaN(new Date(b.exported).getTime())) throw new BackupError('This backup has no readable date: it may be damaged or edited.')
   return b as Backup
 }
 
@@ -70,15 +72,54 @@ export function summarize(b: Backup): { texts: number, passages: number, results
  * none of it. Rows are written as plain copies: IndexedDB cannot store a Vue reactive
  * proxy, which a backup held in a component's state would be.
  */
+const isBool = (v: unknown) => typeof v === 'boolean'
+const inRange = (r: { min: number, max: number }) => (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v >= r.min && v <= r.max
+const isStringMap = (v: unknown) => !!v && typeof v === 'object' && !Array.isArray(v)
+  && Object.entries(v).every(([k, x]) => k.length <= 64 && typeof x === 'string' && x.length <= 200)
+const providers = utenat.meaning.providers
+
+/**
+ * The settings a backup may restore, each with its check (security audit 2026-11-28, R1).
+ * Anything else in a backup's settings table is dropped: a backup file can be edited by
+ * anyone, so it must never carry consent (online voices, sending your own texts, API keys
+ * all live in localStorage, outside backups) or a value the app cannot use.
+ */
+export const RESTORABLE: Record<string, (v: unknown) => boolean> = {
+  textScale: inRange(utenat.reader.textScale),
+  lineSpacing: inRange(utenat.reader.lineSpacing),
+  voiceRate: inRange(utenat.voice.rate),
+  alternateVoices: isBool,
+  sayOnSelect: isBool,
+  voiceByLibrary: isStringMap,
+  secondVoiceByLibrary: isStringMap,
+  meaningOn: isBool,
+  meaningProvider: v => typeof v === 'string' && v in providers,
+  meaningModels: v => isStringMap(v) && Object.entries(v as Record<string, string>).every(([p, m]) => providers[p]?.models.some(x => x.id === m)),
+  meaningUsage: v => !!v && typeof v === 'object' && typeof (v as { since?: unknown }).since === 'string'
+    && Object.values((v as { byModel?: Record<string, unknown> }).byModel ?? {}).every(u => !!u && typeof u === 'object'
+      && ['calls', 'input', 'output', 'cost'].every(k => typeof (u as Record<string, unknown>)[k] === 'number' && (u as Record<string, number>)[k]! >= 0)),
+}
+
 export async function restoreBackup(db: UtenatDB, b: Backup): Promise<void> {
   const tables = JSON.parse(JSON.stringify(b.tables)) as Backup['tables']
+  tables.settings = (tables.settings as { key?: unknown, value?: unknown }[]).filter(r =>
+    typeof r?.key === 'string' && Object.hasOwn(RESTORABLE, r.key) && RESTORABLE[r.key]!(r.value)) as Backup['tables']['settings']
+  // A text in the texts table is always your own, whatever the file claims: its work is
+  // marked as yours, so nothing can pass it off as a bundled text (and around the
+  // consent that guards sending your own texts to an AI provider).
+  for (const row of tables.texts as { id: string, file?: { work?: Record<string, unknown> } }[]) {
+    if (row.file?.work) Object.assign(row.file.work, { id: `mine/${row.id}`, library: 'mine', kind: 'text' })
+  }
   await db.transaction('rw', TABLES.map(t => db.table(t)), async () => {
     for (const t of TABLES) {
       await db.table(t).clear()
       await db.table(t).bulkAdd(tables[t])
     }
   })
-  await markBackedUp(db, new Date(b.exported))
+  // The backup's own date was checked by parseBackup; fall back to now rather than fail
+  // after the tables are already replaced (security audit 2026-11-28, R3).
+  const at = new Date(b.exported)
+  await markBackedUp(db, Number.isNaN(at.getTime()) ? new Date() : at)
 }
 
 /** Whether to suggest a backup, and why: enough new results, or enough days since the last one. */

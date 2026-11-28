@@ -480,6 +480,8 @@ const config = {
         name: 'Anthropic',
         api: 'https://api.anthropic.com',
         keyUrl: 'https://platform.claude.com/settings/keys',
+        billingUrl: 'https://platform.claude.com/settings/billing',
+        limitsUrl: 'https://platform.claude.com/settings/limits',
         keyHint: 'sk-ant-…',
         models: [
           { id: 'claude-haiku-5-5', name: 'Claude Haiku 5.5', price: [0.10, 0.50] },
@@ -491,6 +493,8 @@ const config = {
         name: 'OpenAI',
         api: 'https://api.openai.com',
         keyUrl: 'https://platform.openai.com/api-keys',
+        billingUrl: 'https://platform.openai.com/settings/organization/billing/overview',
+        limitsUrl: 'https://platform.openai.com/settings/organization/limits',
         keyHint: 'sk-…',
         models: [
           { id: 'gpt-5-nano', name: 'GPT-5 nano', price: [0.05, 0.40] },
@@ -499,7 +503,7 @@ const config = {
           { id: 'gpt-6.2-sol', name: 'GPT-6.2 Sol', price: [2, 10] },
         ],
       },
-    } as Record<string, { name: string, api: string, keyUrl: string, keyHint: string, models: { id: string, name: string, price: [number, number] }[] }>,
+    } as Record<string, { name: string, api: string, keyUrl: string, billingUrl: string, limitsUrl: string, keyHint: string, models: { id: string, name: string, price: [number, number] }[] }>,
     /** [safe] The provider chosen until the reader picks one. */
     defaultProvider: 'anthropic',
     /** [safe] How hard the model thinks: 'low' | 'medium' | 'high'. Higher is slower and costs more. */
@@ -588,6 +592,12 @@ const config = {
       'X-Content-Type-Options': 'nosniff',
       'Referrer-Policy': 'no-referrer',
       'Permissions-Policy': 'camera=(), geolocation=(), microphone=()',
+      // [care] HTTPS only, remembered for a year: visitors keep API keys in this site's
+      // storage, so it must never load over plain HTTP. No includeSubDomains or preload:
+      // both are hard to undo. (Security audit 2026-11-28, B1.)
+      'Strict-Transport-Security': 'max-age=31536000',
+      // [safe] No other site's window can keep a handle on this one. (Audit 2026-11-28, B2.)
+      'Cross-Origin-Opener-Policy': 'same-origin',
     } as Record<string, string>,
     /**
      * [fixed] Cache-Control. Build assets and play data have content hashes in their

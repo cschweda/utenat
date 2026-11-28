@@ -129,6 +129,18 @@ Same grid as the reader. The rail: the passage's title and span, "Back to the sc
 
 Recite leaves hidden lines empty, with the cursor on the line being said. Hide draws hidden words as underlined boxes about their width; level 2 keeps the first letter (and a leading apostrophe). Lines already said, cues, and stage directions are in `--mu`; the line being said has the panel color.
 
+### Internal pages
+
+Settings, Backup, Add a text, Security, and Technical details follow the library page: a **page head** (`PageHead`: a mono label, the title at 64px weight 800, a lead in `--mu`), then numbered **shelves** (`Shelf`: a 2px `--fg` rule across the page; a 17rem left column with the number, the name at 36px weight 800, and a mono byline; the content in the right column, at most 46rem). Shelves stack below 900px. Dark by default, like every page.
+
+### Top bar
+
+The wordmark, where you are (mono), then **Security**, **Technical**, **Settings**, and the theme button. Below 760px the links and the theme button fold into **Menu** (three bars and the word, with `aria-expanded`): a panel under the bar, the links at 24px weight 800, the current one marked by an accent bar; it closes on Escape (focus back on Menu) and when a link is followed. The phone reader keeps its own bar; the same pages are linked from its scenes sheet.
+
+### Security and Technical details
+
+Security: how your API key is kept (and what no web page can protect against), what leaves your browser, the audits (the newest open, older ones in a closed `details`, each finding with its severity, issue, fix, status, and commit), and how to report a problem. The record is `security/audits.json`, which also writes the README's Security section. Technical details: Mermaid diagrams (drawn in the page's colors, redrawn on a theme change, each with a text description), the tools, and the AI usage policy.
+
 ### Modern meaning and Settings
 
 The selection bar gains **Modern meaning** (between Listen again and Learn this) while it is on; each line's and speech's menu offers "Modern meaning of this line/speech", the keyboard and screen-reader way in. It opens a modal (a sheet on the phone): the selected words, muted, beside a 3px `--ol` rule; then the meaning at 20px; then a mono byline naming the model and provider, "on your API key", and the caveat. Problems (no key, a rejected key, no credit, your own text not allowed) are an alert with **Open Settings →** in the accent. **Turn Modern meaning off** sits at the right of every state.

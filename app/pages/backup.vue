@@ -79,17 +79,14 @@ const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyl
   <div class="app">
     <TopBar location="Backup" />
     <main class="page">
-      <h1 class="title">Backup</h1>
-      <p class="lead">Everything you make in Utenat is kept in this browser only: your texts, passages, beats, and progress. A browser can lose it, and a phone's Home Screen app keeps its own copy, separate from the browser. A backup is one file you keep, and restore on any device.</p>
+      <PageHead label="Utenat · Backup" title="Backup">Everything you make in Utenat is kept in this browser only: your texts, passages, beats, and progress. A browser can lose it, and a phone's Home Screen app keeps its own copy, separate from the browser. A backup is one file you keep, and restore on any device.</PageHead>
 
-      <section class="block" aria-labelledby="save-h">
-        <h2 id="save-h" class="label">01 · Save a backup</h2>
+      <Shelf id="save" n="01" title="Save a backup" byline="Downloaded to this device; nothing uploaded">
         <p>Downloads one file to this device. Nothing is uploaded.</p>
         <button type="button" class="primary" @click="download">Download a backup</button>
-      </section>
+      </Shelf>
 
-      <section class="block" aria-labelledby="restore-h">
-        <h2 id="restore-h" class="label">02 · Restore</h2>
+      <Shelf id="restore" n="02" title="Restore" byline="Replaces everything in this browser">
         <p>Replaces everything in this browser with what the backup holds.</p>
         <label class="field">
           <span class="label">A backup file</span>
@@ -99,7 +96,7 @@ const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyl
           <p>This backup, from {{ when(summary.exported) }}, holds {{ summary.texts }} {{ summary.texts === 1 ? 'text' : 'texts' }}, {{ summary.passages }} {{ summary.passages === 1 ? 'passage' : 'passages' }}, and {{ summary.results }} drill results.</p>
           <button type="button" class="primary" @click="restore">{{ confirm ? 'Press again to replace everything in this browser' : 'Restore this backup' }}</button>
         </div>
-      </section>
+      </Shelf>
 
       <p v-if="done" class="done" role="status">{{ done }}</p>
       <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
@@ -110,11 +107,8 @@ const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyl
 
 <style scoped>
 .app { min-height: 100vh; display: flex; flex-direction: column; }
-.page { padding: var(--s10); max-width: 44rem; display: flex; flex-direction: column; gap: var(--s6); }
-.title { margin: 0; font-size: 40px; font-weight: 800; font-stretch: 85%; letter-spacing: -.02em; }
-.lead { margin: 0; color: var(--mu); }
-.block { border-top: var(--rule-w) solid var(--ru); padding-top: var(--s4); display: flex; flex-direction: column; gap: var(--s3); align-items: flex-start; }
-.block p { margin: 0; }
+.page { padding: var(--s10); max-width: 80rem; display: flex; flex-direction: column; gap: var(--s10); }
+.page p { margin: 0; }
 .label { margin: 0; font-family: var(--mono); font-size: var(--fs-label); font-weight: 400; color: var(--mu); text-transform: uppercase; letter-spacing: .08em; }
 .field { display: flex; flex-direction: column; gap: 6px; }
 input[type="file"] { min-height: var(--target); color: var(--fg); font: inherit; font-size: 14px; }

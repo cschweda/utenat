@@ -12,7 +12,10 @@ export function nginxConf(): string {
   const { headers, deploy } = utenat
   const id = deploy.forgeSiteId
   const add = (name: string, value: string) => `add_header ${name} "${value}" always;`
+  // The year-long cache only for a file that exists: a 404 is answered before the
+  // cache is raised, so it stays "no-cache" (security audit 2026-11-28, B3).
   const longLocations = headers.cache.longPaths.map(p => `location ${p} {
+    if (!-f $request_filename) { return 404; }
     set $utenat_cache "${headers.cache.long}";
     try_files $uri =404;
 }`).join('\n')

@@ -89,6 +89,75 @@ pnpm convert      # rebuild libraries/shakespeare from the Folger XML
 - **Accessibility:** the target is WCAG 2.2 AA. Every action works from the keyboard, nothing depends on selecting text with a pointer, and axe runs on every build.
 - **Privacy:** there are no accounts and no analytics. The page is only allowed to talk to utenat.com, a rule the browser enforces, and nothing you write or drill leaves your device.
 
+## Security
+
+<!-- security-audits:start (written by `pnpm security-readme` from security/audits.json; do not edit by hand) -->
+Every security audit and what was done about each finding is kept in `security/audits.json` and shown on the site's [Security page](https://utenat.com/security).
+
+### Latest: Red and blue team audit, 2026-11-28 (7 fixed, 1 open, 1 mitigated, 1 accepted)
+
+No HTML injection and no way for an API key to leak were found. Ten findings: the most serious was that a crafted backup file could switch on online voices for your own texts. Seven are fixed, one mitigated, one accepted; one waits for the nginx config to be pasted into Forge.
+
+*Method:* Red team: an independent reviewer with the code and a threat model but not the authors' view of it, attacking the app, the backup format, the API-key handling, the headers and live server, the deploy script, and the supply chain, with proofs of concept run locally. Blue team: dependency audit, live header and TLS checks, then every finding fixed, tested, and recorded here. *Scope:* The whole repository at e44fbb7 and the live site (GET and HEAD only): app/, core/, scripts/, rebuild.sh, utenat.config.ts, the generated nginx config.
+
+| | Severity | Issue | Fix | Status |
+| --- | --- | --- | --- | --- |
+| R1 | medium | **A crafted backup could switch on online voices for your own texts** Restoring a backup wrote its settings unchecked, and Say it trusted any value: a file sent to you could turn on online voices (and voices for your own texts), choose a vendor voice, pick the most expensive AI model, fake the usage count, or set a text size that made the reader unusable. Proven with a proof of concept against the real restore code. | The online-voice consents moved to localStorage with an exact "true" check, like the API keys and the own-text consent, so no file can carry them. A restore now accepts only known settings, each checked for type and range, and drops everything else; text size and spacing are clamped when loaded. Unit-tested with a doctored backup. | fixed |
+| R2 | medium | **The live server runs an older nginx config** utenat.com still sends the earlier headers: no HSTS (Strict-Transport-Security), no Cross-Origin-Opener-Policy, a content security policy that blocks Modern meaning, and 404s under /_nuxt/ and /data/ cached for a year. Without HSTS, a first visit over a hostile network could be served a look-alike page asking for a key. | HSTS (one year, no preload) and Cross-Origin-Opener-Policy added to the config; the year-long cache now applies only to files that exist. Every deploy now compares the live security headers with the config and fails loudly when they differ. Takes effect when deploy/nginx/utenat.conf is pasted into Forge. | open |
+| R3 | medium | **A damaged backup could empty the browser and then say nothing changed** A backup whose date could not be read was accepted; after replacing every table, recording the date failed, and the page reported that nothing in the browser had changed. | A backup without a readable date is refused before anything is touched, and the restore never fails after the tables are replaced. Unit-tested. | fixed |
+| R4 | medium | **Rollback could make a failed release live** A release that failed its checks was kept for inspection under the same name pattern as good ones, and rebuild.sh --rollback chose the newest release that was not live, so it could publish the failed one; rolling back twice flipped between two releases. | A failed release is renamed with .failed; rollback chooses the newest good release older than the live one, so repeated rollbacks go further back; failed releases are pruned separately. Tested on sample release directories. | fixed |
+| R5 | low | **Scripts allowed with 'unsafe-inline'** The content security policy allowed any inline script. No injection point was found, but if one ever appeared the policy would not stop it. | Every generated page now carries its own policy naming the SHA-256 hash of each of its inline scripts (an import map, the color-mode loader, Nuxt's config), without 'unsafe-inline'. The browser enforces it alongside the header, so only the build's own inline scripts can run. Browser-tested on every page, with a check for policy violations. | fixed |
+| R6 | low | **The pnpm used at deploy was not pinned by hash** Corepack downloads pnpm on the droplet by version only. | package.json pins pnpm 12.16.1 by its SHA-512 hash, so Corepack verifies what it downloads. | fixed |
+| R7 | info | **The deploy check server took its host from the environment** scripts/serve-static.mjs listens on 127.0.0.1 unless HOST says otherwise; a HOST=0.0.0.0 in the droplet's environment would have exposed the pre-switch check. | rebuild.sh starts it with HOST=127.0.0.1 explicitly. | fixed |
+| R8 | info | **Copied error details can quote part of a rejected key** A provider's answer to a rejected key may quote a few of its characters, and Copy error details copies the provider's answer in full. | Shown on purpose (the reader asked for every detail of an error); a note beside the button now says so. The full key is never shown or copied. | mitigated |
+| R9 | info | **Two statements in the design document did not match the app** docs/DESIGN.md said live explanation is announced "at first use" (it is disclosed where the key is entered), and did not mention the diagnostic headers the Anthropic SDK adds to each request. | Both corrected in docs/DESIGN.md. | fixed |
+| R10 | info | **Build-time-only issues** The source files' SHA-256 hashes are recorded but not checked by the converters; pnpm audit reports one moderate advisory (minimatch, GHSA-g3hv-75wg-m249) reached only through the build tools (nitropack's archiver), never shipped to the browser. | Accepted: the sources are committed and reviewed in git, and the build only ever uses its own glob patterns. Revisit when the build tools update. | accepted |
+
+*Checked and held up:*
+
+- No HTML injection: no v-html, innerHTML, eval, or new Function in app/ or core/ (the Mermaid diagrams on the Technical page are drawn in strict mode from fixed text in the page); pasted texts, backup titles, model answers, and provider errors are all rendered as text.
+- API keys: only in localStorage or sessionStorage, never in IndexedDB or a backup, never in the page, URLs, or logs; no-referrer and noopener on outside links.
+- A backup cannot point AI requests at another server: the provider and model are checked against the configured lists.
+- No prototype pollution through a backup file.
+- No request to any other origin from any page (Playwright), and no content security policy violations.
+- The static server refused every path traversal tried (../, %2e%2e, ..%2f, %00, bad escapes).
+- nginx: every header on every response including errors; dotfiles denied; the repository, logs, and lock files are outside the web root.
+- rebuild.sh: no eval; branch names and commit messages are never executed; one deploy at a time; the live switch is atomic.
+- Supply chain: every package pinned by integrity hash; only esbuild may run install scripts.
+- No secrets anywhere in the git history.
+- Say it never uses the browser's default voice, and online voices are off by default.
+
+<details>
+<summary><strong>Modern meaning review, 2026-11-28</strong> (4 fixed)</summary>
+
+Four findings, all about keeping a visitor's own pasted texts from being sent to an AI provider without consent, and about the size of what is sent. All fixed the same day.
+
+*Method:* Automated security review of the commits that added Modern meaning (live calls to Anthropic and OpenAI on the visitor's own API key). *Scope:* app/composables/useMeaning.ts, app/components/MeaningDialog.vue, core/meaning.ts, the reader page.
+
+| | Severity | Issue | Fix | Status |
+| --- | --- | --- | --- | --- |
+| M1 | medium | **Own-text consent restorable from a backup file** The consent to send your own texts was an ordinary setting, so a crafted backup file, once restored, could switch it on. | The consent is kept per browser in localStorage, like the API keys, outside backups; only the exact value "true" counts. | fixed ([e44fbb7](https://github.com/cschweda/utenat/commit/e44fbb7)) |
+| M2 | medium | **Own-text check could fail open while the page loaded** Whether a text was your own came from page metadata that loads separately; until it arrived, a pasted text looked like a bundled one. | Decided from the text being sent, and checked again inside the call itself. | fixed ([e44fbb7](https://github.com/cschweda/utenat/commit/e44fbb7)) |
+| M3 | medium | **Own text could be passed off as a bundled one** A crafted backup could store one of your own texts labelled as a Shakespeare play, and the consent check trusted the label. | The check also uses the address the text was opened at (/mine/…), which no file can forge; restoring a backup forces every stored text's label back to "your own". Unit-tested. | fixed |
+| M4 | low | **Context sent with a selection had no size cap** Context was limited by line count only; very long prose lines could send far more text than intended. | Capped in characters as well (meaning.contextChars), trimmed at line boundaries, nearest the selection kept. Unit-tested. | fixed ([e44fbb7](https://github.com/cschweda/utenat/commit/e44fbb7)) |
+
+</details>
+
+<details>
+<summary><strong>Say it and deploy review, 2026-11-28</strong> (2 fixed)</summary>
+
+Two findings, both fixed the same day.
+
+*Method:* Automated security review of the commits for milestone 5 (Say it) and the deploy check server. *Scope:* app/composables/useSayIt.ts, app/speech/engine.ts, scripts/serve-static.mjs.
+
+| | Severity | Issue | Fix | Status |
+| --- | --- | --- | --- | --- |
+| S1 | medium | **Say it could fall back to an online voice** Chrome loads its voice list late. Pressing Play before it arrived spoke with no voice set, and the browser's default can be an online voice, sending the text to the vendor without the opt-in. | Say it fails closed: it speaks only with a resolved, permitted voice, checked for every chunk, and says so when voices are still loading. Browser-tested. | fixed ([002a5c6](https://github.com/cschweda/utenat/commit/002a5c6)) |
+| S2 | low | **Deploy check server listened on every interface** The server rebuild.sh starts to check a release listened on all interfaces; a malformed URL escape crashed it; its path guard accepted a sibling directory sharing the root's prefix. | Bound to 127.0.0.1; a malformed URL answers 400; the path guard requires a separator after the root. | fixed ([a180163](https://github.com/cschweda/utenat/commit/a180163)) |
+
+</details>
+<!-- security-audits:end -->
+
 ## Licenses
 
 - **Code:** MIT; see `LICENSE`.

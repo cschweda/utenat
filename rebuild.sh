@@ -124,7 +124,12 @@ _on_exit() {
   case "$_stage" in
     preflight|build|release|release-check)
       echo "  The live site is unchanged: $(readlink "$LIVE" 2> /dev/null || echo 'nothing deployed yet')."
-      [ -n "$_new_release" ] && [ -d "$_new_release" ] && echo "  The failed release is left for inspection at: $_new_release" ;;
+      # Marked failed, so --rollback and pruning never take it for a good release
+      # (security audit 2026-11-28, R4).
+      if [ -n "$_new_release" ] && [ -d "$_new_release" ]; then
+        mv "$_new_release" "$_new_release.failed" 2> /dev/null && _new_release="$_new_release.failed"
+        echo "  The failed release is left for inspection at: $_new_release"
+      fi ;;
     switch)
       echo "  The switch may not have completed. Live now: $(readlink "$LIVE" 2> /dev/null || echo '?')"
       echo "  Roll back with: ./rebuild.sh --rollback" ;;
@@ -132,6 +137,10 @@ _on_exit() {
       echo "  The new release is live on the droplet, but $PUBLIC_URL does not serve it."
       echo "  It was NOT rolled back. Check nginx (deploy/nginx/utenat.conf) and DNS:"
       echo "    curl -s $PUBLIC_URL/version.json" ;;
+    public-headers)
+      echo "  The new release is live, but nginx is not sending the security headers in"
+      echo "  utenat.config.ts. Paste deploy/nginx/utenat.conf into Forge (Site, Edit Nginx"
+      echo "  configuration), then check: curl -sI $PUBLIC_URL/ | grep -i content-security" ;;
   esac
   [ -n "${LOG_FILE:-}" ] && echo "  Full log: $LOG_FILE"
   echo "====================================================================="
@@ -208,14 +217,19 @@ if [ "$MODE" = "check" ]; then
 fi
 [ "$_fail" -eq 0 ] || exit 1
 
+# Releases that passed their checks, newest first (a failed one ends in .failed).
+_good_releases() { ls -1d "$RELEASES"/*/ 2> /dev/null | sed 's:/$::' | grep -v '\.failed$' | sort -r; }
+
 # ---------------------------------------------------------------------
 # Rollback: point live at the release before the current one.
 # ---------------------------------------------------------------------
 if [ "$MODE" = "rollback" ]; then
   _stage="switch"
   _live="$(readlink "$LIVE" 2> /dev/null || true)"
-  _prev="$(ls -1d "$RELEASES"/*/ 2> /dev/null | sed 's:/$::' | sort -r | grep -vxF "$_live" | head -1 || true)"
-  [ -n "$_prev" ] || { echo "ERROR: no earlier release to roll back to."; exit 1; }
+  # The newest good release older than the live one: names start with a timestamp, and a
+  # release that failed its checks ends in .failed (security audit 2026-11-28, R4).
+  _prev="$(_good_releases | awk -v live="$_live" '$0 < live' | head -1 || true)"
+  [ -n "$_prev" ] || { echo "ERROR: no earlier good release to roll back to."; exit 1; }
   echo "Rolling back: $(basename "$_live") -> $(basename "$_prev")"
   _swap "$_prev" "$LIVE"
   touch "$_prev"
@@ -257,7 +271,7 @@ printf '{"version":"%s","commit":"%s","built":"%s"}\n' "$VERSION" "$SHA" "$(date
 # 4. Check the release before it goes live.
 # ---------------------------------------------------------------------
 _stage="release-check"
-node scripts/serve-static.mjs "$_new_release" "$CHECK_PORT" > "$_new_release.check.log" 2>&1 &
+HOST=127.0.0.1 node scripts/serve-static.mjs "$_new_release" "$CHECK_PORT" > "$_new_release.check.log" 2>&1 &
 _server_pid=$!
 _smoke "the new release on :$CHECK_PORT" "http://127.0.0.1:$CHECK_PORT" "$SHA"
 _stop_server
@@ -276,6 +290,17 @@ echo "Live: $(basename "$_new_release")"
 if [ -n "$PUBLIC_URL" ]; then
   _stage="public-check"
   _smoke "the public site at $PUBLIC_URL" "$PUBLIC_URL" "$SHA"
+  # The headers nginx sends must be the ones in utenat.config.ts. If not, the nginx config
+  # in Forge is out of date: paste deploy/nginx/utenat.conf (security audit 2026-11-28, R2).
+  _stage="public-headers"
+  _hdr() { curl -sI --max-time 10 "$PUBLIC_URL/" | tr -d '\r' | grep -i "^$1:" | head -1 | sed 's/^[^:]*: //'; }
+  _want_csp="$(cfg headers.contentSecurityPolicy '')"
+  _want_hsts="$(cfg headers.other.Strict-Transport-Security '')"
+  _drift=0
+  [ "$(_hdr Content-Security-Policy)" = "$_want_csp" ] || { echo "  Content-Security-Policy differs from utenat.config.ts"; echo "    live: $(_hdr Content-Security-Policy)"; _drift=1; }
+  [ -z "$_want_hsts" ] || [ "$(_hdr Strict-Transport-Security)" = "$_want_hsts" ] || { echo "  Strict-Transport-Security differs: live '$(_hdr Strict-Transport-Security)', expected '$_want_hsts'"; _drift=1; }
+  [ "$_drift" -eq 0 ] && echo "  Live security headers match utenat.config.ts."
+  [ "$_drift" -eq 0 ] || exit 1
 else
   echo "Public check skipped (UTENAT_PUBLIC_URL=none)."
 fi
@@ -285,9 +310,9 @@ fi
 # ---------------------------------------------------------------------
 _stage="cleanup"
 _live="$(readlink "$LIVE")"
-ls -1d "$RELEASES"/*/ 2> /dev/null | sed 's:/$::' | sort -r | tail -n +"$((KEEP + 1))" \
+{ _good_releases | tail -n +"$((KEEP + 1))"; ls -1d "$RELEASES"/*.failed 2> /dev/null | sort -r | tail -n +3; } \
   | while read -r _old; do
-      [ "$_old" = "$_live" ] && continue
+      [ -z "$_old" ] || [ "$_old" = "$_live" ] && continue
       echo "Pruning $(basename "$_old")"
       rm -rf "$_old"
     done

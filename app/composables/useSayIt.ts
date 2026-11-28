@@ -25,6 +25,9 @@ let turn = 0
 let lastSpeaker: number | undefined
 let started = false
 
+const ONLINE = 'utenat-voices-online'
+const ONLINE_MINE = 'utenat-voices-online-mine'
+
 function load() {
   if (started || !import.meta.client) return
   started = true
@@ -34,8 +37,11 @@ function load() {
   e.onVoicesChanged(refresh)
   const db = useDb()
   getSetting(db, 'voiceRate', rate.value).then(v => (rate.value = v))
-  getSetting(db, 'allowRemoteVoices', !utenat.voice.remoteVoicesOffByDefault).then(v => (allowRemote.value = v))
-  getSetting(db, 'allowRemoteVoicesMine', false).then(v => (allowRemoteMine.value = v))
+  // The consents to online voices are kept per browser, outside backups, so no file can
+  // switch them on (security audit 2026-11-28, R1). Only the exact value "true" counts.
+  allowRemote.value = localStorage.getItem(ONLINE) === 'true'
+  allowRemoteMine.value = localStorage.getItem(ONLINE_MINE) === 'true'
+  db.settings.bulkDelete(['allowRemoteVoices', 'allowRemoteVoicesMine']) // the old place: never read again
   getSetting<Record<string, string>>(db, 'voiceByLibrary', {}).then(v => (chosen.value = v))
   getSetting<Record<string, string>>(db, 'secondVoiceByLibrary', {}).then(v => (chosen2.value = v))
   getSetting(db, 'alternateVoices', alternate.value).then(v => (alternate.value = v))
@@ -176,9 +182,12 @@ export function useSayIt(library: Ref<string> | string = 'shakespeare') {
     setSetting(useDb(), 'voiceRate', rate.value)
   }
   function setAllowRemote(v: boolean, mine = false) {
-    if (mine) allowRemoteMine.value = v
-    else allowRemote.value = v
-    setSetting(useDb(), mine ? 'allowRemoteVoicesMine' : 'allowRemoteVoices', v)
+    const on = v === true
+    if (mine) allowRemoteMine.value = on
+    else allowRemote.value = on
+    const key = mine ? ONLINE_MINE : ONLINE
+    if (on) localStorage.setItem(key, 'true')
+    else localStorage.removeItem(key)
   }
   /** Says the preview sentence in a voice, to try it before choosing it. */
   function preview(v: VoiceInfo) {

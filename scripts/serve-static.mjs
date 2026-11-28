@@ -38,7 +38,7 @@ createServer(async (req, res) => {
   const long = cache.longPaths.some(p => url.startsWith(p))
   // Like nginx: hashed paths are the file or a plain 404, never the app shell.
   const path = await file(asked) ?? await file(join(asked, 'index.html')) ?? (long ? null : join(root, '200.html'))
-  if (!path) { res.writeHead(404, security).end(); return }
+  if (!path) { res.writeHead(404, { 'Cache-Control': cache.short, ...security }).end(); return }
   res.writeHead(200, { 'Content-Type': types[extname(path)] ?? 'application/octet-stream', 'Cache-Control': long ? cache.long : cache.short, ...security })
   res.end(await readFile(path))
 }).listen(port, host, () => console.log(`Serving ${root} on http://${host}:${port}`))

@@ -104,3 +104,51 @@ describe('backups', () => {
     expect(b.tables.settings.some(r => (r as { key: string }).key === 'lastBackup')).toBe(false)
   })
 })
+
+describe('a doctored backup', () => {
+  it('cannot pass one of your own texts off as a bundled one', async () => {
+    const db = new UtenatDB(`doctored-${Math.random()}`)
+    const file = { schema: 1, work: { id: 'shakespeare/hamlet', title: 'Not Hamlet', author: '', library: 'shakespeare', kind: 'play' } }
+    await restoreBackup(db, {
+      app: 'utenat', format: 1, schema: 1, exported: new Date().toISOString(),
+      tables: { settings: [], texts: [{ id: 'abcdefgh', title: 'Mine', author: '', created: '', file }], passages: [], beats: [], reviews: [], results: [] },
+    } as never)
+    const row = await db.texts.get('abcdefgh')
+    expect(row!.file.work).toMatchObject({ id: 'mine/abcdefgh', library: 'mine', kind: 'text' })
+  })
+})
+
+describe('a doctored backup’s settings (security audit 2026-11-28, R1)', () => {
+  it('cannot switch on online voices, send your own texts, or set impossible values; ordinary settings survive', async () => {
+    const db = new UtenatDB(`settings-${Math.random()}`)
+    await restoreBackup(db, {
+      app: 'utenat', format: 1, schema: 1, exported: new Date().toISOString(),
+      tables: {
+        settings: [
+          { key: 'allowRemoteVoices', value: true },
+          { key: 'allowRemoteVoicesMine', value: true },
+          { key: 'meaningMine', value: true },
+          { key: 'textScale', value: 1000 },
+          { key: 'meaningModels', value: { anthropic: 'some-unlisted-model' } },
+          { key: 'meaningProvider', value: 'evil' },
+          { key: 'sayOnSelect', value: 'yes' },
+          { key: '__proto__', value: { polluted: true } },
+          { key: 'lineSpacing', value: 1.2 },
+          { key: 'meaningProvider', value: 'openai' },
+        ],
+        texts: [], passages: [], beats: [], reviews: [], results: [],
+      },
+    } as never)
+    const keys = (await db.settings.toArray()).map(r => r.key).filter(k => k !== 'lastBackup').sort()
+    expect(keys).toEqual(['lineSpacing', 'meaningProvider'])
+    expect((await db.settings.get('meaningProvider'))!.value).toBe('openai')
+    expect(({} as Record<string, unknown>).polluted).toBeUndefined()
+  })
+})
+
+describe('a backup with a bad date (security audit 2026-11-28, R3)', () => {
+  it('is refused before anything in the browser is touched', () => {
+    const text = JSON.stringify({ app: 'utenat', format: 1, schema: 1, exported: 'not a date', tables: { settings: [], texts: [], passages: [], beats: [], reviews: [], results: [] } })
+    expect(() => parseBackup(text)).toThrow(/no readable date/)
+  })
+})

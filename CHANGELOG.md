@@ -6,6 +6,16 @@ All notable changes to Utenat are recorded here. The format follows [Keep a Chan
 
 ### Added
 
+- **Security page** (`/security`, in the top bar): how your API key is kept, honestly including what no web page can protect against; what leaves your browser; every security audit with its findings and fixes (the newest open, older ones collapsed); how to report a problem. The record is `security/audits.json`, which also writes the README's Security section (`pnpm security-readme`; a test keeps them in step).
+- **Technical details page** (`/technical`, in the top bar): Mermaid diagrams of how the app works, where the texts come from, the deploy, Modern meaning, and the review boxes; the tools; the AI usage policy.
+- **A red and blue team audit**, recorded on the Security page. Fixed: a crafted backup can no longer switch on online voices or set any setting it likes (restores accept only known, checked settings; consents live outside backups); a damaged backup is refused before anything changes; rollback never makes a failed release live; every page allows only its own inline scripts, by hash (no `'unsafe-inline'`); pnpm is pinned by hash; HSTS and Cross-Origin-Opener-Policy; 404s are no longer cached for a year; every deploy checks the live security headers against the config.
+- API keys: "Remember it on this device" can be unticked (forgotten when the browser closes); a saved key is shown only by its last four characters; links to each provider's keys, billing, and spending-limit pages.
+- The top bar folds into a Menu below 760px.
+
+### Changed
+
+- Settings, Backup, and Add a text use the library page's design: a large title, then numbered sections, each with a heavy rule and its name in a left column.
+
 - **Modern meaning.** Select words (or open a line's or speech's menu) and press Modern meaning: an AI model puts exactly those words into plain present-day English, using a few lines around them as context. It runs live, from the reader's own browser, on the reader's own API key, and the reader's provider bills them; Utenat holds no key and pays for nothing.
   - Providers: Anthropic and OpenAI. The model defaults to each provider's cheapest (Claude Haiku 5.5; GPT-5 nano), and can be changed.
   - With no key, a key the provider rejects, or no credit, it says so and links to Settings. Your own texts are never sent unless you allow it.

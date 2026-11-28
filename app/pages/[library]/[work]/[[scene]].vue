@@ -312,7 +312,7 @@ const menuItems = computed(() => {
           <SceneText :rows="rows" :target="target" :speaking="sayIt.speakingLines.value" :trouble="trouble" @menu="openMenu" />
         </div>
         <SelectionBar :root="sceneRoot" :work="work" :library="libraryId" @learn="learnSelection" @meaning="openMeaning" />
-        <MeaningDialog v-if="work && meaningParts.length" v-model:open="meaningOpen" :work="work" :parts="meaningParts" :section-name="sceneName" />
+        <MeaningDialog v-if="work && meaningParts.length" v-model:open="meaningOpen" :work="work" :parts="meaningParts" :section-name="sceneName" :library="libraryId" />
 
         <nav v-if="work" class="pager" :aria-label="`${cap(noun)}s before and after`">
           <NuxtLink v-if="prev" :to="prev.to" class="pg">← {{ prev.label }}</NuxtLink>

@@ -8,6 +8,7 @@ useHead({ title: `Settings · ${utenat.site.name}` })
 const cfg = utenat.meaning
 const m = useMeaning()
 const keyInput = ref('')
+const remember = ref(true)
 const saved = ref('')
 const confirmReset = ref(false)
 
@@ -27,9 +28,9 @@ const rows = computed(() => Object.entries(m.usage.value.byModel).map(([k, u]) =
 const total = computed(() => rows.value.reduce((a, r) => ({ calls: a.calls + r.calls, cost: a.cost + r.cost }), { calls: 0, cost: 0 }))
 
 function saveKey() {
-  m.setKey(p.value, keyInput.value)
+  m.setKey(p.value, keyInput.value, remember.value)
   keyInput.value = ''
-  saved.value = `Your ${prov.value.name} key is saved in this browser.`
+  saved.value = remember.value ? `Your ${prov.value.name} key is saved in this browser.` : `Your ${prov.value.name} key is saved in this browser until it is closed.`
 }
 function removeKey() {
   m.setKey(p.value, '')
@@ -50,10 +51,9 @@ const when = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(und
   <div class="app">
     <TopBar location="Settings" />
     <main class="page">
-      <h1 class="title">Settings</h1>
+      <PageHead label="Utenat · Settings" title="Settings">Modern meaning and your API keys, what they cost, and how the text looks. Everything here is kept in this browser.</PageHead>
 
-      <section class="block" aria-labelledby="meaning-h">
-        <h2 id="meaning-h" class="label">01 · {{ cfg.label }}</h2>
+      <Shelf id="meaning" n="01" :title="cfg.label" byline="Your own API key; your provider bills you">
         <label class="switch">
           <input type="checkbox" :checked="m.on.value" @change="m.setOn(($event.target as HTMLInputElement).checked)">
           <span class="switch-text">{{ cfg.label }} is <strong>{{ m.on.value ? 'on' : 'off' }}</strong></span>
@@ -80,16 +80,33 @@ const when = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(und
 
           <div class="field">
             <span id="key-l" class="label">{{ prov.name }} API key</span>
-            <p v-if="m.hasKey(p)" class="keyrow">
-              <span>A key is saved in this browser.</span>
+            <p v-if="m.keyInfo(p)" class="keyrow">
+              <span>A key ending <span class="mono">…{{ m.keyInfo(p)!.last4 }}</span> is saved {{ m.keyInfo(p)!.remembered ? 'in this browser' : 'until this browser is closed' }}.</span>
               <button type="button" class="link" @click="removeKey">Remove it</button>
             </p>
             <form class="keyrow" @submit.prevent="saveKey">
               <input v-model="keyInput" type="password" autocomplete="off" spellcheck="false" :placeholder="m.hasKey(p) ? 'Replace it with another key' : prov.keyHint" aria-labelledby="key-l">
               <button type="submit" class="primary small-btn" :disabled="!keyInput.trim()">Save key</button>
             </form>
-            <p class="mono small">Kept only in this browser: not in backups, not on any server. <a :href="prov.keyUrl" target="_blank" rel="noopener noreferrer">Get {{ article(prov.name) }} {{ prov.name }} key</a>, and consider a spending limit on it.</p>
+            <label class="check">
+              <input v-model="remember" type="checkbox">
+              <span>Remember it on this device. Untick on a shared computer: the key is then forgotten when this browser closes.</span>
+            </label>
+            <p class="mono small">Kept only in this browser, sent only to {{ prov.name }}: never to Utenat, never in a backup. <NuxtLink to="/security#your-api-key">How your key is kept</NuxtLink>.</p>
             <p v-if="saved" class="done" role="status">{{ saved }}</p>
+          </div>
+
+          <div class="field">
+            <span class="label">Where to get a key</span>
+            <ul class="vendors">
+              <li v-for="id in providerIds" :key="id">
+                <strong>{{ cfg.providers[id]!.name }}</strong>:
+                <a :href="cfg.providers[id]!.keyUrl" target="_blank" rel="noopener noreferrer">API keys</a> ·
+                <a :href="cfg.providers[id]!.billingUrl" target="_blank" rel="noopener noreferrer">billing and credit</a> ·
+                <a :href="cfg.providers[id]!.limitsUrl" target="_blank" rel="noopener noreferrer">spending limits</a>
+              </li>
+            </ul>
+            <p class="mono small">Make a key just for Utenat, and set a monthly spending limit with your provider: then the most any key can ever cost you is that limit.</p>
           </div>
 
           <label class="check">
@@ -97,10 +114,9 @@ const when = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(und
             <span>Also allow it on my own texts (they are sent to the provider when you ask)</span>
           </label>
         </template>
-      </section>
+      </Shelf>
 
-      <section class="block" aria-labelledby="usage-h">
-        <h2 id="usage-h" class="label">02 · Usage and cost</h2>
+      <Shelf id="usage" n="02" title="Usage and cost" byline="Approximate, counted in this browser">
         <p class="note">Approximate: the tokens your provider reported for each answer, times the prices listed above. Your provider's own billing is the real figure. Counted in this browser since {{ when(m.usage.value.since) }}.</p>
         <table v-if="rows.length" class="usage">
           <thead><tr><th scope="col">Model</th><th scope="col">Calls</th><th scope="col">Approx. cost</th></tr></thead>
@@ -111,17 +127,15 @@ const when = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(und
         </table>
         <p v-else class="mono small">No calls yet.</p>
         <button v-if="rows.length" type="button" class="link" @click="reset">{{ confirmReset ? 'Press again to set the count back to zero' : 'Reset the count' }}</button>
-      </section>
+      </Shelf>
 
-      <section class="block" aria-labelledby="text-h">
-        <h2 id="text-h" class="label">03 · Text</h2>
+      <Shelf id="text" n="03" title="Text" byline="Size and spacing in the reader">
         <TextSettings />
-      </section>
+      </Shelf>
 
-      <section class="block" aria-labelledby="backup-h">
-        <h2 id="backup-h" class="label">04 · Backup</h2>
+      <Shelf id="backup" n="04" title="Backup" byline="One file with everything you have made">
         <NuxtLink to="/backup" class="back">Backup and restore →</NuxtLink>
-      </section>
+      </Shelf>
 
       <NuxtLink to="/" class="back">← Back to the library</NuxtLink>
     </main>
@@ -130,10 +144,8 @@ const when = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(und
 
 <style scoped>
 .app { min-height: 100vh; display: flex; flex-direction: column; }
-.page { padding: var(--s10); max-width: 44rem; display: flex; flex-direction: column; gap: var(--s6); }
-.title { margin: 0; font-size: 40px; font-weight: 800; font-stretch: 85%; letter-spacing: -.02em; }
-.block { border-top: var(--rule-w) solid var(--ru); padding-top: var(--s4); display: flex; flex-direction: column; gap: var(--s4); align-items: flex-start; }
-.block p { margin: 0; }
+.page { padding: var(--s10); max-width: 80rem; display: flex; flex-direction: column; gap: var(--s10); }
+.page p { margin: 0; }
 .label { margin: 0; padding: 0; font-family: var(--mono); font-size: var(--fs-label); font-weight: 400; color: var(--mu); text-transform: uppercase; letter-spacing: .08em; }
 .note { color: var(--mu); }
 .note strong, .note em { color: var(--fg); }
@@ -155,6 +167,9 @@ select, input[type="password"] {
 .primary:disabled { opacity: .45; cursor: default; }
 .link { background: none; border: 0; padding: 0; color: var(--fg); text-decoration: underline; font: inherit; cursor: pointer; min-height: var(--target); }
 .done { font-weight: 600; }
+.vendors { margin: 0; padding-left: 1.2em; display: flex; flex-direction: column; gap: 6px; }
+.vendors a { color: var(--fg); }
+.small a { color: var(--fg); }
 .usage { border-collapse: collapse; width: 100%; font-size: 15px; }
 .usage th, .usage td { text-align: left; padding: 8px 0; border-bottom: var(--rule-w) solid var(--ru); }
 .usage thead th { font-family: var(--mono); font-size: 12px; font-weight: 400; color: var(--mu); text-transform: uppercase; letter-spacing: .06em; }

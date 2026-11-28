@@ -4,13 +4,13 @@
   "private": true,
   "type": "module",
   "license": "MIT",
-  "packageManager": "pnpm@12.16.1",
+  "packageManager": "pnpm@12.16.1+sha512.091d1dee7927575661b25dab3c2ae31cafc1c54d6b71ed6a6600cf0c1cb10434a447eae14015f1b23e2e6bedeed79df94a932e2164d2832280dce3fb32f656d1",
   "engines": {
     "node": ">=24"
   },
   "scripts": {
     "dev": "nuxt dev",
-    "generate": "nuxt generate",
+    "generate": "nuxt generate && node scripts/csp-hashes.ts",
     "serve": "node scripts/serve-static.mjs .output/public",
     "postinstall": "nuxt prepare",
     "typecheck": "nuxt typecheck",
@@ -18,13 +18,15 @@
     "test:e2e": "playwright test",
     "check": "pnpm typecheck && pnpm test && pnpm generate && pnpm test:e2e",
     "convert": "node scripts/convert-folger.ts && node scripts/convert-poems.ts",
-    "nginx-conf": "node scripts/nginx-conf.ts"
+    "nginx-conf": "node scripts/nginx-conf.ts",
+    "security-readme": "node scripts/security-readme.ts"
   },
   "dependencies": {
     "@anthropic-ai/sdk": "^1.14.0",
     "@iconify-json/lucide": "^1.2.160",
     "@nuxt/ui": "^4.13.1",
     "dexie": "^4.4.7",
+    "mermaid": "^12.4.0",
     "nuxt": "^4.7.0",
     "tailwindcss": "^4.3.5"
   },

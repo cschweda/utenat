@@ -66,9 +66,9 @@ async function add() {
   <div class="app">
     <TopBar :location="`${utenat.mine.title} / Add a text`" />
     <main class="page">
-      <h1 class="title">Add a text to learn</h1>
-      <p class="lead">A monologue, a poem, a speech: paste it in or choose a plain text file. It gets the same reader, Say it, and drills as a play. It stays in this browser and in your backup files, and is never sent anywhere.</p>
+      <PageHead :label="`Utenat · ${utenat.mine.title}`" title="Add a text">A monologue, a poem, a speech: paste it in or choose a plain text file. It gets the same reader, Say it, and drills as a play. It stays in this browser and in your backup files, and is never sent anywhere.</PageHead>
 
+      <Shelf id="text" n="01" title="Your text" byline="Kept exactly: every word, mark, and line break">
       <form class="form" @submit.prevent="add">
         <label class="field">
           <span class="label">Title</span>
@@ -94,16 +94,15 @@ async function add() {
           <NuxtLink to="/" class="cancel">Cancel</NuxtLink>
         </div>
       </form>
+      </Shelf>
     </main>
   </div>
 </template>
 
 <style scoped>
 .app { min-height: 100vh; display: flex; flex-direction: column; }
-.page { padding: var(--s10); max-width: 48rem; }
-.title { margin: 0 0 var(--s3); font-size: 40px; font-weight: 800; font-stretch: 85%; letter-spacing: -.02em; line-height: 1.05; }
-.lead { margin: 0 0 var(--s8); color: var(--mu); max-width: 40rem; }
-.form { display: flex; flex-direction: column; gap: var(--s4); }
+.page { padding: var(--s10); max-width: 80rem; display: flex; flex-direction: column; gap: var(--s10); }
+.form { display: flex; flex-direction: column; gap: var(--s4); width: 100%; }
 .field { display: flex; flex-direction: column; gap: 6px; }
 .label { font-family: var(--mono); font-size: var(--fs-label); color: var(--mu); text-transform: uppercase; letter-spacing: .08em; }
 input[type="text"], textarea {
@@ -118,5 +117,5 @@ input[type="file"] { min-height: var(--target); color: var(--fg); font: inherit;
 .add { min-height: 56px; padding: 0 24px; background: var(--ac); color: var(--ai); border: var(--rule-w) solid var(--ac-outline); font: inherit; font-size: 18px; font-weight: 800; cursor: pointer; }
 .add:disabled { opacity: .6; }
 .cancel { color: var(--fg); min-height: var(--target); display: inline-flex; align-items: center; }
-@media (max-width: 600px) { .page { padding: var(--s6) var(--s4); } .title { font-size: 30px; } }
+@media (max-width: 600px) { .page { padding: var(--s6) var(--s4); } }
 </style>

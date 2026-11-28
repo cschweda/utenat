@@ -15,8 +15,15 @@ test('the library opens in the dark theme with the self-hosted fonts', async ({ 
   await expectNoAxeViolations(page)
 })
 
+/** On a narrow screen the theme button is in the top bar's menu: open it first, as a person would. */
+async function openMenuIfFolded(page: import('@playwright/test').Page) {
+  const menu = page.getByRole('button', { name: 'Menu' })
+  if (await menu.isVisible()) await menu.click()
+}
+
 test('the theme switches to light and is remembered', async ({ page }) => {
   await page.goto('/')
+  await openMenuIfFolded(page)
   await page.getByRole('button', { name: /Switch to light/ }).click()
   await expect(page.locator('html')).toHaveAttribute('data-theme', 'light')
   await expect(page.locator('meta[name="theme-color"]')).toHaveAttribute('content', '#F4F4F2')
@@ -32,6 +39,7 @@ test('nothing is fetched from another origin', async ({ page, baseURL }) => {
   })
   await page.goto('/')
   await page.waitForLoadState('networkidle')
+  await openMenuIfFolded(page)
   await page.getByRole('button', { name: /Switch to/ }).click()
   await page.waitForLoadState('networkidle')
   expect(outside).toEqual([])

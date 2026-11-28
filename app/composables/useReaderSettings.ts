@@ -18,8 +18,10 @@ export function useReaderSettings() {
   if (!loaded && import.meta.client) {
     loaded = true
     const db = useDb()
-    getSetting(db, 'textScale', textScale.value).then((v) => { if (!touched.textScale) textScale.value = v })
-    getSetting(db, 'lineSpacing', lineSpacing.value).then((v) => { if (!touched.lineSpacing) lineSpacing.value = v })
+    // Clamped on load as well: a stored value is only a suggestion (security audit 2026-11-28, R1).
+    const ok = (v: unknown, r: Range) => (typeof v === 'number' && Number.isFinite(v) ? clamp(v, r) : r.default)
+    getSetting(db, 'textScale', textScale.value).then((v) => { if (!touched.textScale) textScale.value = ok(v, utenat.reader.textScale) })
+    getSetting(db, 'lineSpacing', lineSpacing.value).then((v) => { if (!touched.lineSpacing) lineSpacing.value = ok(v, utenat.reader.lineSpacing) })
   }
   function step(which: 'textScale' | 'lineSpacing', dir: 1 | -1) {
     const r = utenat.reader[which]

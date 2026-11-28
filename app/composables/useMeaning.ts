@@ -40,7 +40,7 @@ function load(): Promise<void> {
   if (!import.meta.client) return Promise.resolve()
   loaded ??= (async () => {
     const db = useDb()
-    for (const p of providerIds) keys.value[p] = localStorage.getItem(KEY_PREFIX + p) ?? ''
+    for (const p of providerIds) keys.value[p] = localStorage.getItem(KEY_PREFIX + p) ?? sessionStorage.getItem(KEY_PREFIX + p) ?? ''
     allowMine.value = localStorage.getItem(MINE_CONSENT) === 'true'
     ;[on.value, provider.value, models.value, usage.value] = await Promise.all([
       getSetting(db, 'meaningOn', true),
@@ -208,8 +208,14 @@ export function useMeaning() {
     models: readonly(models),
     allowMine: readonly(allowMine),
     usage: readonly(usage),
-    /** Whether the provider has a key saved in this browser. The key itself is never exposed to the page's state. */
+    /** Whether the provider has a key saved in this browser. The key itself is never shown again. */
     hasKey: (p: ProviderId = provider.value) => !!keys.value[p],
+    /** The saved key's last four characters, to tell keys apart, and where it is kept. */
+    keyInfo: (p: ProviderId = provider.value) => {
+      const k = keys.value[p] ?? ''
+      if (!k || !import.meta.client) return undefined
+      return { last4: k.slice(-4), remembered: localStorage.getItem(KEY_PREFIX + p) !== null }
+    },
     async setOn(v: boolean) {
       on.value = v
       await setSetting(useDb(), 'meaningOn', v)
@@ -227,10 +233,15 @@ export function useMeaning() {
       if (allowMine.value) localStorage.setItem(MINE_CONSENT, 'true')
       else localStorage.removeItem(MINE_CONSENT)
     },
-    setKey(p: ProviderId, key: string) {
+    /**
+     * Saves a key: remembered on this device (localStorage), or only until this browser
+     * is closed (sessionStorage), for a shared computer. An empty key removes it from both.
+     */
+    setKey(p: ProviderId, key: string, remember = true) {
       const k = key.trim()
-      if (k) localStorage.setItem(KEY_PREFIX + p, k)
-      else localStorage.removeItem(KEY_PREFIX + p)
+      localStorage.removeItem(KEY_PREFIX + p)
+      sessionStorage.removeItem(KEY_PREFIX + p)
+      if (k) (remember ? localStorage : sessionStorage).setItem(KEY_PREFIX + p, k)
       keys.value = { ...keys.value, [p]: k }
     },
     async resetUsage() {

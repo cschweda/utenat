@@ -10,9 +10,12 @@ import { MeaningProblem, modelFor } from '~/composables/useMeaning'
  * present-day English by the reader's chosen provider, with their own API key.
  * A modal on desktop, a sheet on the phone, like the line menu.
  */
-const props = defineProps<{ work: Work, parts: LinePart[], sectionName: string }>()
-/** Your own text, decided from the text being sent, not from page metadata that may not have loaded. */
-const mine = computed(() => props.work.file.work.library === 'mine' || props.work.file.work.kind === 'text')
+const props = defineProps<{ work: Work, parts: LinePart[], sectionName: string, library: string }>()
+/**
+ * Your own text: opened under /mine/ (the route, which no file can forge), or labelled
+ * as yours. Either one is enough; only a bundled text on a bundled route is sent freely.
+ */
+const mine = computed(() => props.library === 'mine' || props.work.file.work.library === 'mine' || props.work.file.work.kind === 'text')
 const open = defineModel<boolean>('open', { required: true })
 
 const cfg = utenat.meaning
@@ -121,6 +124,7 @@ const needsSettings = computed(() => problem.value && ['no-key', 'bad-key', 'cre
             <pre class="raw" tabindex="0">{{ problem.detail.body }}</pre>
           </template>
           <button type="button" class="secondary" @click="copyDetail">{{ copied ? 'Copied' : 'Copy error details' }}</button>
+          <p class="mono note">The details are your provider's own answer. For a rejected key, a provider may quote a few of its characters; your full key is never shown or copied.</p>
         </section>
 
         <div class="actions">
@@ -148,6 +152,7 @@ const needsSettings = computed(() => problem.value && ['no-key', 'bad-key', 'cre
 .detail dl { margin: 0; display: grid; grid-template-columns: max-content minmax(0, 1fr); gap: 4px 12px; font-size: 14px; }
 .detail dt { color: var(--mu); }
 .detail dd { margin: 0; font-family: var(--mono); overflow-wrap: anywhere; }
+.note { margin: 0; font-size: 11px; color: var(--mu); }
 .raw { margin: 0; max-height: 12rem; width: 100%; overflow: auto; padding: 8px; background: var(--bg); border: var(--rule-w) solid var(--ru); font-family: var(--mono); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
 .actions { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: center; }
 .primary { display: inline-flex; align-items: center; min-height: var(--target); padding: 0 20px; background: var(--ac); color: var(--ai); border: var(--rule-w) solid var(--ac-outline); font-weight: 800; text-decoration: none; }
