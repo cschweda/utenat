@@ -88,6 +88,13 @@ const config = {
      * texts. This is the privacy promise in docs/DESIGN.md; don't change it here.
      */
     remoteVoicesOffByDefault: true,
+    /**
+     * [safe] Two voices take turns: the voice switches whenever the speaker changes, so
+     * you can hear where one speech ends and the next begins. The second voice is chosen
+     * in the voice picker; by default it is another device voice in the same accent, or
+     * failing that the same language. Can be turned off in the picker.
+     */
+    alternateSpeakers: true,
     /** [safe] What a voice says when you press Preview in the voice picker. */
     previewText: 'If it were done when ’tis done, then ’twere well it were done quickly.',
     /**

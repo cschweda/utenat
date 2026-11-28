@@ -11,6 +11,8 @@ export interface Chunk {
   say: string
   /** Indices into file.lines that this chunk covers, for highlighting. */
   lines: number[]
+  /** The speaker index of the speech this chunk is in, or -1. Say it switches voice when it changes. */
+  speaker: number
   from: number
   to: number
 }
@@ -53,7 +55,8 @@ export function chunks(work: Work, from: number, to: number, respell: (t: string
     const text = work.text(a, b)
     const lines: number[] = []
     for (let i = work.lineAt(a); i >= 0 && i < work.file.lines.length && work.file.lines[i]![3] <= b; i++) lines.push(i)
-    out.push({ text, say: respell(text), lines, from: a, to: b })
+    const sp = work.speechAt(a)
+    out.push({ text, say: respell(text), lines, speaker: sp >= 0 ? work.file.speeches[sp]![0] : -1, from: a, to: b })
   }
   return out
 }

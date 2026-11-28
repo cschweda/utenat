@@ -38,6 +38,12 @@ describe('chunks', () => {
     expect(cs.map(c => c.lines.map(l => work.file.lines[l]![0]))).toEqual([['1.7.1'], ['1.7.2'], ['1.7.3']])
   })
 
+  it('notes each chunk’s speaker, so the voice can change with it', () => {
+    const cs = chunks(work, line('1.1.1')[3], line('1.1.4')[4], respell)
+    const names = cs.map(c => work.file.speakers[c.speaker]![1])
+    expect(names).toEqual(['FIRST WITCH', 'FIRST WITCH', 'SECOND WITCH', 'SECOND WITCH'])
+  })
+
   it('reads prose a sentence at a time, highlighting every line a sentence crosses', () => {
     const cs = chunks(work, line('2.3.1')[3], line('2.3.2')[4], respell)
     expect(cs[0]!.text).toBe('Here’s a knocking indeed!')

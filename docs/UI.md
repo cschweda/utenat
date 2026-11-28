@@ -105,7 +105,7 @@ Not in the mockups; added in milestone 4. Desktop: a "Text" section in the left 
 
 Desktop: the right panel from the mockup, sticky so it stays in view. "01 · Say it", one bar per chunk being read (at most 40), filled as the voice advances, "Plays this scene" or "Plays your selection" in mono, Play / Stop (`btn-solid`), and "Voice: British" opening the voice picker. Phone: the strip pinned to the bottom, with a 48px play/stop button and the voice and speed; scrolling stops above it. The line being read gets the panel color and a filled bar beside it.
 
-The voice picker (a dialog on desktop, a sheet on the phone): speed, then voices grouped by accent with the library's preferred accent first, each with "On this device" or "Online: sends the text to the voice’s maker" and a Preview button. Online voices are disabled until "Allow online voices" is ticked, with a second, separate box for your own texts.
+The voice picker (a dialog on desktop, a sheet on the phone): speed, then voices grouped by accent, then "Switch voices when the speaker changes" with the second voice as a select, with the library's preferred accent first, each with "On this device" or "Online: sends the text to the voice’s maker" and a Preview button. Online voices are disabled until "Allow online voices" is ticked, with a second, separate box for your own texts.
 
 ### Line and speech menu
 

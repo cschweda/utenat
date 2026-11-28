@@ -6,6 +6,7 @@ All notable changes to Utenat are recorded here. The format follows [Keep a Chan
 
 ### Added
 
+- Say it switches between two voices when the speaker changes, so you can hear where one speech ends and the next begins. The second voice defaults to another device voice in the same accent, or the same language, and can be chosen in the voice picker; switching can be turned off there (`voice.alternateSpeakers` in `utenat.config.ts`).
 - **Milestone 5, Say it.**
   - Reads a line or speech from its menu, or the scene (or your selection) from Play. It reads one verse line or prose sentence at a time, highlights the line being read, and keeps it in view.
   - Stage directions and the dumb show are never read. Elisions are respelled for the voice only ("th’" → "the", "o’er" → "ore", "-èd" sounded), from the table in `utenat.config.ts` (`voice.pronunciation`); the screen keeps the printed text.

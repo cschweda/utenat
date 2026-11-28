@@ -3,7 +3,8 @@ import type { VoiceInfo } from '~/speech/engine'
 import utenat from '~~/utenat.config'
 
 const props = defineProps<{ library: string }>()
-const { voices, voice, rate, allowRemote, allowRemoteMine, permitted, choose, setRate, setAllowRemote, preview } = useSayIt(computed(() => props.library))
+const { voices, voice, secondVoice, alternate, rate, allowRemote, allowRemoteMine, permitted, choose, chooseSecond, setAlternate, setRate, setAllowRemote, preview } = useSayIt(computed(() => props.library))
+const seconds = computed(() => voices.value.filter(v => v.id !== voice.value?.id && permitted(v)))
 
 /** Voices grouped by accent: the library's preferred accent first, then English, then the rest by name. */
 const preferred = computed(() => utenat.voice.preferredLang[props.library] ?? 'en-GB')
@@ -46,6 +47,20 @@ const hasRemote = computed(() => voices.value.some(v => !v.local))
       </div>
     </fieldset>
 
+    <div class="alt">
+      <label class="check">
+        <input type="checkbox" :checked="alternate" @change="setAlternate(($event.target as HTMLInputElement).checked)">
+        <span>Switch voices when the speaker changes</span>
+      </label>
+      <label class="second">
+        <span class="label">Second voice</span>
+        <select :disabled="!alternate || !seconds.length" :value="secondVoice?.id" @change="chooseSecond(($event.target as HTMLSelectElement).value)">
+          <option v-if="!seconds.length" value="">No other voice on this device</option>
+          <option v-for="v in seconds" :key="v.id" :value="v.id">{{ v.name }} · {{ accentName(v.lang) }}</option>
+        </select>
+      </label>
+    </div>
+
     <div v-if="hasRemote" class="optin">
       <label class="check">
         <input type="checkbox" :checked="allowRemote" @change="setAllowRemote(($event.target as HTMLInputElement).checked)">
@@ -75,6 +90,10 @@ const hasRemote = computed(() => voices.value.some(v => !v.local))
 .name { font-weight: 600; }
 .where { font-family: var(--mono); font-size: var(--fs-label); color: var(--mu); margin-left: auto; }
 .off .name { color: var(--mu); }
+.alt { display: flex; flex-direction: column; gap: var(--s3); border-top: var(--rule-w) solid var(--ru); padding-top: var(--s4); }
+.second { display: grid; grid-template-columns: 120px minmax(0, 1fr); align-items: center; gap: var(--s3); }
+.second select { min-height: var(--target); background: var(--bg); color: var(--fg); border: var(--rule-w) solid var(--ol); border-radius: var(--radius); padding: 0 var(--s3); font: inherit; font-size: 14px; }
+.second select:disabled { color: var(--mu); }
 .optin { display: flex; flex-direction: column; gap: var(--s2); border-top: var(--rule-w) solid var(--ru); padding-top: var(--s4); }
 .check { display: flex; gap: var(--s3); align-items: flex-start; cursor: pointer; font-size: 14px; }
 .check input { width: 18px; height: 18px; margin-top: 2px; accent-color: var(--fg); }

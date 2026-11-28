@@ -131,3 +131,35 @@ test('does not fall back to an online voice when no device voice exists', async 
   await expect(page.getByRole('alert').filter({ hasText: /No voice on this device can be used/, visible: true })).toBeVisible()
   expect(await spoken(page)).toEqual([])
 })
+
+test('switches between two voices when the speaker changes', async ({ page }) => {
+  await fakeSpeech(page)
+  await page.goto('/shakespeare/macbeth/1.1')
+  await page.getByRole('button', { name: 'Line 1: options' }).click()
+  // Read from the menu of line 1 to the end of the Second Witch's speech, via the scene: use Play on a selection.
+  await page.keyboard.press('Escape')
+  await page.evaluate(() => {
+    const range = document.createRange()
+    range.setStartBefore(document.querySelector('[id="1"] .t')!)
+    range.setEndAfter(document.querySelector('[id="5"] .t')!)
+    getSelection()!.removeAllRanges()
+    getSelection()!.addRange(range)
+  })
+  const isPhone = (page.viewportSize()?.width ?? 1440) < 900
+  await (isPhone ? page.getByRole('button', { name: 'Say it: play these lines' }) : page.getByRole('button', { name: 'Play' })).click()
+  // First Witch (1–2) in the first voice, Second Witch (3–4) in the second, Third Witch (5) back to the first.
+  await expect.poll(async () => (await spoken(page)).map(s => s.voiceId)).toEqual(['gb-local', 'gb-local', 'us-local', 'us-local', 'gb-local'])
+})
+
+test('reads in one voice when switching is turned off', async ({ page }) => {
+  await fakeSpeech(page)
+  await page.goto('/shakespeare/macbeth/1.1')
+  await page.getByRole('button', { name: /Change voice/ }).first().click()
+  await page.getByRole('dialog').getByRole('checkbox', { name: /Switch voices/ }).uncheck()
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'SECOND WITCH: speech options' }).first().click()
+  await page.keyboard.press('Escape')
+  await page.getByRole('button', { name: 'FIRST WITCH: speech options' }).first().click()
+  await page.getByRole('menuitem', { name: 'Say this speech' }).click()
+  await expect.poll(async () => (await spoken(page)).map(s => s.voiceId)).toEqual(['gb-local', 'gb-local'])
+})
