@@ -14,6 +14,7 @@ A free, open-source web app for reading Shakespeare with help and learning passa
 | `docs/UI.md` | Notes on the look: tokens, type, grid, components, drill states and keys. |
 | `docs/ROADMAP.md` | Later work: the further bundled libraries and scene mode. |
 | `docs/SOURCES.md` | The source check: what the Folger files encode, and the approved data schema. |
+| `docs/DEPLOY.md` | Setting up DNSimple and Forge, and deploying day to day. |
 | `docs/NOTES.md` | Decisions made and questions open, so a new session can pick up the thread. |
 | `design/` | The Meter mockups, which are the source of truth for the look: three HTML screens that open in a browser, `tokens.css`, reference styles, and sample data. |
 | `assets/fonts/` | Archivo and JetBrains Mono, self-hosted, with their licenses. |
@@ -26,7 +27,8 @@ A free, open-source web app for reading Shakespeare with help and learning passa
 | `libraries/` | Converted texts, one folder per library, each with its own license. |
 | `scripts/` | Build and serve scripts; the converter arrives in milestone 2. |
 | `tests/` | Unit tests (Vitest) and browser tests with axe (Playwright). |
-| `deploy/` | The Forge deploy script and the nginx rules. |
+| `deploy/` | The nginx rules for the Forge site. |
+| `rebuild.sh` | Builds, checks, and publishes a release on the droplet; Forge runs it on every push to `main`. |
 | `assets/icons/` | The source of the app icons. |
 | `CHANGELOG.md` | What has changed, updated at each milestone. |
 | `LICENSE` | MIT, for the code only. |
@@ -46,7 +48,7 @@ pnpm check        # type check, unit tests, static build, browser tests with axe
 pnpm serve        # serve the built site from .output/public, as nginx would
 ```
 
-To deploy, see `deploy/forge-deploy.sh` and `deploy/nginx/`.
+To deploy: a push to `main` deploys through Laravel Forge, which runs `rebuild.sh`. Setup and day-to-day use are in `docs/DEPLOY.md`.
 
 ## What phase 1 is
 

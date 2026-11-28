@@ -24,7 +24,12 @@ Decisions made and questions still open, so a new session can pick up where the 
 - Unit tests live in `tests/unit/` and are type-checked as Node code (`nodeTsConfig` in `nuxt.config.ts`).
 - Play data will be served from `/data/` with a content hash in each file name, so nginx can cache it for a year (decide the exact naming in milestone 2).
 
+- 2026-11-28: the Netlify teaser site was deleted at Chris's request. utenat.com serves nothing until the droplet is set up (`docs/DEPLOY.md`).
+- Deploys: Forge Quick Deploy on push to `main` runs `rebuild.sh`. Static releases, checked before the `live` symlink switches, with version.json for verification.
+
 ## Open
+
+- The GitHub repository `cschweda/utenat` doesn't exist yet; Forge needs it.
 
 - Editions for Donne and Milton: chosen at the start of milestone 9.
 - 

@@ -1,4 +1,4 @@
-// Serves the generated site the way nginx does in production (deploy/nginx/):
+// Serves the generated site the way nginx does in production (deploy/nginx/utenat.conf):
 // real files first, then 200.html for client-side routes, with the same headers.
 // Used by the Playwright tests and `pnpm serve`. Not for production.
 import { createServer } from 'node:http'
@@ -13,7 +13,7 @@ const types = {
   '.png': 'image/png', '.svg': 'image/svg+xml', '.woff2': 'font/woff2', '.ico': 'image/x-icon',
 }
 const security = {
-  // Keep in step with deploy/nginx/headers.conf.
+  // Keep in step with deploy/nginx/utenat.conf.
   'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; font-src 'self'; connect-src 'self'; media-src 'self' blob:; object-src 'none'; base-uri 'self'; frame-ancestors 'none'; form-action 'self'",
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
@@ -29,7 +29,7 @@ createServer(async (req, res) => {
   const asked = normalize(join(root, url))
   if (!asked.startsWith(root)) { res.writeHead(400).end(); return }
   const path = await file(asked) ?? await file(join(asked, 'index.html')) ?? join(root, '200.html')
-  const cache = url.startsWith('/_nuxt/') ? 'public, max-age=31536000, immutable' : 'no-cache'
+  const cache = /^\/(_nuxt|data)\//.test(url) ? 'public, max-age=31536000, immutable' : 'no-cache'
   res.writeHead(200, { 'Content-Type': types[extname(path)] ?? 'application/octet-stream', 'Cache-Control': cache, ...security })
   res.end(await readFile(path))
 }).listen(port, () => console.log(`Serving ${root} on http://localhost:${port}`))

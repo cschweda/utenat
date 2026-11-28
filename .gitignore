@@ -10,6 +10,11 @@ node_modules/
 .cache/
 dist
 
+# Deploys made by rebuild.sh on the droplet
+/releases/
+/live
+/live.tmp
+
 # Tests
 coverage/
 playwright-report/
