@@ -564,6 +564,17 @@ const config = {
   },
 
   // ---------------------------------------------------------------------------------
+  // My voice: your own reading of a passage, recorded a line at a time, kept on this
+  // device and in your backups, never uploaded. It becomes the voice of that passage.
+  // ---------------------------------------------------------------------------------
+  recordings: {
+    /** [safe] The longest single clip, in seconds; recording that line stops there. */
+    maxSeconds: 120,
+    /** [safe] The largest clip a backup may restore, in bytes. */
+    maxBytes: 20_000_000,
+  },
+
+  // ---------------------------------------------------------------------------------
   // Debug log: kept in the visitor's own browser, off until they turn it on in Settings,
   // never sent anywhere (they can download it to send it themselves). No API keys and none
   // of their text are ever in it.
@@ -604,10 +615,10 @@ const config = {
     promptAfterDays: 7,
     /**
      * [fixed] The backup file's format version. Raise it only with a migration in
-     * app/storage/backup.ts. 2 added notes, 3 stress-mark edits; an older backup restores
-     * with none of what it lacks.
+     * app/storage/backup.ts. 2 added notes, 3 stress-mark edits, 4 recordings; an older
+     * backup restores with none of what it lacks.
      */
-    formatVersion: 3,
+    formatVersion: 4,
   },
 
   // ---------------------------------------------------------------------------------
@@ -642,7 +653,9 @@ const config = {
       'X-Frame-Options': 'DENY',
       'X-Content-Type-Options': 'nosniff',
       'Referrer-Policy': 'no-referrer',
-      'Permissions-Policy': 'camera=(), geolocation=(), microphone=()',
+      // [care] The microphone is allowed for this site only, for recording your own reading
+      // (phase 2, My voice); camera and location stay off.
+      'Permissions-Policy': 'camera=(), geolocation=(), microphone=(self)',
       // [care] HTTPS only, remembered for a year: visitors keep API keys in this site's
       // storage, so it must never load over plain HTTP. No includeSubDomains or preload:
       // both are hard to undo. (Security audit 2026-11-28, B1.)

@@ -25,6 +25,16 @@ const sayOnSelect = ref<boolean>(utenat.voice.sayOnSelect)
 /** Which of the two voices is reading, and the speaker it last read. */
 let turn = 0
 let lastSpeaker: number | undefined
+/** My voice: your own clip for a chunk, when the passage has one (phase 2). */
+let clipFor: ((c: Chunk) => Blob | undefined) | undefined
+let audio: HTMLAudioElement | undefined
+let audioUrl = ''
+function stopAudio() {
+  audio?.pause()
+  audio = undefined
+  if (audioUrl) URL.revokeObjectURL(audioUrl)
+  audioUrl = ''
+}
 let started = false
 
 const ONLINE = 'utenat-voices-online'
@@ -135,6 +145,28 @@ export function useSayIt(library: Ref<string> | string = 'shakespeare') {
     index.value++
     const c = queue.value[index.value]
     if (!c) return stop()
+    // Your own recording of this line, when there is one: played instead of a voice.
+    const clip = clipFor?.(c)
+    if (clip) {
+      stopAudio()
+      audioUrl = URL.createObjectURL(clip)
+      const a = new Audio(audioUrl)
+      audio = a
+      a.playbackRate = rate.value
+      a.onended = () => {
+        if (audio === a && speaking.value && queue.value[index.value] === c) next()
+      }
+      a.onerror = () => {
+        problem.value = 'Your recording of this line could not be played.'
+        stop()
+      }
+      ;(window as unknown as { __utenatSpoken?: { text: string, voiceId?: string, rate: number }[] }).__utenatSpoken?.push({ text: c.text, voiceId: 'recording', rate: rate.value })
+      a.play().catch(() => {
+        problem.value = 'Your recording of this line could not be played.'
+        stop()
+      })
+      return
+    }
     // Two voices take turns, switching when the speaker changes.
     if (lastSpeaker !== undefined && c.speaker !== lastSpeaker) turn = 1 - turn
     lastSpeaker = c.speaker
@@ -155,11 +187,26 @@ export function useSayIt(library: Ref<string> | string = 'shakespeare') {
     })
   }
 
-  /** Starts reading. Call it from a click or key handler: iOS speaks only in answer to one. */
-  function play(chunks: Chunk[]) {
+  /**
+   * Starts reading. Call it from a click or key handler: iOS speaks only in answer to one.
+   * `clips` gives your own recording of a chunk, played in place of the voice.
+   */
+  function play(chunks: Chunk[], opts: { clips?: (c: Chunk) => Blob | undefined } = {}) {
     const e = speechEngine()
     e.cancel()
+    stopAudio()
     problem.value = ''
+    clipFor = opts.clips
+    // Every line recorded: no device voice is needed.
+    if (clipFor && chunks.length && chunks.every(c => clipFor!(c))) {
+      queue.value = chunks
+      index.value = -1
+      turn = 0
+      lastSpeaker = undefined
+      speaking.value = true
+      next()
+      return
+    }
     if (!e.available) {
       problem.value = 'This browser cannot read aloud.'
       return
@@ -185,6 +232,7 @@ export function useSayIt(library: Ref<string> | string = 'shakespeare') {
 
   function stop() {
     speechEngine().cancel()
+    stopAudio()
     speaking.value = false
     index.value = -1
   }

@@ -141,6 +141,10 @@ The wordmark, where you are (mono), then **Security**, **Technical**, **Settings
 
 **Build** and **Listen** join Read, Hide, Recite, and Review in the passage page's Practice grid. Build runs as Recite on a growing stretch: the drill panel's label reads "Build · stage 2 of 4", and when a stage is done a large accent **Next: add beat 3** (or "add the next lines") sits above Again. **Listen** shows the text as in Read, with the line being read highlighted, and puts a Listen panel where Say it and the beats were (at the foot of the screen on the phone): a large **Listen** button (Stop while reading), the reading count ("Reading 2 of 5"), and two choices, Readings (1, 3, 5, 10, or until stopped) and Pause (none, 2 or 5 seconds).
 
+### Record (My voice)
+
+The passage's sixth mode. The panel: a mono label (`My voice · n of m lines recorded`), a short explanation, and the 96px accent button **Record your reading**. While recording: the current line highlighted in the text as Say it does, `Recording line k of m` (live region), the big button becomes **Next line** (Space) or **Done** on the last line, and **Stop** (Escape). Below, the lines as a list: label and first words, the clip's length, ▶ to play it, ● to record that line again alone. **Delete all recordings** asks for a second press. Microphone errors are shown in plain words (not allowed, none found) and logged.
+
 ### Stress marks
 
 With **Stress marks over verse** on (the Text settings, or Settings), each word of a verse line carries its marks above it as ruby text: ˘ weak, / strong, mono 13px in `--mu`, the verse's line height raised to make room. Prose has none. A verse line's menu offers **Edit stress marks**: a dialog listing the line's words, each syllable a 36px square button (filled when strong, `aria-pressed`), with Save and, once edited, **Back to the suggestion**. The marks are labelled approximate wherever they are offered.

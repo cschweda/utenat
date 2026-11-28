@@ -7,7 +7,7 @@ import type { Day, Result, ReviewState } from '../../core/scheduler.ts'
 import type { StoredRange } from '../../core/ranges.ts'
 import utenat from '../../utenat.config.ts'
 import Dexie from 'dexie'
-import type { ScansionRow, NoteRow, BeatRow, DrillMode, PassageRow, ResultRow, ReviewRow, TextRow, UtenatDB } from './db.ts'
+import type { RecordingRow, ScansionRow, NoteRow, BeatRow, DrillMode, PassageRow, ResultRow, ReviewRow, TextRow, UtenatDB } from './db.ts'
 
 const settings = utenat.drills
 
@@ -59,10 +59,28 @@ export function getPassage(db: UtenatDB, id: string): Promise<PassageRow | undef
 
 /** Deletes a passage and its beats. Review state and results stay: they belong to the lines, not the passage. */
 export async function deletePassage(db: UtenatDB, id: string): Promise<void> {
-  await db.transaction('rw', db.passages, db.beats, async () => {
+  await db.transaction('rw', db.passages, db.beats, db.recordings, async () => {
     await db.beats.where('passageId').equals(id).delete()
+    await db.recordings.where('passageId').equals(id).delete()
     await db.passages.delete(id)
   })
+}
+
+// ---- My voice: recordings ---------------------------------------------------------------
+
+/** A passage's recordings, one per unit (its first word id), the latest kept. */
+export async function recordingsFor(db: UtenatDB, passageId: string): Promise<RecordingRow[]> {
+  return db.recordings.where('passageId').equals(passageId).toArray()
+}
+/** Saves a clip for one unit, replacing any earlier clip of it. */
+export async function saveRecording(db: UtenatDB, row: Omit<RecordingRow, 'id' | 'created'>): Promise<void> {
+  await db.transaction('rw', db.recordings, async () => {
+    await db.recordings.where('passageId').equals(row.passageId).filter(r => r.from === row.from).delete()
+    await db.recordings.add({ ...row, id: shortId(), created: new Date().toISOString() })
+  })
+}
+export async function deleteRecordings(db: UtenatDB, passageId: string): Promise<void> {
+  await db.recordings.where('passageId').equals(passageId).delete()
 }
 
 export function beatsFor(db: UtenatDB, passageId: string): Promise<BeatRow[]> {

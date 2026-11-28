@@ -195,3 +195,19 @@ describe('stress-mark edits in backups', () => {
     expect((await db.scansion.toArray()).map(r => r.key)).toEqual(['shakespeare/hamlet|w0012340'])
   })
 })
+
+describe('recordings in backups', () => {
+  it('carries audio as base64 and restores only well-formed clips', async () => {
+    const db = new UtenatDB(`rec-${Math.random()}`)
+    await db.recordings.add({ id: 'r1', passageId: 'p1', from: 'w0000010', to: 'w0000090', audio: new Blob([new Uint8Array([1, 2, 3, 250])], { type: 'audio/webm' }), mime: 'audio/webm', ms: 900, created: '2026-11-28' })
+    const b = await makeBackup(db)
+    const rec = (b.tables.recordings as unknown as { audio: string }[])[0]!
+    expect(rec.audio).toBe('AQID+g==')
+    const db2 = new UtenatDB(`rec2-${Math.random()}`)
+    const bad = { ...rec, id: 'r2', mime: 'text/html' }
+    await restoreBackup(db2, JSON.parse(JSON.stringify({ ...b, tables: { ...b.tables, recordings: [rec, bad] } })))
+    const rows = await db2.recordings.toArray()
+    expect(rows.map(r => r.id)).toEqual(['r1'])
+    expect([...new Uint8Array(await rows[0]!.audio.arrayBuffer())]).toEqual([1, 2, 3, 250])
+  })
+})

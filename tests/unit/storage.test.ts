@@ -30,6 +30,15 @@ afterEach(async () => {
 })
 
 describe('storage', () => {
+  it('deleting a passage deletes its recordings', async () => {
+    const { deletePassage, saveRecording, recordingsFor } = await import('../../app/storage/repo.ts')
+    await saveRecording(db, { passageId: 'p1', from: 'w0000010', to: 'w0000090', audio: new Blob(['x'], { type: 'audio/webm' }), mime: 'audio/webm', ms: 900 })
+    await saveRecording(db, { passageId: 'p1', from: 'w0000010', to: 'w0000090', audio: new Blob(['y'], { type: 'audio/webm' }), mime: 'audio/webm', ms: 800 })
+    expect(await recordingsFor(db, 'p1')).toHaveLength(1) // a re-recording replaces the earlier clip
+    await deletePassage(db, 'p1')
+    expect(await recordingsFor(db, 'p1')).toHaveLength(0)
+  })
+
   it('opens with schema version 3 and the nine approved tables (notes, scansion, recordings added 2026-11-28)', () => {
     expect(db.verno).toBe(3)
     expect(db.tables.map(t => t.name).sort()).toEqual(['beats', 'notes', 'passages', 'recordings', 'results', 'reviews', 'scansion', 'settings', 'texts'])

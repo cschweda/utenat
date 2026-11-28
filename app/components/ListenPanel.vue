@@ -7,7 +7,7 @@ import type { Chunk } from '../../core/speech.ts'
  * again and again with a pause between readings, for learning by ear. The same voices as
  * Say it; nothing is recorded. Stops when the page is left.
  */
-const props = defineProps<{ library: string, chunks: Chunk[], phone?: boolean }>()
+const props = defineProps<{ library: string, chunks: Chunk[], phone?: boolean, clips?: (c: Chunk) => Blob | undefined }>()
 const emit = defineEmits<{ voice: [] }>()
 const cfg = utenat.drills.listen
 const sayIt = useSayIt(computed(() => props.library))
@@ -21,7 +21,7 @@ function start() {
   clearTimeout(timer)
   on.value = true
   round.value = 1
-  sayIt.play(props.chunks)
+  sayIt.play(props.chunks, { clips: props.clips })
 }
 function stop() {
   on.value = false
@@ -38,7 +38,7 @@ watch(() => sayIt.speaking.value, (now, before) => {
   timer = setTimeout(() => {
     if (!on.value) return
     round.value++
-    sayIt.play(props.chunks)
+    sayIt.play(props.chunks, { clips: props.clips })
   }, gap.value * 1000)
 })
 onBeforeUnmount(stop)

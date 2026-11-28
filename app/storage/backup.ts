@@ -2,11 +2,25 @@
 // beats, review state, and results. Made and read entirely in the browser.
 
 import utenat from '../../utenat.config.ts'
-import type { UtenatDB } from './db.ts'
+import type { RecordingRow, UtenatDB } from './db.ts'
 
-export const TABLES = ['settings', 'texts', 'passages', 'beats', 'reviews', 'results', 'notes', 'scansion'] as const
+export const TABLES = ['settings', 'texts', 'passages', 'beats', 'reviews', 'results', 'notes', 'scansion', 'recordings'] as const
 /** Tables a backup of an earlier format may lack: restored as empty. */
-const ADDED_LATER: Partial<Record<TableName, number>> = { notes: 2, scansion: 3 }
+const ADDED_LATER: Partial<Record<TableName, number>> = { notes: 2, scansion: 3, recordings: 4 }
+
+/** Audio in a backup file: base64 text, turned back into a Blob on restore. */
+async function blobToBase64(b: Blob): Promise<string> {
+  const bytes = new Uint8Array(await b.arrayBuffer())
+  let s = ''
+  for (let i = 0; i < bytes.length; i += 0x8000) s += String.fromCharCode(...bytes.subarray(i, i + 0x8000))
+  return btoa(s)
+}
+function base64ToBlob(b64: string, mime: string): Blob {
+  const s = atob(b64)
+  const bytes = new Uint8Array(s.length)
+  for (let i = 0; i < s.length; i++) bytes[i] = s.charCodeAt(i)
+  return new Blob([bytes], { type: mime })
+}
 export type TableName = (typeof TABLES)[number]
 
 export interface Backup {
@@ -29,6 +43,8 @@ export async function makeBackup(db: UtenatDB, now = new Date()): Promise<Backup
   })
   // The time of this backup is itself not part of it.
   tables.settings = tables.settings.filter(r => (r as { key: string }).key !== LAST_BACKUP)
+  // Recordings travel as base64 text in the file.
+  tables.recordings = await Promise.all((tables.recordings as RecordingRow[]).map(async r => ({ ...r, audio: await blobToBase64(r.audio) })))
   return { app: 'utenat', format: utenat.backup.formatVersion, schema: db.verno, exported: now.toISOString(), tables }
 }
 
@@ -67,8 +83,8 @@ export function parseBackup(text: string): Backup {
 }
 
 /** How much a backup holds, for the summary before restoring. */
-export function summarize(b: Backup): { texts: number, passages: number, notes: number, results: number, exported: string } {
-  return { texts: b.tables.texts.length, passages: b.tables.passages.length, notes: b.tables.notes?.length ?? 0, results: b.tables.results.length, exported: b.exported }
+export function summarize(b: Backup): { texts: number, passages: number, notes: number, recordings: number, results: number, exported: string } {
+  return { texts: b.tables.texts.length, passages: b.tables.passages.length, notes: b.tables.notes?.length ?? 0, recordings: b.tables.recordings?.length ?? 0, results: b.tables.results.length, exported: b.exported }
 }
 
 /**
@@ -121,6 +137,13 @@ export async function restoreBackup(db: UtenatDB, b: Backup): Promise<void> {
     && typeof n.id === 'string' && /^[a-z0-9]{1,32}$/i.test(n.id) && typeof n.workId === 'string' && n.workId.length <= 200
     && wordId(n.from) && wordId(n.to) && typeof n.text === 'string' && n.text.length <= utenat.notes.maxChars
     && typeof n.sourceVersion === 'string' && typeof n.created === 'string' && typeof n.updated === 'string') as Backup['tables']['notes']
+  // Recordings: an audio type, a size limit, base64 text turned back into audio.
+  tables.recordings = ((tables.recordings ?? []) as Record<string, unknown>[]).filter(r => !!r && typeof r === 'object'
+    && typeof r.id === 'string' && /^[a-z0-9]{1,32}$/i.test(r.id) && typeof r.passageId === 'string' && /^[a-z0-9]{1,32}$/i.test(r.passageId)
+    && wordId(r.from) && wordId(r.to) && typeof r.mime === 'string' && /^audio\/[a-z0-9.+-]+(;[ a-z0-9=.,+-]*)?$/i.test(r.mime)
+    && typeof r.audio === 'string' && r.audio.length * 0.75 <= utenat.recordings.maxBytes && /^[A-Za-z0-9+/=]*$/.test(r.audio)
+    && typeof r.ms === 'number' && Number.isFinite(r.ms) && r.ms >= 0 && typeof r.created === 'string')
+    .map(r => ({ ...r, audio: base64ToBlob(r.audio as string, r.mime as string) })) as Backup['tables']['recordings']
   // Stress-mark edits: a known key shape and marks made only of w, S, "-", and ".".
   tables.scansion = ((tables.scansion ?? []) as Record<string, unknown>[]).filter(r => !!r && typeof r === 'object'
     && typeof r.key === 'string' && r.key.length <= 260 && typeof r.workId === 'string' && r.key.startsWith(`${r.workId}|`)

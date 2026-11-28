@@ -11,7 +11,7 @@ import type { Result } from '../../../../../../core/scheduler.ts'
 import type { Work } from '../../../../../../core/work.ts'
 import type { MenuTarget } from '~/components/SceneText.vue'
 import type { BeatRow, PassageRow } from '~/storage/db'
-import { addBeat, beatsFor, deleteBeat, deletePassage, getPassage, recordResult, renameBeat, reviewsByUnit } from '~/storage/repo'
+import { addBeat, beatsFor, deleteBeat, deletePassage, getPassage, recordingsFor, recordResult, renameBeat, reviewsByUnit } from '~/storage/repo'
 
 const route = useRoute()
 const libraryId = computed(() => String(route.params.library))
@@ -26,12 +26,15 @@ const modes = [
   { id: 'review', label: 'Review' },
   { id: 'build', label: 'Build' },
   { id: 'listen', label: 'Listen' },
+  { id: 'record', label: 'Record' },
 ] as const
 const modeId = computed(() => String(route.params.mode ?? ''))
 const validMode = computed(() => modes.some(m => m.id === modeId.value))
 // Listen reads the passage aloud on a loop: a reading mode, not a drill.
 const listening = computed(() => modeId.value === 'listen')
-const drillMode = computed<DrillMode | undefined>(() => (modeId.value === '' || listening.value ? undefined : modeId.value as DrillMode))
+// Record makes your own recording of the passage: a reading mode, not a drill.
+const recordingMode = computed(() => modeId.value === 'record')
+const drillMode = computed<DrillMode | undefined>(() => (modeId.value === '' || listening.value || recordingMode.value ? undefined : modeId.value as DrillMode))
 const modeHref = (id: string) => `${base.value}/learn/${passageId.value}${id ? `/${id}` : ''}${route.query.beat ? `?beat=${route.query.beat}` : ''}`
 
 // ---- Load the work and the passage --------------------------------------------------
@@ -126,6 +129,27 @@ function nextStage() {
   stage.value++
   begin()
 }
+
+// ---- My voice: your recordings of this passage --------------------------------------------
+const recordings = shallowRef<import('~/storage/db').RecordingRow[]>([])
+async function reloadRecordings() {
+  recordings.value = passage.value ? await recordingsFor(useDb(), passage.value.id) : []
+}
+watch(passage, reloadRecordings, { immediate: true })
+/** Your clip for a chunk of the passage: the recording of the unit it starts. */
+const clipFor = computed(() => {
+  const w = work.value
+  if (!w || !recordings.value.length) return undefined
+  const byFrom = new Map(recordings.value.map(r => [r.from, r.audio]))
+  return (c: import('../../../../../../core/speech.ts').Chunk) => {
+    const u = w.unitAt(c.from)
+    return u >= 0 ? byFrom.get(w.tokens.id[w.file.units[u]![0]]!) : undefined
+  }
+})
+/** The units you record: your own lines in the scope (other speakers' lines are cues). */
+const recordUnits = computed(() => (work.value && scope.value && passage.value ? drillItems(work.value, scope.value[0], scope.value[1], passage.value.speaker).filter(i => i.counted) : []))
+const recordLines = ref<number[]>([])
+const recordingNow = computed(() => new Set(recordLines.value))
 
 // ---- Listen: the passage (or beat) read aloud on a loop ---------------------------------
 const listenChunks = computed(() => (work.value && scope.value ? chunks(work.value, scope.value[0], scope.value[1], sayIt.respell) : []))
@@ -271,7 +295,7 @@ const sayIt = useSayIt(libraryId)
 function playPassage() {
   const w = work.value
   const s = scope.value
-  if (w && s) sayIt.play(chunks(w, s[0], s[1], sayIt.respell))
+  if (w && s) sayIt.play(chunks(w, s[0], s[1], sayIt.respell), { clips: clipFor.value })
 }
 onBeforeUnmount(() => sayIt.stop())
 const voiceOpen = ref(false)
@@ -326,7 +350,7 @@ const menuItems = computed(() => {
   const say = () => {
     closeMenu()
     const [a, b] = t.type === 'line' ? [w.file.lines[t.line]![3], w.file.lines[t.line]![4]] : [w.file.speeches[t.speech]![1], w.file.speeches[t.speech]![2]]
-    sayIt.play(chunks(w, a, b, sayIt.respell))
+    sayIt.play(chunks(w, a, b, sayIt.respell), { clips: clipFor.value })
   }
   const [na, nb] = t.type === 'line' ? [w.file.lines[t.line]![3], w.file.lines[t.line]![4]] : [w.file.speeches[t.speech]![1], w.file.speeches[t.speech]![2]]
   const note = { label: `Add a note to this ${t.type}`, action: () => { closeMenu(); startNote(na, nb) } }
@@ -414,7 +438,7 @@ const modeLabel = computed(() => modes.find(m => m.id === modeId.value)?.label ?
         <h1 class="sr-only">{{ passage?.title }}: {{ modeLabel }}</h1>
         <p v-if="sourceChanged" class="note">The play's text has been updated since this passage was saved. Check that it still starts and ends where you meant.</p>
         <p v-if="!work" class="mono">Loading…</p>
-        <SceneText v-else-if="!drillMode" :rows="rows" :speaking="sayIt.speakingLines.value" :trouble="trouble" :notes="noteCounts" @menu="openMenu" @note="openNotesOn" />
+        <SceneText v-else-if="!drillMode" :rows="rows" :speaking="recordingMode ? recordingNow : sayIt.speakingLines.value" :trouble="trouble" :notes="noteCounts" @menu="openMenu" @note="openNotesOn" />
         <template v-else-if="state">
           <p v-if="nothingDue" class="note">{{ nothingDue }}</p>
           <DrillText :work="work" :rows="rows" :state="state" :mode="drillMode" :level="level" :item-of="itemOf" :trouble="trouble" />
@@ -427,7 +451,8 @@ const modeLabel = computed(() => modes.find(m => m.id === modeId.value)?.label ?
       <!-- Drawn from the start, before the passage loads, so the text column never changes width. -->
       <aside class="panel desk-only" :aria-label="drillMode ? 'Drill' : 'Say it and beats'">
         <template v-if="work">
-        <ListenPanel v-if="listening && work && scope" :library="libraryId" :chunks="listenChunks" @voice="voiceOpen = true" />
+        <RecordPanel v-if="recordingMode && work && passage" :work="work" :units="recordUnits" :passage-id="passage.id" :recordings="recordings" @changed="reloadRecordings" @current="(l: number[]) => (recordLines = l)" />
+        <ListenPanel v-else-if="listening && work && scope" :library="libraryId" :chunks="listenChunks" :clips="clipFor" @voice="voiceOpen = true" />
         <template v-else-if="!drillMode">
           <SayItPanel :library="libraryId" target="Plays this passage" @play="playPassage" @voice="voiceOpen = true" />
           <section class="beats" aria-labelledby="beats-label">
@@ -447,7 +472,8 @@ const modeLabel = computed(() => modes.find(m => m.id === modeId.value)?.label ?
 
     <!-- Phone: the drill controls in the lower third, then the mode bar -->
     <div v-if="work && !notFound" class="phone-only phone-bottom">
-      <ListenPanel v-if="listening && work && scope" phone :library="libraryId" :chunks="listenChunks" @voice="voiceOpen = true" />
+      <RecordPanel v-if="recordingMode && work && passage" phone :work="work" :units="recordUnits" :passage-id="passage.id" :recordings="recordings" @changed="reloadRecordings" @current="(l: number[]) => (recordLines = l)" />
+      <ListenPanel v-else-if="listening && work && scope" phone :library="libraryId" :chunks="listenChunks" :clips="clipFor" @voice="voiceOpen = true" />
       <SayItStrip v-else-if="!drillMode" :library="libraryId" @play="playPassage" @voice="voiceOpen = true" />
       <DrillPanel v-else-if="state" phone :state="state" :position="position" :total="counted.length" :summary="summary" :memorized="memorized" :next-stage="nextStageLabel" @line="line" @check="check" @next="next" @missed="missed" @again="begin" @next-stage="nextStage" />
       <nav class="modebar" aria-label="Practice">
