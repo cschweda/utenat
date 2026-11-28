@@ -36,9 +36,10 @@ const name = (s: Section) => (s[2] === 0 ? s[0] : `Act ${s[1]}, scene ${s[2]}`)
 
 <style scoped>
 .acts { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
-.act { display: flex; align-items: center; gap: 10px; } /* one row per act; the rail widens to fit, as in the mockup */
-.act > span { font-family: var(--mono); font-size: 12px; width: 16px; color: var(--mu); }
-.scene { width: 24px; height: 24px; display: block; border: var(--rule-w) solid var(--ol); margin-right: 4px; }
+/* One row per act. The rail has a fixed width (no layout shift), so a long act wraps rather than squeezing its squares. */
+.act { display: flex; flex-wrap: wrap; align-items: center; gap: 4px 0; }
+.act > span { font-family: var(--mono); font-size: 12px; width: 16px; margin-right: 10px; color: var(--mu); }
+.scene { flex: none; width: 24px; height: 24px; display: block; border: var(--rule-w) solid var(--ol); margin-right: 4px; }
 .scene:hover { border-color: var(--fg); }
 .scene[aria-current="page"] { background: var(--ac); outline: 2px solid var(--fg); outline-offset: -2px; }
 </style>

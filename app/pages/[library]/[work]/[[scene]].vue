@@ -256,7 +256,7 @@ const menuItems = computed(() => {
     <div v-else class="cols">
       <aside class="rail desk-only" aria-label="Scene and settings">
         <div>
-          <div class="label">{{ railLabel }}</div>
+          <div class="kind">{{ railLabel }}</div>
           <div class="numeral" aria-hidden="true">{{ numeral }}</div>
         </div>
         <div v-if="work && meta?.mine">
@@ -395,6 +395,8 @@ const menuItems = computed(() => {
 .learn-problem { margin: 0 0 var(--s3); font-size: 14px; }
 .label { margin: 0; font-family: var(--mono); font-size: var(--fs-label); font-weight: 400; color: var(--mu); text-transform: uppercase; letter-spacing: .08em; }
 .mono { font-family: var(--mono); font-size: var(--fs-label); color: var(--mu); }
+/* What the numeral counts ("Act · Scene", "Book", "Poem"): larger than the other rail labels, so it reads with the numeral. */
+.kind { font-size: 20px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; color: var(--fg); line-height: 1.1; }
 .numeral { font-size: var(--fs-numeral); line-height: .9; font-weight: 800; font-stretch: 80%; letter-spacing: -.04em; margin-top: var(--s2); }
 .loading { padding: var(--s8) 0; }
 .pager { display: flex; justify-content: space-between; margin-top: var(--s8); padding-top: var(--s4); border-top: var(--rule-w) solid var(--ru); }

@@ -6,6 +6,8 @@ All notable changes to Utenat are recorded here. The format follows [Keep a Chan
 
 ### Changed
 
+- The reader's "Act · Scene" (or "Book", "Poem") label is larger and bold, so it reads with the numeral below it.
+- No layout shift on the reader and drill pages: the Say it panel is drawn from the start and the rail keeps a fixed width (Lighthouse performance 77–79 → 100 on the reader). Long acts keep full-size scene squares.
 - The library page gives each author a shelf of their own: a heavy rule, the name large in a left column with full name and dates, and the works beside it, so Shakespeare, Donne, Milton, and Blake read as separate sections.
 
 ### Added
