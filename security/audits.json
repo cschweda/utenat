@@ -2,12 +2,55 @@
   "_about": "Every security audit of Utenat and what was done about each finding, newest first. The single source for the Security page (/security) and the README's Security section (written by `pnpm security-readme`; a test fails if the README is out of date). Add a new audit at the top; never edit or remove an old one, except to update a finding's status.",
   "audits": [
     {
+      "id": "2026-11-28-audit-fixes-review",
+      "date": "2026-11-28",
+      "title": "Review of the audit fixes",
+      "method": "Automated security review of the commit that fixed the red and blue team findings.",
+      "scope": "rebuild.sh, app/storage/backup.ts, app/composables/useMeaning.ts.",
+      "summary": "Four findings in the fixes themselves, all about failing closed. All fixed the same day.",
+      "findings": [
+        {
+          "id": "F1",
+          "severity": "medium",
+          "title": "A deploy killed part-way could leave a release rollback would trust",
+          "issue": "Only a release that failed its checks while the script was still running was marked failed; one interrupted harder (the process killed) kept an ordinary name, and rollback could choose it.",
+          "fix": "A release is built as .pending and given its real name only after its checks pass; rollback and pruning accept only names of the exact form timestamp-commit, and rollback checks its candidate again before switching to it.",
+          "status": "fixed"
+        },
+        {
+          "id": "F2",
+          "severity": "medium",
+          "title": "Re-running a deploy could skip the header check",
+          "issue": "After a deploy failed only at the security-header check, running it again found the commit already live and exited successfully without checking anything.",
+          "fix": "The header check is one function, run after every deploy and also when the commit is already live; it compares the content security policy and every configured header, and a missing expected value is an error.",
+          "status": "fixed"
+        },
+        {
+          "id": "F3",
+          "severity": "medium",
+          "title": "The usage count from a backup was checked less strictly than it is read",
+          "issue": "A backup could restore a usage count whose per-model table was not an object, or whose numbers were not finite, which the Settings page would then try to show.",
+          "fix": "One strict check (a date, an object of finite counts from zero) is used both when restoring and when loading; anything else starts the count afresh.",
+          "status": "fixed"
+        },
+        {
+          "id": "F4",
+          "severity": "medium",
+          "title": "A removed key stayed in other open tabs",
+          "issue": "Removing a key in Settings cleared it in that tab only; another tab of the site still held it in memory and could keep using it until reloaded.",
+          "fix": "Removing or changing a key now tells every open tab of the site at once (BroadcastChannel), and a remembered key changed in one window updates the others (the storage event).",
+          "status": "fixed"
+        }
+      ],
+      "verified": []
+    },
+    {
       "id": "2026-11-28-red-blue",
       "date": "2026-11-28",
       "title": "Red and blue team audit",
       "method": "Red team: an independent reviewer with the code and a threat model but not the authors' view of it, attacking the app, the backup format, the API-key handling, the headers and live server, the deploy script, and the supply chain, with proofs of concept run locally. Blue team: dependency audit, live header and TLS checks, then every finding fixed, tested, and recorded here.",
       "scope": "The whole repository at e44fbb7 and the live site (GET and HEAD only): app/, core/, scripts/, rebuild.sh, utenat.config.ts, the generated nginx config.",
-      "summary": "No HTML injection and no way for an API key to leak were found. Ten findings: the most serious was that a crafted backup file could switch on online voices for your own texts. Seven are fixed, one mitigated, one accepted; one waits for the nginx config to be pasted into Forge.",
+      "summary": "No HTML injection and no way for an API key to leak were found. Ten findings: the most serious was that a crafted backup file could switch on online voices for your own texts. Eight are fixed, one mitigated, one accepted.",
       "findings": [
         {
           "id": "R1",
@@ -22,8 +65,8 @@
           "severity": "medium",
           "title": "The live server runs an older nginx config",
           "issue": "utenat.com still sends the earlier headers: no HSTS (Strict-Transport-Security), no Cross-Origin-Opener-Policy, a content security policy that blocks Modern meaning, and 404s under /_nuxt/ and /data/ cached for a year. Without HSTS, a first visit over a hostile network could be served a look-alike page asking for a key.",
-          "fix": "HSTS (one year, no preload) and Cross-Origin-Opener-Policy added to the config; the year-long cache now applies only to files that exist. Every deploy now compares the live security headers with the config and fails loudly when they differ. Takes effect when deploy/nginx/utenat.conf is pasted into Forge.",
-          "status": "open"
+          "fix": "HSTS (one year, no preload) and Cross-Origin-Opener-Policy added to the config; the year-long cache now applies only to files that exist. Every deploy now compares the live security headers with the config and fails loudly when they differ. The new nginx config was pasted into Forge the same day; the live headers now match the config exactly (checked by curl and by every deploy).",
+          "status": "fixed"
         },
         {
           "id": "R3",

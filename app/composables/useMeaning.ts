@@ -1,6 +1,7 @@
 import utenat from '~~/utenat.config'
 import { cheapestModel } from '../../core/meaning.ts'
 import { getSetting, setSetting } from '~/storage/repo'
+import { isUsage } from '~/storage/backup'
 
 // Modern meaning (utenat.config.ts, meaning): asked live, from this browser, of the
 // provider the reader chooses, with the reader's own API key. The keys are kept in this
@@ -36,11 +37,34 @@ const usage = ref<Usage>(emptyUsage())
 const keys = ref<Record<string, string>>({})
 let loaded: Promise<void> | undefined
 
+/** Tells every other open tab of this site that a key changed, so a removed key is gone everywhere. */
+let channel: BroadcastChannel | undefined
+function readKey(p: string): string {
+  return localStorage.getItem(KEY_PREFIX + p) ?? sessionStorage.getItem(KEY_PREFIX + p) ?? ''
+}
+function listen() {
+  if (channel || typeof BroadcastChannel === 'undefined') return
+  channel = new BroadcastChannel('utenat-api-keys')
+  channel.onmessage = (e: MessageEvent<{ provider: string, removed: boolean }>) => {
+    const p = e.data?.provider
+    if (!p || !providerIds.includes(p as ProviderId)) return
+    if (e.data.removed) sessionStorage.removeItem(KEY_PREFIX + p)
+    keys.value = { ...keys.value, [p]: readKey(p) }
+  }
+  // A remembered key changed in another tab (or another window of this browser).
+  window.addEventListener('storage', (e) => {
+    if (!e.key?.startsWith(KEY_PREFIX)) return
+    const p = e.key.slice(KEY_PREFIX.length)
+    if (providerIds.includes(p as ProviderId)) keys.value = { ...keys.value, [p]: readKey(p) }
+  })
+}
+
 function load(): Promise<void> {
   if (!import.meta.client) return Promise.resolve()
   loaded ??= (async () => {
     const db = useDb()
-    for (const p of providerIds) keys.value[p] = localStorage.getItem(KEY_PREFIX + p) ?? sessionStorage.getItem(KEY_PREFIX + p) ?? ''
+    listen()
+    for (const p of providerIds) keys.value[p] = readKey(p)
     allowMine.value = localStorage.getItem(MINE_CONSENT) === 'true'
     ;[on.value, provider.value, models.value, usage.value] = await Promise.all([
       getSetting(db, 'meaningOn', true),
@@ -48,6 +72,8 @@ function load(): Promise<void> {
       getSetting(db, 'meaningModels', {} as Record<string, string>),
       getSetting(db, 'meaningUsage', emptyUsage()),
     ])
+    // Read back only if well formed; anything else starts the count afresh.
+    if (!isUsage(usage.value)) usage.value = emptyUsage()
     if (!providerIds.includes(provider.value)) provider.value = cfg.defaultProvider as ProviderId
   })()
   return loaded
@@ -243,6 +269,8 @@ export function useMeaning() {
       sessionStorage.removeItem(KEY_PREFIX + p)
       if (k) (remember ? localStorage : sessionStorage).setItem(KEY_PREFIX + p, k)
       keys.value = { ...keys.value, [p]: k }
+      // Every other open tab drops or reloads its copy at once.
+      channel?.postMessage({ provider: p, removed: !k })
     },
     async resetUsage() {
       usage.value = emptyUsage()

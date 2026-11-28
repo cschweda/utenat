@@ -78,6 +78,16 @@ const isStringMap = (v: unknown) => !!v && typeof v === 'object' && !Array.isArr
   && Object.entries(v).every(([k, x]) => k.length <= 64 && typeof x === 'string' && x.length <= 200)
 const providers = utenat.meaning.providers
 
+/** A usage tally exactly as useMeaning writes it: a dated object of per-model counts, each a finite number from zero. */
+export function isUsage(v: unknown): boolean {
+  if (!v || typeof v !== 'object' || Array.isArray(v)) return false
+  const { since, byModel } = v as { since?: unknown, byModel?: unknown }
+  if (typeof since !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(since)) return false
+  if (!byModel || typeof byModel !== 'object' || Array.isArray(byModel)) return false
+  return Object.entries(byModel).every(([k, u]) => k.length <= 100 && !!u && typeof u === 'object' && !Array.isArray(u)
+    && ['calls', 'input', 'output', 'cost'].every(f => Number.isFinite((u as Record<string, unknown>)[f]) && ((u as Record<string, number>)[f]! >= 0)))
+}
+
 /**
  * The settings a backup may restore, each with its check (security audit 2026-11-28, R1).
  * Anything else in a backup's settings table is dropped: a backup file can be edited by
@@ -95,9 +105,7 @@ export const RESTORABLE: Record<string, (v: unknown) => boolean> = {
   meaningOn: isBool,
   meaningProvider: v => typeof v === 'string' && v in providers,
   meaningModels: v => isStringMap(v) && Object.entries(v as Record<string, string>).every(([p, m]) => providers[p]?.models.some(x => x.id === m)),
-  meaningUsage: v => !!v && typeof v === 'object' && typeof (v as { since?: unknown }).since === 'string'
-    && Object.values((v as { byModel?: Record<string, unknown> }).byModel ?? {}).every(u => !!u && typeof u === 'object'
-      && ['calls', 'input', 'output', 'cost'].every(k => typeof (u as Record<string, unknown>)[k] === 'number' && (u as Record<string, number>)[k]! >= 0)),
+  meaningUsage: v => isUsage(v),
 }
 
 export async function restoreBackup(db: UtenatDB, b: Backup): Promise<void> {

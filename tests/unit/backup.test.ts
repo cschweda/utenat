@@ -152,3 +152,18 @@ describe('a backup with a bad date (security audit 2026-11-28, R3)', () => {
     expect(() => parseBackup(text)).toThrow(/no readable date/)
   })
 })
+
+describe('the usage count’s check (review of the audit fixes, F3)', () => {
+  it('accepts only a dated object of finite counts from zero', async () => {
+    const { isUsage } = await import('../../app/storage/backup.ts')
+    const ok = { since: '2026-11-28', byModel: { 'anthropic/claude-haiku-5-5': { calls: 1, input: 10, output: 5, cost: 0.0001 } } }
+    expect(isUsage(ok)).toBe(true)
+    expect(isUsage({ since: '2026-11-28', byModel: {} })).toBe(true)
+    expect(isUsage({ ...ok, since: 'yesterday' })).toBe(false)
+    expect(isUsage({ ...ok, byModel: [] })).toBe(false)
+    expect(isUsage({ ...ok, byModel: 'x' })).toBe(false)
+    expect(isUsage({ since: '2026-11-28', byModel: { a: { calls: Infinity, input: 0, output: 0, cost: 0 } } })).toBe(false)
+    expect(isUsage({ since: '2026-11-28', byModel: { a: { calls: -1, input: 0, output: 0, cost: 0 } } })).toBe(false)
+    expect(isUsage(null)).toBe(false)
+  })
+})

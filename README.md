@@ -94,16 +94,30 @@ pnpm convert      # rebuild libraries/shakespeare from the Folger XML
 <!-- security-audits:start (written by `pnpm security-readme` from security/audits.json; do not edit by hand) -->
 Every security audit and what was done about each finding is kept in `security/audits.json` and shown on the site's [Security page](https://utenat.com/security).
 
-### Latest: Red and blue team audit, 2026-11-28 (7 fixed, 1 open, 1 mitigated, 1 accepted)
+### Latest: Review of the audit fixes, 2026-11-28 (4 fixed)
 
-No HTML injection and no way for an API key to leak were found. Ten findings: the most serious was that a crafted backup file could switch on online voices for your own texts. Seven are fixed, one mitigated, one accepted; one waits for the nginx config to be pasted into Forge.
+Four findings in the fixes themselves, all about failing closed. All fixed the same day.
+
+*Method:* Automated security review of the commit that fixed the red and blue team findings. *Scope:* rebuild.sh, app/storage/backup.ts, app/composables/useMeaning.ts.
+
+| | Severity | Issue | Fix | Status |
+| --- | --- | --- | --- | --- |
+| F1 | medium | **A deploy killed part-way could leave a release rollback would trust** Only a release that failed its checks while the script was still running was marked failed; one interrupted harder (the process killed) kept an ordinary name, and rollback could choose it. | A release is built as .pending and given its real name only after its checks pass; rollback and pruning accept only names of the exact form timestamp-commit, and rollback checks its candidate again before switching to it. | fixed |
+| F2 | medium | **Re-running a deploy could skip the header check** After a deploy failed only at the security-header check, running it again found the commit already live and exited successfully without checking anything. | The header check is one function, run after every deploy and also when the commit is already live; it compares the content security policy and every configured header, and a missing expected value is an error. | fixed |
+| F3 | medium | **The usage count from a backup was checked less strictly than it is read** A backup could restore a usage count whose per-model table was not an object, or whose numbers were not finite, which the Settings page would then try to show. | One strict check (a date, an object of finite counts from zero) is used both when restoring and when loading; anything else starts the count afresh. | fixed |
+| F4 | medium | **A removed key stayed in other open tabs** Removing a key in Settings cleared it in that tab only; another tab of the site still held it in memory and could keep using it until reloaded. | Removing or changing a key now tells every open tab of the site at once (BroadcastChannel), and a remembered key changed in one window updates the others (the storage event). | fixed |
+
+<details>
+<summary><strong>Red and blue team audit, 2026-11-28</strong> (8 fixed, 1 mitigated, 1 accepted)</summary>
+
+No HTML injection and no way for an API key to leak were found. Ten findings: the most serious was that a crafted backup file could switch on online voices for your own texts. Eight are fixed, one mitigated, one accepted.
 
 *Method:* Red team: an independent reviewer with the code and a threat model but not the authors' view of it, attacking the app, the backup format, the API-key handling, the headers and live server, the deploy script, and the supply chain, with proofs of concept run locally. Blue team: dependency audit, live header and TLS checks, then every finding fixed, tested, and recorded here. *Scope:* The whole repository at e44fbb7 and the live site (GET and HEAD only): app/, core/, scripts/, rebuild.sh, utenat.config.ts, the generated nginx config.
 
 | | Severity | Issue | Fix | Status |
 | --- | --- | --- | --- | --- |
 | R1 | medium | **A crafted backup could switch on online voices for your own texts** Restoring a backup wrote its settings unchecked, and Say it trusted any value: a file sent to you could turn on online voices (and voices for your own texts), choose a vendor voice, pick the most expensive AI model, fake the usage count, or set a text size that made the reader unusable. Proven with a proof of concept against the real restore code. | The online-voice consents moved to localStorage with an exact "true" check, like the API keys and the own-text consent, so no file can carry them. A restore now accepts only known settings, each checked for type and range, and drops everything else; text size and spacing are clamped when loaded. Unit-tested with a doctored backup. | fixed |
-| R2 | medium | **The live server runs an older nginx config** utenat.com still sends the earlier headers: no HSTS (Strict-Transport-Security), no Cross-Origin-Opener-Policy, a content security policy that blocks Modern meaning, and 404s under /_nuxt/ and /data/ cached for a year. Without HSTS, a first visit over a hostile network could be served a look-alike page asking for a key. | HSTS (one year, no preload) and Cross-Origin-Opener-Policy added to the config; the year-long cache now applies only to files that exist. Every deploy now compares the live security headers with the config and fails loudly when they differ. Takes effect when deploy/nginx/utenat.conf is pasted into Forge. | open |
+| R2 | medium | **The live server runs an older nginx config** utenat.com still sends the earlier headers: no HSTS (Strict-Transport-Security), no Cross-Origin-Opener-Policy, a content security policy that blocks Modern meaning, and 404s under /_nuxt/ and /data/ cached for a year. Without HSTS, a first visit over a hostile network could be served a look-alike page asking for a key. | HSTS (one year, no preload) and Cross-Origin-Opener-Policy added to the config; the year-long cache now applies only to files that exist. Every deploy now compares the live security headers with the config and fails loudly when they differ. The new nginx config was pasted into Forge the same day; the live headers now match the config exactly (checked by curl and by every deploy). | fixed |
 | R3 | medium | **A damaged backup could empty the browser and then say nothing changed** A backup whose date could not be read was accepted; after replacing every table, recording the date failed, and the page reported that nothing in the browser had changed. | A backup without a readable date is refused before anything is touched, and the restore never fails after the tables are replaced. Unit-tested. | fixed |
 | R4 | medium | **Rollback could make a failed release live** A release that failed its checks was kept for inspection under the same name pattern as good ones, and rebuild.sh --rollback chose the newest release that was not live, so it could publish the failed one; rolling back twice flipped between two releases. | A failed release is renamed with .failed; rollback chooses the newest good release older than the live one, so repeated rollbacks go further back; failed releases are pruned separately. Tested on sample release directories. | fixed |
 | R5 | low | **Scripts allowed with 'unsafe-inline'** The content security policy allowed any inline script. No injection point was found, but if one ever appeared the policy would not stop it. | Every generated page now carries its own policy naming the SHA-256 hash of each of its inline scripts (an import map, the color-mode loader, Nuxt's config), without 'unsafe-inline'. The browser enforces it alongside the header, so only the build's own inline scripts can run. Browser-tested on every page, with a check for policy violations. | fixed |
@@ -126,6 +140,8 @@ No HTML injection and no way for an API key to leak were found. Ten findings: th
 - Supply chain: every package pinned by integrity hash; only esbuild may run install scripts.
 - No secrets anywhere in the git history.
 - Say it never uses the browser's default voice, and online voices are off by default.
+
+</details>
 
 <details>
 <summary><strong>Modern meaning review, 2026-11-28</strong> (4 fixed)</summary>

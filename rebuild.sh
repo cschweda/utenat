@@ -127,7 +127,7 @@ _on_exit() {
       # Marked failed, so --rollback and pruning never take it for a good release
       # (security audit 2026-11-28, R4).
       if [ -n "$_new_release" ] && [ -d "$_new_release" ]; then
-        mv "$_new_release" "$_new_release.failed" 2> /dev/null && _new_release="$_new_release.failed"
+        mv "$_new_release" "${_new_release%.pending}.failed" 2> /dev/null && _new_release="${_new_release%.pending}.failed"
         echo "  The failed release is left for inspection at: $_new_release"
       fi ;;
     switch)
@@ -217,8 +217,33 @@ if [ "$MODE" = "check" ]; then
 fi
 [ "$_fail" -eq 0 ] || exit 1
 
-# Releases that passed their checks, newest first (a failed one ends in .failed).
-_good_releases() { ls -1d "$RELEASES"/*/ 2> /dev/null | sed 's:/$::' | grep -v '\.failed$' | sort -r; }
+# Releases that passed their checks, newest first: only a name of the exact form
+# <timestamp>-<commit>; .pending (unchecked) and .failed never count (security audit
+# 2026-11-28, R4 and its review).
+_good_releases() { ls -1d "$RELEASES"/*/ 2> /dev/null | sed 's:/$::' | grep -E '/[0-9]{8}T[0-9]{6}-[0-9a-f]{12}$' | sort -r; }
+
+# The live site's security headers must be the ones in utenat.config.ts: the content
+# security policy and every entry of headers.other. Run after a deploy, and also when
+# HEAD is already live, so re-running a deploy that failed here cannot pass by skipping it.
+_check_headers() {
+  [ -n "$PUBLIC_URL" ] || return 0
+  local _h _want _got _drift=0 _resp
+  _resp="$(curl -sI --max-time 10 "$PUBLIC_URL/" | tr -d '\r')"
+  _hdr() { printf '%s\n' "$_resp" | grep -i "^$1:" | head -1 | sed 's/^[^:]*: //'; }
+  _want="$(cfg headers.contentSecurityPolicy '')"
+  [ -n "$_want" ] || { echo "  No content security policy in utenat.config.ts to check against."; return 1; }
+  _got="$(_hdr Content-Security-Policy)"
+  [ "$_got" = "$_want" ] || { echo "  Content-Security-Policy differs from utenat.config.ts"; echo "    live: $_got"; _drift=1; }
+  while IFS="$(printf '\t')" read -r _h _want; do
+    [ -n "$_h" ] || continue
+    _got="$(_hdr "$_h")"
+    [ "$_got" = "$_want" ] || { echo "  $_h differs: live '$_got', expected '$_want'"; _drift=1; }
+  done <<EOF_HEADERS
+$(node "$REPO_DIR/scripts/config-get.ts" --pairs headers.other 2> /dev/null || printf 'X-Config-Unreadable\tmissing')
+EOF_HEADERS
+  [ "$_drift" -eq 0 ] && echo "  Live security headers match utenat.config.ts."
+  return "$_drift"
+}
 
 # ---------------------------------------------------------------------
 # Rollback: point live at the release before the current one.
@@ -231,6 +256,13 @@ if [ "$MODE" = "rollback" ]; then
   _prev="$(_good_releases | awk -v live="$_live" '$0 < live' | head -1 || true)"
   [ -n "$_prev" ] || { echo "ERROR: no earlier good release to roll back to."; exit 1; }
   echo "Rolling back: $(basename "$_live") -> $(basename "$_prev")"
+  # Checked again before it goes back live: its files may have been changed since.
+  _stage="release-check"
+  HOST=127.0.0.1 node scripts/serve-static.mjs "$_prev" "$CHECK_PORT" > /dev/null 2>&1 &
+  _server_pid=$!
+  _smoke "the rollback release on :$CHECK_PORT" "http://127.0.0.1:$CHECK_PORT" "$(node -p "JSON.parse(require('fs').readFileSync('$_prev/version.json','utf8')).commit" 2> /dev/null)"
+  _stop_server
+  _stage="switch"
   _swap "$_prev" "$LIVE"
   touch "$_prev"
   echo "Rolled back. Live: $(basename "$_prev")"
@@ -242,6 +274,10 @@ VERSION="$(node -p "require('$REPO_DIR/package.json').version")"
 _live="$(readlink "$LIVE" 2> /dev/null || true)"
 if [ "$FORCE" -eq 0 ] && [ -n "$_live" ] && [ "$(cat "$_live/version.json" 2> /dev/null | node -p 'JSON.parse(require("fs").readFileSync(0)).commit' 2> /dev/null || true)" = "$SHA" ]; then
   echo "${SHA:0:12} is already live ($(basename "$_live")). Use --force to rebuild it anyway."
+  # A deploy that failed only at the header check is live already; re-running it must
+  # still run that check rather than pass by skipping it.
+  _stage="public-headers"
+  _check_headers || exit 1
   exit 0
 fi
 
@@ -263,7 +299,10 @@ done
 # 3. Release
 # ---------------------------------------------------------------------
 _stage="release"
-_new_release="$RELEASES/$(date +%Y%m%dT%H%M%S)-${SHA:0:12}"
+# Built under .pending and given its real name only after its checks pass, so a deploy
+# that is killed part-way leaves nothing rollback could take for a good release.
+_release_name="$RELEASES/$(date +%Y%m%dT%H%M%S)-${SHA:0:12}"
+_new_release="$_release_name.pending"
 cp -R .output/public "$_new_release"
 printf '{"version":"%s","commit":"%s","built":"%s"}\n' "$VERSION" "$SHA" "$(date -u +%Y-%m-%dT%H:%M:%SZ)" > "$_new_release/version.json"
 
@@ -276,6 +315,8 @@ _server_pid=$!
 _smoke "the new release on :$CHECK_PORT" "http://127.0.0.1:$CHECK_PORT" "$SHA"
 _stop_server
 rm -f "$_new_release.check.log"
+mv "$_new_release" "$_release_name"
+_new_release="$_release_name"
 
 # ---------------------------------------------------------------------
 # 5. Go live.
@@ -293,14 +334,7 @@ if [ -n "$PUBLIC_URL" ]; then
   # The headers nginx sends must be the ones in utenat.config.ts. If not, the nginx config
   # in Forge is out of date: paste deploy/nginx/utenat.conf (security audit 2026-11-28, R2).
   _stage="public-headers"
-  _hdr() { curl -sI --max-time 10 "$PUBLIC_URL/" | tr -d '\r' | grep -i "^$1:" | head -1 | sed 's/^[^:]*: //'; }
-  _want_csp="$(cfg headers.contentSecurityPolicy '')"
-  _want_hsts="$(cfg headers.other.Strict-Transport-Security '')"
-  _drift=0
-  [ "$(_hdr Content-Security-Policy)" = "$_want_csp" ] || { echo "  Content-Security-Policy differs from utenat.config.ts"; echo "    live: $(_hdr Content-Security-Policy)"; _drift=1; }
-  [ -z "$_want_hsts" ] || [ "$(_hdr Strict-Transport-Security)" = "$_want_hsts" ] || { echo "  Strict-Transport-Security differs: live '$(_hdr Strict-Transport-Security)', expected '$_want_hsts'"; _drift=1; }
-  [ "$_drift" -eq 0 ] && echo "  Live security headers match utenat.config.ts."
-  [ "$_drift" -eq 0 ] || exit 1
+  _check_headers || exit 1
 else
   echo "Public check skipped (UTENAT_PUBLIC_URL=none)."
 fi
