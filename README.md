@@ -94,9 +94,9 @@ pnpm convert      # rebuild libraries/shakespeare from the Folger XML
 <!-- security-audits:start (written by `pnpm security-readme` from security/audits.json; do not edit by hand) -->
 Every security audit and what was done about each finding is kept in `security/audits.json` and shown on the site's [Security page](https://utenat.com/security).
 
-### Latest: Review of the audit fixes, 2026-11-28 (4 fixed)
+### Latest: Review of the audit fixes, 2026-11-28 (8 fixed)
 
-Four findings in the fixes themselves, all about failing closed. All fixed the same day.
+Four findings in the fixes themselves, all about failing closed, then four more on the next commit about the same two areas. All fixed the same day.
 
 *Method:* Automated security review of the commit that fixed the red and blue team findings. *Scope:* rebuild.sh, app/storage/backup.ts, app/composables/useMeaning.ts.
 
@@ -106,6 +106,10 @@ Four findings in the fixes themselves, all about failing closed. All fixed the s
 | F2 | medium | **Re-running a deploy could skip the header check** After a deploy failed only at the security-header check, running it again found the commit already live and exited successfully without checking anything. | The header check is one function, run after every deploy and also when the commit is already live; it compares the content security policy and every configured header, and a missing expected value is an error. | fixed |
 | F3 | medium | **The usage count from a backup was checked less strictly than it is read** A backup could restore a usage count whose per-model table was not an object, or whose numbers were not finite, which the Settings page would then try to show. | One strict check (a date, an object of finite counts from zero) is used both when restoring and when loading; anything else starts the count afresh. | fixed |
 | F4 | medium | **A removed key stayed in other open tabs** Removing a key in Settings cleared it in that tab only; another tab of the site still held it in memory and could keep using it until reloaded. | Removing or changing a key now tells every open tab of the site at once (BroadcastChannel), and a remembered key changed in one window updates the others (the storage event). | fixed |
+| F5 | medium | **Rollback trusted the release's own version file** The commit a rolled-back release had to report came from that release's version.json, so a changed release would check against itself. | The expected commit comes from the release's name and must match its version.json; an empty expected commit is refused; the required files must exist and not be empty. | fixed |
+| F6 | medium | **A re-run checked the headers but not the public pages** When the commit was already live, a re-run checked only the security headers, not the public smoke paths and the commit the site reports. | One public check (every smoke path, the reported commit, the headers) runs after a deploy and on a re-run alike. | fixed |
+| F7 | medium | **A session-only key could survive removal in another tab** A key kept only for the browser session lives in each tab's own session storage, so a tab could keep or later re-read a copy after the key was removed in another tab. | Each provider has a revocation generation in localStorage, raised whenever its key is removed or replaced; a session copy saved under an older generation is ignored and deleted. The key is read again from storage just before every request. | fixed |
+| F8 | low | **Key-change listening depended on BroadcastChannel** Without BroadcastChannel, tabs did not listen for key changes at all, and a cleared storage (an event with no key) was ignored. | The storage listener is registered on its own, and a storage event with no key re-reads every provider. | fixed |
 
 <details>
 <summary><strong>Red and blue team audit, 2026-11-28</strong> (8 fixed, 1 mitigated, 1 accepted)</summary>

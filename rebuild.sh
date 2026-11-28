@@ -166,6 +166,7 @@ _reported_commit() {
 # Smoke checks: every path answers 200 and version.json names the commit.
 _smoke() {  # $1 = label, $2 = base URL, $3 = expected commit
   local label="$1" base="$2" want="$3" code p got waited=0
+  [ -n "$want" ] || { echo "Checking $label: no expected commit to check against; refusing."; return 1; }
   printf 'Checking %s' "$label"
   until [ "$(_http_code "$base/")" = "200" ]; do
     [ "$waited" -ge 30 ] && { echo " no answer after ${waited}s."; return 1; }
@@ -222,6 +223,16 @@ fi
 # 2026-11-28, R4 and its review).
 _good_releases() { ls -1d "$RELEASES"/*/ 2> /dev/null | sed 's:/$::' | grep -E '/[0-9]{8}T[0-9]{6}-[0-9a-f]{12}$' | sort -r; }
 
+# The public site: every smoke path, the commit it reports, and its security headers.
+# Used after a deploy and when HEAD is already live, so a re-run checks exactly as much.
+_public_checks() {  # $1 = expected commit
+  [ -n "$PUBLIC_URL" ] || { echo "Public check skipped (UTENAT_PUBLIC_URL=none)."; return 0; }
+  _stage="public-check"
+  _smoke "the public site at $PUBLIC_URL" "$PUBLIC_URL" "$1" || return 1
+  _stage="public-headers"
+  _check_headers
+}
+
 # The live site's security headers must be the ones in utenat.config.ts: the content
 # security policy and every entry of headers.other. Run after a deploy, and also when
 # HEAD is already live, so re-running a deploy that failed here cannot pass by skipping it.
@@ -256,11 +267,21 @@ if [ "$MODE" = "rollback" ]; then
   _prev="$(_good_releases | awk -v live="$_live" '$0 < live' | head -1 || true)"
   [ -n "$_prev" ] || { echo "ERROR: no earlier good release to roll back to."; exit 1; }
   echo "Rolling back: $(basename "$_live") -> $(basename "$_prev")"
-  # Checked again before it goes back live: its files may have been changed since.
+  # Checked again before it goes back live. The commit it must report comes from its name
+  # (timestamp-commit), not only from its own version.json, and its files must be there.
   _stage="release-check"
+  _name_sha="${_prev##*-}"
+  _file_sha="$(node -p "JSON.parse(require('fs').readFileSync(process.argv[1],'utf8')).commit" "$_prev/version.json" 2> /dev/null || true)"
+  case "$_file_sha" in
+    "$_name_sha"*) ;;
+    *) echo "ERROR: $(basename "$_prev") reports commit '${_file_sha:0:12}', not $_name_sha. Not rolling back."; exit 1 ;;
+  esac
+  for _f in index.html 200.html version.json health.json manifest.webmanifest; do
+    [ -s "$_prev/$_f" ] || { echo "ERROR: $(basename "$_prev") is missing $_f. Not rolling back."; exit 1; }
+  done
   HOST=127.0.0.1 node scripts/serve-static.mjs "$_prev" "$CHECK_PORT" > /dev/null 2>&1 &
   _server_pid=$!
-  _smoke "the rollback release on :$CHECK_PORT" "http://127.0.0.1:$CHECK_PORT" "$(node -p "JSON.parse(require('fs').readFileSync('$_prev/version.json','utf8')).commit" 2> /dev/null)"
+  _smoke "the rollback release on :$CHECK_PORT" "http://127.0.0.1:$CHECK_PORT" "$_file_sha"
   _stop_server
   _stage="switch"
   _swap "$_prev" "$LIVE"
@@ -274,10 +295,9 @@ VERSION="$(node -p "require('$REPO_DIR/package.json').version")"
 _live="$(readlink "$LIVE" 2> /dev/null || true)"
 if [ "$FORCE" -eq 0 ] && [ -n "$_live" ] && [ "$(cat "$_live/version.json" 2> /dev/null | node -p 'JSON.parse(require("fs").readFileSync(0)).commit' 2> /dev/null || true)" = "$SHA" ]; then
   echo "${SHA:0:12} is already live ($(basename "$_live")). Use --force to rebuild it anyway."
-  # A deploy that failed only at the header check is live already; re-running it must
-  # still run that check rather than pass by skipping it.
-  _stage="public-headers"
-  _check_headers || exit 1
+  # Already live: re-running a deploy still runs every public check, so one that failed
+  # there cannot pass by skipping it.
+  _public_checks "$SHA" || exit 1
   exit 0
 fi
 
@@ -328,16 +348,9 @@ echo "Live: $(basename "$_new_release")"
 # ---------------------------------------------------------------------
 # 6. Public check through nginx.
 # ---------------------------------------------------------------------
-if [ -n "$PUBLIC_URL" ]; then
-  _stage="public-check"
-  _smoke "the public site at $PUBLIC_URL" "$PUBLIC_URL" "$SHA"
-  # The headers nginx sends must be the ones in utenat.config.ts. If not, the nginx config
-  # in Forge is out of date: paste deploy/nginx/utenat.conf (security audit 2026-11-28, R2).
-  _stage="public-headers"
-  _check_headers || exit 1
-else
-  echo "Public check skipped (UTENAT_PUBLIC_URL=none)."
-fi
+# The headers nginx sends must be the ones in utenat.config.ts; if not, the nginx config in
+# Forge is out of date: paste deploy/nginx/utenat.conf (security audit 2026-11-28, R2).
+_public_checks "$SHA" || exit 1
 
 # ---------------------------------------------------------------------
 # 7. Keep the newest releases (names start with a timestamp), never the live one.

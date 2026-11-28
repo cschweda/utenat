@@ -211,3 +211,18 @@ test('Settings passes axe', async ({ page }) => {
   await expect(page.getByRole('heading', { name: 'Settings' })).toBeVisible()
   await expectNoAxeViolations(page)
 })
+
+test('a key removed in one tab is gone from another open tab at once', async ({ page, context }) => {
+  const seen: Seen[] = []
+  await fakeAnthropic(page, seen)
+  await saveKey(page, 'Anthropic', 'sk-ant-two-tabs')
+  const other = await context.newPage()
+  await fakeAnthropic(other, seen)
+  await other.goto('/settings')
+  await expect(other.getByText(/A key ending …tabs is saved/)).toBeVisible()
+  await page.getByRole('button', { name: 'Remove it' }).click()
+  await expect(other.getByText(/A key ending/)).toHaveCount(0)
+  await askAboutToBe(other)
+  await expect(other.getByRole('dialog').getByRole('alert')).toContainText('none is set in this browser')
+  expect(seen).toEqual([])
+})

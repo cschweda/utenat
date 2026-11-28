@@ -37,26 +37,44 @@ const usage = ref<Usage>(emptyUsage())
 const keys = ref<Record<string, string>>({})
 let loaded: Promise<void> | undefined
 
-/** Tells every other open tab of this site that a key changed, so a removed key is gone everywhere. */
-let channel: BroadcastChannel | undefined
+/**
+ * Revocation: each provider has a generation number in localStorage, raised whenever its
+ * key is removed or replaced in any tab. A key kept only for this browser session is
+ * stored with the generation it was saved under, and is ignored once the generation has
+ * moved on, so a removed key cannot come back from another tab's session copy.
+ */
+const GEN_PREFIX = 'utenat-api-key-gen-'
+const gen = (p: string) => Number(localStorage.getItem(GEN_PREFIX + p) ?? '0') || 0
 function readKey(p: string): string {
-  return localStorage.getItem(KEY_PREFIX + p) ?? sessionStorage.getItem(KEY_PREFIX + p) ?? ''
-}
-function listen() {
-  if (channel || typeof BroadcastChannel === 'undefined') return
-  channel = new BroadcastChannel('utenat-api-keys')
-  channel.onmessage = (e: MessageEvent<{ provider: string, removed: boolean }>) => {
-    const p = e.data?.provider
-    if (!p || !providerIds.includes(p as ProviderId)) return
-    if (e.data.removed) sessionStorage.removeItem(KEY_PREFIX + p)
-    keys.value = { ...keys.value, [p]: readKey(p) }
+  const remembered = localStorage.getItem(KEY_PREFIX + p)
+  if (remembered) return remembered
+  try {
+    const s = JSON.parse(sessionStorage.getItem(KEY_PREFIX + p) ?? 'null') as { gen?: number, key?: string } | null
+    if (s?.key && s.gen === gen(p)) return s.key
   }
-  // A remembered key changed in another tab (or another window of this browser).
+  catch { /* not ours: ignored */ }
+  sessionStorage.removeItem(KEY_PREFIX + p)
+  return ''
+}
+function reloadKeys() {
+  keys.value = Object.fromEntries(providerIds.map(p => [p, readKey(p)]))
+}
+
+/** Every open tab hears of a key change at once, and re-reads its keys. */
+let listening = false
+let channel: BroadcastChannel | undefined
+function listen() {
+  if (listening) return
+  listening = true
+  // Another tab or window changed localStorage: a remembered key, or a generation.
+  // A null key means storage was cleared: re-read everything.
   window.addEventListener('storage', (e) => {
-    if (!e.key?.startsWith(KEY_PREFIX)) return
-    const p = e.key.slice(KEY_PREFIX.length)
-    if (providerIds.includes(p as ProviderId)) keys.value = { ...keys.value, [p]: readKey(p) }
+    if (e.key === null || e.key.startsWith(KEY_PREFIX) || e.key.startsWith(GEN_PREFIX)) reloadKeys()
   })
+  if (typeof BroadcastChannel !== 'undefined') {
+    channel = new BroadcastChannel('utenat-api-keys')
+    channel.onmessage = () => reloadKeys()
+  }
 }
 
 function load(): Promise<void> {
@@ -64,7 +82,7 @@ function load(): Promise<void> {
   loaded ??= (async () => {
     const db = useDb()
     listen()
-    for (const p of providerIds) keys.value[p] = readKey(p)
+    reloadKeys()
     allowMine.value = localStorage.getItem(MINE_CONSENT) === 'true'
     ;[on.value, provider.value, models.value, usage.value] = await Promise.all([
       getSetting(db, 'meaningOn', true),
@@ -267,10 +285,14 @@ export function useMeaning() {
       const k = key.trim()
       localStorage.removeItem(KEY_PREFIX + p)
       sessionStorage.removeItem(KEY_PREFIX + p)
-      if (k) (remember ? localStorage : sessionStorage).setItem(KEY_PREFIX + p, k)
+      // A new generation: every earlier session copy, in any tab, is now ignored.
+      const g = gen(p) + 1
+      localStorage.setItem(GEN_PREFIX + p, String(g))
+      if (k && remember) localStorage.setItem(KEY_PREFIX + p, k)
+      else if (k) sessionStorage.setItem(KEY_PREFIX + p, JSON.stringify({ gen: g, key: k }))
       keys.value = { ...keys.value, [p]: k }
-      // Every other open tab drops or reloads its copy at once.
-      channel?.postMessage({ provider: p, removed: !k })
+      // Every other open tab re-reads its keys at once.
+      channel?.postMessage({ provider: p })
     },
     async resetUsage() {
       usage.value = emptyUsage()
@@ -282,7 +304,9 @@ export function useMeaning() {
       // Checked here as well as in the dialog: your own texts are never sent without consent.
       if (opts.mine && !allowMine.value) throw new MeaningProblem('other', 'Modern meaning is off for your own texts, so they are never sent anywhere. You can allow it in Settings.')
       const p = provider.value
-      const key = keys.value[p]
+      // Read again from storage just before use: a key removed in another tab is gone.
+      const key = readKey(p)
+      keys.value = { ...keys.value, [p]: key }
       if (!key) throw new MeaningProblem('no-key', `Modern meaning uses your own ${cfg.providers[p]!.name} API key, and none is set in this browser.`)
       const model = modelFor(p)
       const r = p === 'openai' ? await askOpenAI(key, model.id, system, prompt) : await askAnthropic(key, model.id, system, prompt)
