@@ -1,91 +1,92 @@
-![utenat: learn it by heart](assets/og/og-image-dark.png)
+![utenat: read it, hear it, drill it, and learn it by heart](assets/og/og-image-dark.png)
 
 # Utenat
 
-A free, open-source web app for reading Shakespeare with help and learning passages by heart. "Utenat" is Norwegian for "by heart". The app is not built yet. This repository holds the design and the build plan, and the build runs in Claude Code from `docs/KICKOFF.md`.
+**Learn anything worth knowing by heart.** Utenat is a free, open-source web app for memorizing text word for word, punctuation and line breaks included. Read a passage with the help you need, hear it read aloud, and drill it line by line until you can say it without the page.
 
-## Layout
+It starts with three bodies of work that reward the effort: **Shakespeare's plays**, **John Donne's poems**, and **John Milton's**, *Paradise Lost* first. It is just as much for **your own texts**: paste in a monologue you're rehearsing, a poem you love, or a speech you have to give, and it gets the same tools. Your texts stay in your browser and are never uploaded.
 
-| Path | What is there |
-| --- | --- |
-| `docs/KICKOFF.md` | The prompt that drives the build in Claude Code. Start here. |
-| `docs/HLD.md` | The high-level design: the product, the loop, architecture, phases, decisions, risks. |
-| `docs/DESIGN.md` | The specification for phases 1 and 2: data model, reader, drills, audio, privacy, accessibility, stack, phases. |
-| `docs/UI.md` | Notes on the look: tokens, type, grid, components, drill states and keys. |
-| `docs/ROADMAP.md` | Later work: the further bundled libraries and scene mode. |
-| `docs/SOURCES.md` | The source check: what the Folger files encode, and the approved data schema. |
-| `docs/DEPLOY.md` | Setting up DNSimple and Forge, and deploying day to day. |
-| `docs/NOTES.md` | Decisions made and questions open, so a new session can pick up the thread. |
-| `design/` | The Meter mockups, which are the source of truth for the look: three HTML screens that open in a browser, `tokens.css`, reference styles, and sample data. |
-| `assets/fonts/` | Archivo and JetBrains Mono, self-hosted, with their licenses. |
-| `assets/og/` | The social preview image, 1200 by 630, dark and light, with the HTML it was rendered from. |
-| `assets/diagrams/` | The architecture and phases diagrams; `phases.html` is the source of `phases.png`. |
-| `assets/screenshots/` | The mockups rendered in dark and light. |
-| `sources/folger/` | The Folger Shakespeare source files, unchanged, with their license and credit. |
-| `app/` | The Nuxt app: pages, components, and the CSS that maps Nuxt UI onto the Meter tokens. |
-| `public/` | Files served as they are: the web app manifest and icons. |
-| `libraries/` | Converted texts, one folder per library, each with its own license. |
-| `scripts/` | Build and serve scripts; the converter arrives in milestone 2. |
-| `tests/` | Unit tests (Vitest) and browser tests with axe (Playwright). |
-| `deploy/` | The nginx rules for the Forge site. |
-| `rebuild.sh` | Builds, checks, and publishes a release on the droplet; Forge runs it on every push to `main`. |
-| `assets/icons/` | The source of the app icons. |
-| `CHANGELOG.md` | What has changed, updated at each milestone. |
-| `LICENSE` | MIT, for the code only. |
+"Utenat" is Norwegian for "by heart". The app is being built in the open: <https://utenat.com>.
 
-## How to start
+## What it does
 
-1. Open `design/meter-desktop.html` and the two phone mockups in a browser to see the look.
-2. Open Claude Code at the root of the repository and paste everything below the line in `docs/KICKOFF.md`.
-3. Step 0 and milestone 1 are done. The next session starts at milestone 2, the converter.
+- **Read.** The text exactly as printed, with line numbers, speakers, and verse and prose laid out differently.
+- **Hear it.** Say it reads a line, a speech, or a passage aloud in a voice on your device, British English by default for Shakespeare.
+- **Mark it.** Turn any run of lines into a passage to learn, and divide it into beats.
+- **Drill it.** Hide fades the words in three steps. Recite clears the screen, and "Line!" gives you the next few words when you're stuck. You check yourself after each line.
+- **Review it.** Lines that needed a prompt come back sooner; solid ones come back later. A bar beside each line shows where the trouble is.
+- **Keep it.** No account. Everything you make stays in your browser, with one-file backup and restore.
 
-To run it locally (Node 24; `nvm use` reads `.nvmrc`):
+## Sources
+
+| Library | Source | Terms |
+| --- | --- | --- |
+| Shakespeare | **Folger Digital Texts** (The Folger Shakespeare), edited by Barbara A. Mowat and Paul Werstine, Folger Shakespeare Library. Downloaded as Folger XML, which marks every word with a stable id and records verse and prose, shared lines, stage directions, emendations, and text found in only one early printing. [Download page](https://www.folger.edu/explore/shakespeares-works/download/) · [copyright policy](https://www.folger.edu/copyright-policy/) | [CC BY-NC 3.0](https://creativecommons.org/licenses/by-nc/3.0/): free to adapt with credit and a note of changes; no commercial use, so Utenat stays free |
+| Donne | A public-domain edition, chosen and checked in milestone 9. Candidate: H. J. C. Grierson's Oxford edition, *The Poems of John Donne* (1912). | Public domain |
+| Milton | A public-domain edition, chosen and checked in milestone 9. Candidate: H. C. Beeching's Oxford edition, *The Poetical Works of John Milton* (1900). | Public domain |
+| Your own texts | Whatever you paste or upload. | Yours. Kept only in your browser and your backup file; never in this repository or the published site |
+
+The Folger files are kept unchanged in `sources/folger/`, and the converted texts in `libraries/shakespeare/`, each folder with its own license and credit. How the Folger XML is read, and every quirk the converter handles, is in `docs/SOURCES.md`.
+
+The typefaces are [Archivo](https://github.com/Omnibus-Type/Archivo) and [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), both under the SIL Open Font License and self-hosted, so the app makes no requests to anyone else.
+
+## Status
+
+Phase 1 is the memorizing loop on Macbeth, Hamlet, and King Lear, plus your own monologues; then Donne and Milton. It is done when one speech from each play, and one monologue of your own, have been memorized using only the app.
+
+| Step | | |
+| --- | --- | --- |
+| 0 | Source check | Done |
+| 1 | Scaffold, deploy, Home Screen install | Done; live at utenat.com |
+| 2 | Converter for the Folger texts | Done |
+| 3 | Core logic and storage | Next |
+| 4–8 | Reader, Say it, drills, your own texts, backup | To come |
+| 9 | Donne and Milton | To come |
+
+Later phases add your own recorded voice, stress marks for verse, word glosses, plain-English paraphrase, and scene work for actors (`docs/ROADMAP.md`).
+
+## Running it
+
+Node 24 (`nvm use` reads `.nvmrc`) and pnpm through Corepack:
 
 ```bash
 corepack pnpm install
 pnpm dev          # http://localhost:3000
 pnpm check        # type check, unit tests, static build, browser tests with axe
-pnpm serve        # serve the built site from .output/public, as nginx would
+pnpm serve        # serve the built site as nginx would
+pnpm convert      # rebuild libraries/shakespeare from the Folger XML
 ```
 
-To deploy: a push to `main` deploys through Laravel Forge, which runs `rebuild.sh`. Setup and day-to-day use are in `docs/DEPLOY.md`.
+**Settings.** Every sitewide setting lives in `utenat.config.ts`, with a note on each saying what it does and whether it is safe to change. Change settings there, not in the code.
 
-## What phase 1 is
+**Deploying.** A push to `main` deploys through Laravel Forge, which runs `rebuild.sh`. A release is checked before it goes live and again after. Setup and day-to-day use are in `docs/DEPLOY.md`.
 
-The memorizing loop and nothing else:
+## Layout
 
-- read Macbeth, Hamlet, and King Lear;
-- hear a passage with Say it;
-- mark a passage;
-- drill it with Read, Hide, Recite, and Review;
-- upload or paste your own monologue and do the same;
-- back everything up.
+| Path | What is there |
+| --- | --- |
+| `utenat.config.ts` | Every sitewide setting, explained. |
+| `app/` | The Nuxt app: pages, components, and the CSS that maps Nuxt UI onto the Meter tokens. |
+| `core/` | Framework-free TypeScript: the data schema and the text helpers, then the review scheduler. |
+| `libraries/` | Converted texts, one folder per library, each with its own license. |
+| `sources/` | Source editions as downloaded, unchanged, each with its license and credit. |
+| `scripts/` | The converter, the config and nginx helpers, and the static server the tests use. |
+| `tests/` | Unit tests (Vitest) and browser tests with axe (Playwright). |
+| `public/` | Files served as they are: the app icons. |
+| `design/` | The Meter mockups, the source of truth for the look, with `tokens.css`. |
+| `assets/` | Fonts, the social preview image, diagrams, screenshots, and the icon source. |
+| `deploy/` | The nginx config for the Forge site, generated from `utenat.config.ts`. |
+| `rebuild.sh` | Builds, checks, and publishes a release on the droplet. |
+| `docs/` | The plan: `KICKOFF`, `HLD`, `DESIGN`, `UI`, `ROADMAP`, `SOURCES`, `DEPLOY`, and `NOTES`. |
 
-Then Donne and Milton, to see the same tools on poems and on *Paradise Lost*.
+## Accessibility and privacy
 
-Phase 1 is done when one speech from each play, and one uploaded monologue, have been memorized using only the app. Donne and Milton are not part of that test. Your own recorded voice, scansion, and word glosses are phase 2.
-
-## Hosting
-
-The app builds to plain static files, served by nginx on a DigitalOcean droplet and deployed through Laravel Forge. Phase 1 has no server code. Point utenat.com at the droplet when the first build is ready; until then the teaser stays where it is.
-
-## What has been checked, and what has not
-
-Checked:
-
-- The Folger license (CC BY-NC 3.0), and what the Folger XML encodes: word ids, line numbers, verse and prose, shared lines, stage directions, and variant marking. See `docs/SOURCES.md`. Checked on 28 November 2026.
-- The mockups in `design/`: rendered in Chrome in dark and light, and passing axe at AA and a contrast check.
-
-Not checked:
-
-- Whether the Perseus lexicon download is Schmidt's *Lexicon*, and how well it lines up with the Folger text. Phase 2.
-- How well the Prosodic metrical parser scans dramatic verse with elisions. Phase 2.
-- Public-domain editions for Donne and Milton. Milestone 9.
-- The high-contrast theme, and the mockups on a real phone.
-- Home Screen install on a real iPhone, and that progress survives a week without opening the app.
+- **Accessibility:** the target is WCAG 2.2 AA. Every action works from the keyboard, nothing depends on selecting text with a pointer, and axe runs on every build.
+- **Privacy:** there are no accounts and no analytics. The page is only allowed to talk to utenat.com, a rule the browser enforces, and nothing you write or drill leaves your device.
 
 ## Licenses
 
 - **Code:** MIT; see `LICENSE`.
-- **Fonts** in `assets/fonts/`: SIL Open Font License 1.1, with the license texts alongside.
-- **Shakespeare text:** CC BY-NC 3.0, credited to Folger Digital Texts. The source files and the converted output each sit in their own folder with their own license file.
+- **Shakespeare text:** CC BY-NC 3.0, credited to Folger Digital Texts.
+- **Donne and Milton:** public domain, once the editions are confirmed.
+- **Fonts:** SIL Open Font License 1.1, with the license texts in `assets/fonts/`.

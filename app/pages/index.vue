@@ -1,10 +1,9 @@
 <script setup lang="ts">
+import utenat from '~~/utenat.config'
+
 // The phase 1 library. The plays open once the reader exists (milestone 4).
-const works = [
-  { title: 'Macbeth', author: 'William Shakespeare' },
-  { title: 'Hamlet', author: 'William Shakespeare' },
-  { title: 'King Lear', author: 'William Shakespeare' },
-]
+const library = utenat.libraries.shakespeare
+const works = library.works
 
 useHead({ title: 'Library · Utenat' })
 </script>
@@ -13,7 +12,7 @@ useHead({ title: 'Library · Utenat' })
   <div class="app">
     <TopBar location="Library" />
     <main class="library">
-      <h1 class="label">01 · Shakespeare</h1>
+      <h1 class="label">01 · {{ library.title }}</h1>
       <ol class="works">
         <li v-for="(work, i) in works" :key="work.title" class="work">
           <span class="n">{{ String(i + 1).padStart(2, '0') }}</span>
@@ -23,10 +22,8 @@ useHead({ title: 'Library · Utenat' })
       </ol>
       <AddToHomeScreen />
       <p class="credit">
-        Shakespeare texts from Folger Digital Texts, edited by Barbara A. Mowat and Paul Werstine,
-        Folger Shakespeare Library.
-        <a href="https://creativecommons.org/licenses/by-nc/3.0/">CC BY-NC 3.0</a>.
-        Converted for Utenat; the words and punctuation are not altered.
+        {{ library.credit }}
+        <a :href="library.licenseUrl">{{ library.license }}</a>.
       </p>
     </main>
   </div>

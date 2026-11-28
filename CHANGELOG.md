@@ -6,6 +6,9 @@ All notable changes to Utenat are recorded here. The format follows [Keep a Chan
 
 ### Added
 
+- `utenat.config.ts`: every sitewide setting in one file, each explained and marked [safe], [care], or [fixed]. The site name and description, themes, reader and voice ranges, drill and review settings, the libraries to convert and their credit line, the HTTP headers, the deploy settings, and the local port. Everything reads from it: the app, `nuxt.config.ts`, the converter, the test server, Playwright, and `rebuild.sh` (through `scripts/config-get.ts`).
+  - The web app manifest is generated from it at build time.
+  - The nginx config is generated from it by `pnpm nginx-conf`, and a test fails if the committed copy drifts.
 - **Milestone 2, the converter.** `pnpm convert` (`scripts/convert-folger.ts`) turns the Folger XML for Macbeth, Hamlet, and King Lear into `libraries/shakespeare/*.json` in the approved schema, stamped with the source edition and SHA-256. Folger's word ids are kept exactly. The XML is read by a small built-in reader (`scripts/xml.ts`), with no dependency.
   - Handles what the files turned out to contain (`docs/SOURCES.md`, section 5): alternate lineations (`edRef`), turned-under rows, editorial blanks, lines inside the dumb show, incomplete line token lists, out-of-order ids, one-way shared-line links, and King Lear's mislabeled scene 4.4.
   - Drill units: one per verse line or share, a turned-under row joined to its line, and one per prose sentence within a speech. Never a stage direction.
@@ -33,6 +36,7 @@ All notable changes to Utenat are recorded here. The format follows [Keep a Chan
 
 ### Changed
 
+- The README and the social preview image present Utenat as a memorization app for Shakespeare, Donne, Milton, and your own texts. The README has a Sources section with the Folger Digital Texts and the planned Donne and Milton editions, and a status table. The og image's tagline now reads "Read it, hear it, drill it, and learn it by heart."
 - The schema gains a `continues` field on lines (for turned-under rows) and a `gap` mark (for editorial blanks). The line counts in `docs/SOURCES.md` are corrected: Macbeth has 2,453 lines, not 2,456.
 - Files arranged into folders: documents in `docs/`, the mockups in `design/`, fonts, the og image, diagrams, and screenshots in `assets/`. The duplicate og images at the root are removed. The README opens with the og image and maps the layout.
 - The mockup sample text in `design/ref.js` is now Folger's Macbeth 1.7.1–7 word for word; the screenshots are retaken.

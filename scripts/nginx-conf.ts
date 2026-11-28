@@ -1,0 +1,80 @@
+// Writes deploy/nginx/utenat.conf from utenat.config.ts (headers and deploy.forgeSiteId).
+//   pnpm nginx-conf
+// Then paste the file into Forge: Site → Edit Nginx configuration (docs/DEPLOY.md).
+// A unit test fails if the committed file and this output drift apart.
+
+import { writeFileSync } from 'node:fs'
+import utenat from '../utenat.config.ts'
+
+export const NGINX_CONF = 'deploy/nginx/utenat.conf'
+
+export function nginxConf(): string {
+  const { headers, deploy } = utenat
+  const id = deploy.forgeSiteId
+  const add = (name: string, value: string) => `add_header ${name} "${value}" always;`
+  const longLocations = headers.cache.longPaths.map(p => `location ${p} {
+    set $utenat_cache "${headers.cache.long}";
+    try_files $uri =404;
+}`).join('\n')
+
+  return `# nginx for utenat.com: the body of the site's HTTPS \`server { }\` block, as Forge's
+# "Edit Nginx configuration" shows it. Paste this file over everything in that editor.
+# Forge keeps \`listen\`, \`server_name\`, \`root\` (…/live, the symlink rebuild.sh points
+# at the current release), and the certificate lines outside it.
+#
+# GENERATED from utenat.config.ts by \`pnpm nginx-conf\`. Edit the config, not this file.
+# scripts/serve-static.mjs applies the same rules in the tests. See docs/DEPLOY.md.
+
+ssl_protocols TLSv1.2 TLSv1.3;
+ssl_ciphers ECDHE-ECDSA-AES128-GCM-SHA256:ECDHE-RSA-AES128-GCM-SHA256:ECDHE-ECDSA-AES256-GCM-SHA384:ECDHE-RSA-AES256-GCM-SHA384:ECDHE-ECDSA-CHACHA20-POLY1305:ECDHE-RSA-CHACHA20-POLY1305:DHE-RSA-AES128-GCM-SHA256:DHE-RSA-AES256-GCM-SHA384;
+ssl_prefer_server_ciphers off;
+ssl_dhparam /etc/nginx/dhparams.pem;
+
+index index.html;
+charset utf-8;
+
+# Cache-Control: checked on every visit by default; the locations below raise it to a
+# year for paths whose file names change when their contents do.
+set $utenat_cache "${headers.cache.short}";
+
+# Every header is set here, at server level, with \`always\` so error pages get them too.
+# No location below uses add_header: one that did would silently drop all of these.
+add_header Cache-Control $utenat_cache always;
+${add('Content-Security-Policy', headers.contentSecurityPolicy)}
+${Object.entries(headers.other).map(([k, v]) => add(k, v)).join('\n')}
+
+gzip on;
+gzip_types text/css application/javascript text/javascript application/json application/manifest+json image/svg+xml;
+
+# FORGE CONFIG (DO NOT REMOVE!)
+include forge-conf/${id}/server/*;
+
+# Hashed build assets and play data: the file or a plain 404, never the app shell.
+${longLocations}
+
+location = /manifest.webmanifest {
+    default_type application/manifest+json;
+}
+
+# Everything else: real files first, then 200.html, the client-rendered shell, so a
+# deep link such as /macbeth/1/7 survives a reload.
+location / {
+    try_files $uri $uri/index.html /200.html;
+}
+
+location = /favicon.ico { access_log off; log_not_found off; }
+location = /robots.txt  { access_log off; log_not_found off; }
+
+access_log off;
+error_log  /var/log/nginx/${id}-error.log error;
+
+location ~ /\\.(?!well-known).* {
+    deny all;
+}
+`
+}
+
+if (import.meta.main) {
+  writeFileSync(NGINX_CONF, nginxConf())
+  console.log(`Wrote ${NGINX_CONF}. Paste it into Forge: Site → Edit Nginx configuration.`)
+}

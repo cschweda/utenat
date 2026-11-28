@@ -13,7 +13,9 @@ body{width:1200px;height:630px;overflow:hidden;background:var(--bg);color:var(--
 .top{display:flex;align-items:center;gap:20px}
 .tag{background:var(--ac);color:var(--ai);font-family:var(--mono);font-weight:600;font-size:16px;letter-spacing:.1em;text-transform:uppercase;padding:7px 12px;border:1px solid var(--ac-outline)}
 .word{font-size:212px;line-height:.86;font-weight:800;font-stretch:108%;letter-spacing:-.045em;margin:46px 0 0 -8px}
-.tagline{font-size:44px;font-weight:500;letter-spacing:-.02em;margin-top:26px}
+.tagline{font-size:40px;font-weight:500;letter-spacing:-.02em;line-height:1.15;margin-top:24px}
+.libs{font-family:var(--mono);font-size:17px;letter-spacing:.08em;text-transform:uppercase;color:var(--fg);margin-top:20px}
+.libs span{color:var(--mu)}
 .verse{margin-top:auto;border-top:1px solid var(--ru);padding-top:14px;display:grid;grid-template-columns:34px 10px minmax(0,1fr);column-gap:16px;align-items:end}
 .no{font-family:var(--mono);font-size:15px;color:var(--mu);padding-bottom:5px}
 .heat{width:10px;height:34px;background:var(--mark)}
@@ -36,7 +38,8 @@ mark{background:var(--ac);color:var(--ai);padding:0 5px}
   <div class="main">
     <div class="top"><span class="mono">Norwegian · “by heart”</span><span class="tag">In development</span></div>
     <div class="word">utenat</div>
-    <div class="tagline">Learn it by heart.</div>
+    <div class="tagline">Read it, hear it, drill it,<br>and learn it by heart.</div>
+    <div class="libs">Shakespeare <span>·</span> Donne <span>·</span> Milton <span>·</span> your own texts</div>
     <div class="verse">
       <div class="no">3</div><div class="heat"></div>
       <div class="line" id="line"></div>
@@ -50,7 +53,7 @@ mark{background:var(--ac);color:var(--ai);padding:0 5px}
   </div>
 </div>
 <script>
-var L=[["Could","×"],["trammel","/×",1],["up","/",1],["the","×"],["consequence,","/×/"],["and","×"],["catch","/"]];
+var L=[["Could","×"],["trammel","/×",1],["up","/",1],["the","×"],["consequence","/×/"],["and","×"],["catch","/"]];
 document.getElementById("line").innerHTML=L.map(function(w){return '<span class="w"><i>'+w[1]+'</i>'+(w[2]?'<mark>'+w[0]+'</mark>':w[0])+'</span>';}).join("");
 document.getElementById("acts").innerHTML=[7,4,6,3,8].map(function(c,a){var s="";for(var i=1;i<=c;i++)s+='<span'+(a===0&&i===7?' class="on"':'')+'></span>';return '<div class="act"><b>'+(a+1)+'</b>'+s+'</div>';}).join("");
 if(location.search.indexOf("light")>-1)document.documentElement.setAttribute("data-theme","light");

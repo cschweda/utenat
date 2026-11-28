@@ -1,14 +1,17 @@
 import { defineConfig, devices } from '@playwright/test'
+import utenat from './utenat.config'
+
+const base = `http://127.0.0.1:${utenat.dev.servePort}`
 
 // Runs against the generated site (`pnpm generate` first), served like production.
 export default defineConfig({
   testDir: 'tests/e2e',
   fullyParallel: true,
   reporter: [['list']],
-  use: { baseURL: 'http://127.0.0.1:4173' },
+  use: { baseURL: base },
   webServer: {
-    command: 'node scripts/serve-static.mjs .output/public 4173',
-    url: 'http://127.0.0.1:4173',
+    command: `node scripts/serve-static.mjs .output/public ${utenat.dev.servePort}`,
+    url: base,
     reuseExistingServer: false,
   },
   projects: [

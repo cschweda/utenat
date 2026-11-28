@@ -70,7 +70,7 @@ UTENAT_PUBLIC_URL=none bash rebuild.sh
 
 `UTENAT_PUBLIC_URL=none` skips the final check through `https://utenat.com`, which can't pass until the certificate exists (step 6 removes it).
 
-**Nginx:** Forge's **Edit Nginx configuration** shows only the inside of the site's `server` block; Forge keeps `listen`, `server_name`, `root`, and the certificate lines outside it. Replace everything in the editor with `deploy/nginx/utenat.conf`. It keeps Forge's own lines (the SSL settings, the `include forge-conf/…/server/*` line, the logs, and the dotfile rule) and adds the headers, the caching, and the `200.html` fallback for deep links. Forge runs `nginx -t` before reloading, so a mistake is refused rather than taking the site down.
+**Nginx:** Forge's **Edit Nginx configuration** shows only the inside of the site's `server` block; Forge keeps `listen`, `server_name`, `root`, and the certificate lines outside it. Replace everything in the editor with `deploy/nginx/utenat.conf`. That file is generated from `utenat.config.ts` (`headers` and `deploy.forgeSiteId`) by `pnpm nginx-conf`. After changing those settings, regenerate it, commit it, and paste it into Forge again; a test fails if the committed file drifts from the config. It keeps Forge's own lines (the SSL settings, the `include forge-conf/…/server/*` line, the logs, and the dotfile rule) and adds the headers, the caching, and the `200.html` fallback for deep links. Forge runs `nginx -t` before reloading, so a mistake is refused rather than taking the site down.
 
 The `3525803` in the `include` and `error_log` lines is this site's Forge id. If the site is ever recreated, take the new id from the editor before pasting.
 
@@ -98,6 +98,8 @@ curl -sI https://utenat.com | grep -i -E 'content-security|cache-control'
 ```
 
 ## Day to day
+
+- **Settings:** the deploy settings (public address, releases kept, check port, log folder, smoke paths) are in `utenat.config.ts`, under `site` and `deploy`. `rebuild.sh` reads them through `scripts/config-get.ts`.
 
 - **Pushing to `main` deploys.** A failed build or a failed check leaves the live site as it was, and Forge marks the deploy failed. The log is in Forge and in `~/deploy-logs/utenat/`.
 - **Rolling back:** on the droplet, `cd ~/utenat.com && ./rebuild.sh --rollback` points `live` at the previous release at once. The next push deploys normally.

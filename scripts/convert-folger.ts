@@ -15,20 +15,20 @@ import { readFileSync, writeFileSync } from 'node:fs'
 import { basename, join } from 'node:path'
 import { SCHEMA_VERSION } from '../core/schema.ts'
 import type { DrillUnit, Line, LineKind, Mark, Section, Speaker, Speech, StageDirection, TokenKind, WorkFile } from '../core/schema.ts'
+import utenat from '../utenat.config.ts'
 import { descendants, find, parseXml, textOf } from './xml.ts'
 import type { XmlElement } from './xml.ts'
 
-/** The phase 1 plays: source file name → output name. */
-export const plays: Record<string, string> = {
-  'Mac.xml': 'macbeth',
-  'Ham.xml': 'hamlet',
-  'Lr.xml': 'king-lear',
-}
-
-const SOURCE_DIR = 'sources/folger/folger-xml'
-const OUT_DIR = 'libraries/shakespeare'
+// What to convert, and where, comes from utenat.config.ts (libraries.shakespeare).
 const LIBRARY = 'shakespeare'
-const LICENSE = 'CC BY-NC 3.0'
+const lib = utenat.libraries[LIBRARY]
+
+/** Source file name → output name, in the order the config lists them. */
+export const plays: Record<string, string> = Object.fromEntries(lib.works.map(w => [w.source, w.slug]))
+
+const SOURCE_DIR = lib.sourceDir
+const OUT_DIR = lib.outDir
+const LICENSE = lib.license
 
 const tokenElements: Record<string, TokenKind> = { w: 'w', pc: 'p', c: 's' }
 const idPrefix: Record<TokenKind, string> = { w: 'w', p: 'p', s: 'c' }
@@ -309,7 +309,7 @@ export function convertFolger(xml: string, opts: ConvertOptions): WorkFile {
 export function convertFile(path: string, outDir = OUT_DIR): { out: string, data: WorkFile } {
   const name = basename(path)
   const slug = plays[name]
-  if (!slug) throw new Error(`No output name for ${name}; add it to plays in scripts/convert-folger.ts`)
+  if (!slug) throw new Error(`No output name for ${name}; add it to libraries.shakespeare.works in utenat.config.ts`)
   const buf = readFileSync(path)
   const data = convertFolger(buf.toString('utf8'), { file: path, sha256: createHash('sha256').update(buf).digest('hex'), slug })
   const out = join(outDir, `${slug}.json`)

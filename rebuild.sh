@@ -35,12 +35,12 @@
 #      files are fine; it points at nginx or DNS).
 #   7. Keep the newest releases; prune the rest.
 #
-# Settings (environment variables):
+# Settings come from utenat.config.ts (site.url and deploy.*), read through
+# scripts/config-get.ts. Environment variables override them for one run:
 #   UTENAT_PUBLIC_URL    public address checked at the end; "none" skips it
-#                        (default https://utenat.com)
-#   UTENAT_CHECK_PORT    spare port for the pre-switch check (default 4180)
-#   UTENAT_KEEP          releases to keep (default 5)
-#   UTENAT_LOG_DIR       deploy logs (default ~/deploy-logs/utenat)
+#   UTENAT_CHECK_PORT    spare port for the pre-switch check
+#   UTENAT_KEEP          releases to keep
+#   UTENAT_LOG_DIR       deploy logs
 # =====================================================================
 
 REPO_DIR="$(cd "$(dirname "${BASH_SOURCE[0]}")" && pwd)"
@@ -68,14 +68,18 @@ fi
 
 set -Eeuo pipefail
 
-PUBLIC_URL="${UTENAT_PUBLIC_URL:-https://utenat.com}"
+# One setting from utenat.config.ts, or the fallback if Node or the file is unavailable
+# (the preflight then reports what is missing).
+cfg() { node "$REPO_DIR/scripts/config-get.ts" "$1" 2> /dev/null || echo "$2"; }
+
+PUBLIC_URL="${UTENAT_PUBLIC_URL:-$(cfg site.url https://utenat.com)}"
 [ "$PUBLIC_URL" = "none" ] && PUBLIC_URL=""
-CHECK_PORT="${UTENAT_CHECK_PORT:-4180}"
-KEEP="${UTENAT_KEEP:-5}"
-LOG_DIR="${UTENAT_LOG_DIR:-$HOME/deploy-logs/utenat}"
+CHECK_PORT="${UTENAT_CHECK_PORT:-$(cfg deploy.checkPort 4180)}"
+KEEP="${UTENAT_KEEP:-$(cfg deploy.keepReleases 5)}"
+LOG_DIR="${UTENAT_LOG_DIR:-$HOME/$(cfg deploy.logDir deploy-logs/utenat)}"
 RELEASES="$REPO_DIR/releases"
 LIVE="$REPO_DIR/live"
-SMOKE_PATHS="/ /200.html /manifest.webmanifest /icons/icon-192.png /icons/apple-touch-icon.png /version.json /macbeth/1/7"
+SMOKE_PATHS="$(cfg deploy.smokePaths "/ /200.html /version.json")"
 WANT_NODE="$(tr -dc '0-9' < "$REPO_DIR/.nvmrc" 2> /dev/null || true)"
 WANT_NODE="${WANT_NODE:-24}"
 

@@ -34,6 +34,9 @@ Decisions made and questions still open, so a new session can pick up where the 
 - Hamlet and King Lear: Folger XML only. TEI Simple (for lemmas in phase 2) can be fetched for them when phase 2 needs it.
 - Milestone 2 has no user-visible change, so no new Playwright test; the existing suite still runs.
 
+- 2026-11-28: every sitewide setting lives in `utenat.config.ts`; new settings go there too, never in components or scripts. Shell scripts read it through `scripts/config-get.ts`; the nginx config is generated from it (`pnpm nginx-conf`). The look stays in `design/tokens.css`.
+- Utenat is framed as a memorization app for any text: Shakespeare first, then Donne, Milton, and your own texts (README, og image, site description).
+
 ## Open
 
 - Optional: an AAAA record for utenat.com (`2604:a880:400:d1:0:5:54e2:b001`, the droplet's IPv6, as w1913.com uses).
