@@ -135,9 +135,8 @@ test('does not fall back to an online voice when no device voice exists', async 
 test('switches between two voices when the speaker changes', async ({ page }) => {
   await fakeSpeech(page)
   await page.goto('/shakespeare/macbeth/1.1')
-  await page.getByRole('button', { name: 'Line 1: options' }).click()
-  // Read from the menu of line 1 to the end of the Second Witch's speech, via the scene: use Play on a selection.
-  await page.keyboard.press('Escape')
+  await page.locator('[id="5"]').waitFor()
+  // Select lines 1 to 5, then Play reads them.
   await page.evaluate(() => {
     const range = document.createRange()
     range.setStartBefore(document.querySelector('[id="1"] .t')!)

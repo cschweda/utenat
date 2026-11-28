@@ -30,7 +30,8 @@ async function select(page: Page, from: { line: string, text: string }, to: { li
     range.setEnd(b.node, b.i + (to.end === false ? 0 : to.text.length))
     getSelection()!.removeAllRanges()
     getSelection()!.addRange(range)
-    document.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }))
+    // The drag ends over the text, as a person's would.
+    b.node.parentElement!.dispatchEvent(new PointerEvent('pointerup', { bubbles: true }))
   }, { from, to })
 }
 
@@ -71,4 +72,17 @@ test('can be switched off in the voice picker', async ({ page }) => {
   await select(page, { line: '64', text: 'To be or not to be' }, { line: '64', text: 'To be or not to be' })
   await expect(page.getByRole('toolbar', { name: 'Selection' })).toBeVisible()
   expect(await spoken(page)).toEqual([])
+})
+
+test('pressing Play with words selected reads Play’s lines, not the selection again', async ({ page }) => {
+  test.skip((page.viewportSize()?.width ?? 1440) < 900, 'Desktop Play button')
+  await fake(page)
+  await page.goto('/shakespeare/hamlet/3.1')
+  await page.locator('[id="64"]').waitFor()
+  await select(page, { line: '64', text: 'To be or not to be' }, { line: '64', text: 'To be or not to be' })
+  await expect.poll(() => spoken(page)).toEqual(['To be or not to be'])
+  await page.getByRole('button', { name: 'Play' }).click()
+  await page.waitForTimeout(500)
+  // Play reads the selected line whole, and the release of the Play button is not a new selection.
+  expect((await spoken(page)).slice(1)).toEqual(['To be or not to be—that is the question:'])
 })

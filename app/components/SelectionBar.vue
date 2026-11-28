@@ -38,6 +38,10 @@ function scheduled() {
   clearTimeout(timer)
   timer = setTimeout(onSelected, 250) // after a drag, or a phone's selection handles, settle
 }
+/** Only a gesture that ends in the scene text counts: releasing Play or Learn this is not a selection. */
+function onPointerUp(e: PointerEvent) {
+  if (props.root && e.target instanceof Node && props.root.contains(e.target)) scheduled()
+}
 function onKeyUp(e: KeyboardEvent) {
   if (e.shiftKey) scheduled() // a selection made with Shift and the arrow keys
 }
@@ -49,13 +53,13 @@ function onScroll() {
   if (pos.value) place()
 }
 onMounted(() => {
-  document.addEventListener('pointerup', scheduled)
+  document.addEventListener('pointerup', onPointerUp)
   document.addEventListener('keyup', onKeyUp)
   document.addEventListener('selectionchange', onSelectionChange)
   window.addEventListener('scroll', onScroll, { passive: true })
 })
 onBeforeUnmount(() => {
-  document.removeEventListener('pointerup', scheduled)
+  document.removeEventListener('pointerup', onPointerUp)
   document.removeEventListener('keyup', onKeyUp)
   clearTimeout(timer)
   document.removeEventListener('selectionchange', onSelectionChange)
