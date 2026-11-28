@@ -7,7 +7,7 @@ All notable changes to Utenat are recorded here. The format follows [Keep a Chan
 ### Added
 
 - `rebuild.sh`, run by Forge on every push to `main`. It loads Node from `.nvmrc` through nvm and builds into `releases/<time>-<commit>` with a `version.json`. The release is checked on a spare port before the `live` symlink switches to it, and the public site is checked after. Also `--check`, `--force`, and `--rollback`, a lock, and a log per run. It replaces `deploy/forge-deploy.sh`. `docs/DEPLOY.md` covers DNSimple, Forge, SSL, and auto-deploy.
-- The nginx rules use one `map` for Cache-Control and set every header at the server level, so they paste into Forge's editor with no extra files.
+- `deploy/nginx/utenat.conf` is the whole body of the site's server block, as Forge's editor shows it, ready to paste. Cache-Control comes from a variable each location can raise, and every header is set once at server level, so no location drops them.
 - **Milestone 1, the scaffold.** Nuxt 4 with Nuxt UI 4, pnpm, strict TypeScript, and `nuxt generate` with client rendering (`ssr: false`).
   - The Meter tokens come straight from `design/tokens.css`. Nuxt UI's variables are mapped onto them, with radius 0 and no shadows. Dark is the default, and the light theme is remembered.
   - The fonts are self-hosted from `assets/fonts/` and get hashed names in the build.

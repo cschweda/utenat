@@ -70,11 +70,9 @@ UTENAT_PUBLIC_URL=none bash rebuild.sh
 
 `UTENAT_PUBLIC_URL=none` skips the final check through `https://utenat.com`, which can't pass until the certificate exists (step 6 removes it).
 
-**Nginx:** in the site's nginx configuration, paste the two parts of `deploy/nginx/utenat.conf`:
-1. the `map` block above the first `server {`;
-2. the rest inside the `server` block that listens on 443 (or on 80, before SSL), replacing Forge's `location /` block.
+**Nginx:** Forge's **Edit Nginx configuration** shows only the inside of the site's `server` block; Forge keeps `listen`, `server_name`, `root`, and the certificate lines outside it. Replace everything in the editor with `deploy/nginx/utenat.conf`. It keeps Forge's own lines (the SSL settings, the `include forge-conf/…/server/*` line, the logs, and the dotfile rule) and adds the headers, the caching, and the `200.html` fallback for deep links. Forge runs `nginx -t` before reloading, so a mistake is refused rather than taking the site down.
 
-Leave Forge's own lines (`listen`, `server_name`, `root`, the SSL includes) as they are. Forge validates the config before reloading nginx.
+The `3525803` in the `include` and `error_log` lines is this site's Forge id. If the site is ever recreated, take the new id from the editor before pasting.
 
 ## 4. First deploy
 
