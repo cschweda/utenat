@@ -43,7 +43,7 @@ test('a poem can be learned: Learn this from a line opens it as a passage', asyn
   await expect(page.getByRole('button', { name: 'Line!' })).toBeVisible()
 })
 
-for (const path of ['/donne/poems/the-flea', '/milton/paradise-lost/4', '/blake/songs/the-tyger']) {
+for (const path of ['/donne/poems/the-flea', '/milton/paradise-lost/4', '/blake/songs/the-tyger', '/king-james/psalms/23']) {
   for (const theme of ['dark', 'light'] as const) {
     test(`${path} passes axe in the ${theme} theme`, async ({ page }) => {
       await page.goto(path)

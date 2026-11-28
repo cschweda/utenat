@@ -11,10 +11,11 @@ import { join } from 'node:path'
 import type { WorkFile } from '../core/schema.ts'
 import utenat from '../utenat.config.ts'
 import type { CopyZPick, Fix, IdMap, PoemPick, PoemSection, Removal } from './poems.ts'
+import { extractUsfm } from './usfm.ts'
 import { buildPoemWork, extractArguments, extractCopyZ, extractGrierson, extractParadiseLost, extractPlainPoem, gutenbergField } from './poems.ts'
 
 interface PoemWorkConfig {
-  format: 'grierson' | 'paradise-lost' | 'copy-z' | 'plain'
+  format: 'grierson' | 'paradise-lost' | 'copy-z' | 'plain' | 'usfm'
   source: string
   slug: string
   title: string
@@ -22,6 +23,8 @@ interface PoemWorkConfig {
   parts: readonly string[]
   poems?: readonly (PoemPick | CopyZPick | { slug: string, title: string, file: string, part: number })[]
   expectLines?: readonly number[]
+  /** A book of the Bible: its chapters and verses. */
+  expect?: readonly number[]
   removals?: readonly Removal[]
   arguments?: { file: string, fixes: readonly Fix[] }
 }
@@ -70,6 +73,12 @@ export function convertWork(library: string, slug: string): Converted {
     notes.push(...r.notes)
     source = { name: 'Songs of Innocence and of Experience, Copy Z (1826)', edition: 'Wikisource transcription', date: '2026-11-28' }
   }
+  else if (w.format === 'usfm') {
+    sections = extractUsfm(raw, w.title)
+    const got = [sections.length, sections.reduce((n, s) => n + s.lines.length, 0)]
+    if (String(got) !== String(w.expect)) throw new Error(`${w.title}: ${got} chapters and verses, expected ${w.expect}`)
+    source = { name: 'King James Version (1769 text)', edition: 'eBible.org eng-kjv', date: '2026-11-28' }
+  }
   else {
     const picks = w.poems as { slug: string, title: string, file: string, part: number }[]
     const texts = picks.map(p => readFileSync(join(lib.sourceDir, p.file), 'utf8'))
@@ -90,7 +99,7 @@ export function convertWork(library: string, slug: string): Converted {
       author: w.author,
       library,
       kind: 'poem',
-      source: { ...source, format: w.format === 'copy-z' || w.format === 'plain' ? 'wikisource' : 'gutenberg-text', file },
+      source: { ...source, format: w.format === 'usfm' ? 'usfm' : w.format === 'copy-z' || w.format === 'plain' ? 'wikisource' : 'gutenberg-text', file },
       license: lib.license,
     },
   })

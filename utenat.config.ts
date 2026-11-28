@@ -523,6 +523,98 @@ const config = {
       /** [care] Shown with the text. Keep the sources named. */
       credit: 'Blake’s Songs from Copy Z (1826, Library of Congress), his own illuminated copy, in his spelling and punctuation; Auguries of Innocence from his fair copy, the Pickering Manuscript; Jerusalem from the Preface to Milton (ed. Maclagan and Russell, 1907). Transcriptions from Wikisource. Converted for Utenat; the words and punctuation are not altered.',
     },
+
+    'king-james': {
+      /** [safe] The library's name as shown. */
+      title: 'King James Bible',
+      /** [safe] The line under the library's name on the library page. */
+      byline: 'The standardized text of 1769',
+      /** [safe] What one section is called. */
+      sectionNoun: 'chapter',
+      /** [fixed] Prose: no stress marks are made for it (scripts/scansion.ts). */
+      prose: true,
+      /** [safe] List the works in columns on the library page. */
+      compact: true,
+      sourceDir: 'sources/ebible',
+      outDir: 'libraries/king-james',
+      /**
+       * [care] One work per book, one section per chapter, one line per verse. A slug is the
+       * book's address and is kept in saved data: never rename one. `expect` is the number
+       * of chapters and verses; the conversion fails if the source differs.
+       */
+      works: [
+        { format: 'usfm', source: 'GEN.usfm', slug: 'genesis', title: 'Genesis', author: 'King James Version', parts: [''], expect: [50, 1533], group: 'Old Testament' },
+        { format: 'usfm', source: 'EXO.usfm', slug: 'exodus', title: 'Exodus', author: 'King James Version', parts: [''], expect: [40, 1213], group: 'Old Testament' },
+        { format: 'usfm', source: 'LEV.usfm', slug: 'leviticus', title: 'Leviticus', author: 'King James Version', parts: [''], expect: [27, 859], group: 'Old Testament' },
+        { format: 'usfm', source: 'NUM.usfm', slug: 'numbers', title: 'Numbers', author: 'King James Version', parts: [''], expect: [36, 1288], group: 'Old Testament' },
+        { format: 'usfm', source: 'DEU.usfm', slug: 'deuteronomy', title: 'Deuteronomy', author: 'King James Version', parts: [''], expect: [34, 959], group: 'Old Testament' },
+        { format: 'usfm', source: 'JOS.usfm', slug: 'joshua', title: 'Joshua', author: 'King James Version', parts: [''], expect: [24, 658], group: 'Old Testament' },
+        { format: 'usfm', source: 'JDG.usfm', slug: 'judges', title: 'Judges', author: 'King James Version', parts: [''], expect: [21, 618], group: 'Old Testament' },
+        { format: 'usfm', source: 'RUT.usfm', slug: 'ruth', title: 'Ruth', author: 'King James Version', parts: [''], expect: [4, 85], group: 'Old Testament' },
+        { format: 'usfm', source: '1SA.usfm', slug: '1-samuel', title: '1 Samuel', author: 'King James Version', parts: [''], expect: [31, 810], group: 'Old Testament' },
+        { format: 'usfm', source: '2SA.usfm', slug: '2-samuel', title: '2 Samuel', author: 'King James Version', parts: [''], expect: [24, 695], group: 'Old Testament' },
+        { format: 'usfm', source: '1KI.usfm', slug: '1-kings', title: '1 Kings', author: 'King James Version', parts: [''], expect: [22, 816], group: 'Old Testament' },
+        { format: 'usfm', source: '2KI.usfm', slug: '2-kings', title: '2 Kings', author: 'King James Version', parts: [''], expect: [25, 719], group: 'Old Testament' },
+        { format: 'usfm', source: '1CH.usfm', slug: '1-chronicles', title: '1 Chronicles', author: 'King James Version', parts: [''], expect: [29, 942], group: 'Old Testament' },
+        { format: 'usfm', source: '2CH.usfm', slug: '2-chronicles', title: '2 Chronicles', author: 'King James Version', parts: [''], expect: [36, 822], group: 'Old Testament' },
+        { format: 'usfm', source: 'EZR.usfm', slug: 'ezra', title: 'Ezra', author: 'King James Version', parts: [''], expect: [10, 280], group: 'Old Testament' },
+        { format: 'usfm', source: 'NEH.usfm', slug: 'nehemiah', title: 'Nehemiah', author: 'King James Version', parts: [''], expect: [13, 406], group: 'Old Testament' },
+        { format: 'usfm', source: 'EST.usfm', slug: 'esther', title: 'Esther', author: 'King James Version', parts: [''], expect: [10, 167], group: 'Old Testament' },
+        { format: 'usfm', source: 'JOB.usfm', slug: 'job', title: 'Job', author: 'King James Version', parts: [''], expect: [42, 1070], group: 'Old Testament' },
+        { format: 'usfm', source: 'PSA.usfm', slug: 'psalms', title: 'Psalms', author: 'King James Version', parts: [''], expect: [150, 2461], group: 'Old Testament' },
+        { format: 'usfm', source: 'PRO.usfm', slug: 'proverbs', title: 'Proverbs', author: 'King James Version', parts: [''], expect: [31, 915], group: 'Old Testament' },
+        { format: 'usfm', source: 'ECC.usfm', slug: 'ecclesiastes', title: 'Ecclesiastes', author: 'King James Version', parts: [''], expect: [12, 222], group: 'Old Testament' },
+        { format: 'usfm', source: 'SNG.usfm', slug: 'song-of-solomon', title: 'Song of Solomon', author: 'King James Version', parts: [''], expect: [8, 117], group: 'Old Testament' },
+        { format: 'usfm', source: 'ISA.usfm', slug: 'isaiah', title: 'Isaiah', author: 'King James Version', parts: [''], expect: [66, 1292], group: 'Old Testament' },
+        { format: 'usfm', source: 'JER.usfm', slug: 'jeremiah', title: 'Jeremiah', author: 'King James Version', parts: [''], expect: [52, 1364], group: 'Old Testament' },
+        { format: 'usfm', source: 'LAM.usfm', slug: 'lamentations', title: 'Lamentations', author: 'King James Version', parts: [''], expect: [5, 154], group: 'Old Testament' },
+        { format: 'usfm', source: 'EZK.usfm', slug: 'ezekiel', title: 'Ezekiel', author: 'King James Version', parts: [''], expect: [48, 1273], group: 'Old Testament' },
+        { format: 'usfm', source: 'DAN.usfm', slug: 'daniel', title: 'Daniel', author: 'King James Version', parts: [''], expect: [12, 357], group: 'Old Testament' },
+        { format: 'usfm', source: 'HOS.usfm', slug: 'hosea', title: 'Hosea', author: 'King James Version', parts: [''], expect: [14, 197], group: 'Old Testament' },
+        { format: 'usfm', source: 'JOL.usfm', slug: 'joel', title: 'Joel', author: 'King James Version', parts: [''], expect: [3, 73], group: 'Old Testament' },
+        { format: 'usfm', source: 'AMO.usfm', slug: 'amos', title: 'Amos', author: 'King James Version', parts: [''], expect: [9, 146], group: 'Old Testament' },
+        { format: 'usfm', source: 'OBA.usfm', slug: 'obadiah', title: 'Obadiah', author: 'King James Version', parts: [''], expect: [1, 21], group: 'Old Testament' },
+        { format: 'usfm', source: 'JON.usfm', slug: 'jonah', title: 'Jonah', author: 'King James Version', parts: [''], expect: [4, 48], group: 'Old Testament' },
+        { format: 'usfm', source: 'MIC.usfm', slug: 'micah', title: 'Micah', author: 'King James Version', parts: [''], expect: [7, 105], group: 'Old Testament' },
+        { format: 'usfm', source: 'NAM.usfm', slug: 'nahum', title: 'Nahum', author: 'King James Version', parts: [''], expect: [3, 47], group: 'Old Testament' },
+        { format: 'usfm', source: 'HAB.usfm', slug: 'habakkuk', title: 'Habakkuk', author: 'King James Version', parts: [''], expect: [3, 56], group: 'Old Testament' },
+        { format: 'usfm', source: 'ZEP.usfm', slug: 'zephaniah', title: 'Zephaniah', author: 'King James Version', parts: [''], expect: [3, 53], group: 'Old Testament' },
+        { format: 'usfm', source: 'HAG.usfm', slug: 'haggai', title: 'Haggai', author: 'King James Version', parts: [''], expect: [2, 38], group: 'Old Testament' },
+        { format: 'usfm', source: 'ZEC.usfm', slug: 'zechariah', title: 'Zechariah', author: 'King James Version', parts: [''], expect: [14, 211], group: 'Old Testament' },
+        { format: 'usfm', source: 'MAL.usfm', slug: 'malachi', title: 'Malachi', author: 'King James Version', parts: [''], expect: [4, 55], group: 'Old Testament' },
+        { format: 'usfm', source: 'MAT.usfm', slug: 'matthew', title: 'Matthew', author: 'King James Version', parts: [''], expect: [28, 1071], group: 'New Testament' },
+        { format: 'usfm', source: 'MRK.usfm', slug: 'mark', title: 'Mark', author: 'King James Version', parts: [''], expect: [16, 678], group: 'New Testament' },
+        { format: 'usfm', source: 'LUK.usfm', slug: 'luke', title: 'Luke', author: 'King James Version', parts: [''], expect: [24, 1151], group: 'New Testament' },
+        { format: 'usfm', source: 'JHN.usfm', slug: 'john', title: 'John', author: 'King James Version', parts: [''], expect: [21, 879], group: 'New Testament' },
+        { format: 'usfm', source: 'ACT.usfm', slug: 'acts', title: 'Acts', author: 'King James Version', parts: [''], expect: [28, 1007], group: 'New Testament' },
+        { format: 'usfm', source: 'ROM.usfm', slug: 'romans', title: 'Romans', author: 'King James Version', parts: [''], expect: [16, 433], group: 'New Testament' },
+        { format: 'usfm', source: '1CO.usfm', slug: '1-corinthians', title: '1 Corinthians', author: 'King James Version', parts: [''], expect: [16, 437], group: 'New Testament' },
+        { format: 'usfm', source: '2CO.usfm', slug: '2-corinthians', title: '2 Corinthians', author: 'King James Version', parts: [''], expect: [13, 257], group: 'New Testament' },
+        { format: 'usfm', source: 'GAL.usfm', slug: 'galatians', title: 'Galatians', author: 'King James Version', parts: [''], expect: [6, 149], group: 'New Testament' },
+        { format: 'usfm', source: 'EPH.usfm', slug: 'ephesians', title: 'Ephesians', author: 'King James Version', parts: [''], expect: [6, 155], group: 'New Testament' },
+        { format: 'usfm', source: 'PHP.usfm', slug: 'philippians', title: 'Philippians', author: 'King James Version', parts: [''], expect: [4, 104], group: 'New Testament' },
+        { format: 'usfm', source: 'COL.usfm', slug: 'colossians', title: 'Colossians', author: 'King James Version', parts: [''], expect: [4, 95], group: 'New Testament' },
+        { format: 'usfm', source: '1TH.usfm', slug: '1-thessalonians', title: '1 Thessalonians', author: 'King James Version', parts: [''], expect: [5, 89], group: 'New Testament' },
+        { format: 'usfm', source: '2TH.usfm', slug: '2-thessalonians', title: '2 Thessalonians', author: 'King James Version', parts: [''], expect: [3, 47], group: 'New Testament' },
+        { format: 'usfm', source: '1TI.usfm', slug: '1-timothy', title: '1 Timothy', author: 'King James Version', parts: [''], expect: [6, 113], group: 'New Testament' },
+        { format: 'usfm', source: '2TI.usfm', slug: '2-timothy', title: '2 Timothy', author: 'King James Version', parts: [''], expect: [4, 83], group: 'New Testament' },
+        { format: 'usfm', source: 'TIT.usfm', slug: 'titus', title: 'Titus', author: 'King James Version', parts: [''], expect: [3, 46], group: 'New Testament' },
+        { format: 'usfm', source: 'PHM.usfm', slug: 'philemon', title: 'Philemon', author: 'King James Version', parts: [''], expect: [1, 25], group: 'New Testament' },
+        { format: 'usfm', source: 'HEB.usfm', slug: 'hebrews', title: 'Hebrews', author: 'King James Version', parts: [''], expect: [13, 303], group: 'New Testament' },
+        { format: 'usfm', source: 'JAS.usfm', slug: 'james', title: 'James', author: 'King James Version', parts: [''], expect: [5, 108], group: 'New Testament' },
+        { format: 'usfm', source: '1PE.usfm', slug: '1-peter', title: '1 Peter', author: 'King James Version', parts: [''], expect: [5, 105], group: 'New Testament' },
+        { format: 'usfm', source: '2PE.usfm', slug: '2-peter', title: '2 Peter', author: 'King James Version', parts: [''], expect: [3, 61], group: 'New Testament' },
+        { format: 'usfm', source: '1JN.usfm', slug: '1-john', title: '1 John', author: 'King James Version', parts: [''], expect: [5, 105], group: 'New Testament' },
+        { format: 'usfm', source: '2JN.usfm', slug: '2-john', title: '2 John', author: 'King James Version', parts: [''], expect: [1, 13], group: 'New Testament' },
+        { format: 'usfm', source: '3JN.usfm', slug: '3-john', title: '3 John', author: 'King James Version', parts: [''], expect: [1, 14], group: 'New Testament' },
+        { format: 'usfm', source: 'JUD.usfm', slug: 'jude', title: 'Jude', author: 'King James Version', parts: [''], expect: [1, 25], group: 'New Testament' },
+        { format: 'usfm', source: 'REV.usfm', slug: 'revelation', title: 'Revelation', author: 'King James Version', parts: [''], expect: [22, 404], group: 'New Testament' },
+      ],
+      license: 'Public domain',
+      licenseUrl: 'https://ebible.org/eng-kjv2006/copyright.htm',
+      /** [care] The notice about the United Kingdom was decided on 2026-11-28: keep it. */
+      credit: 'King James Version, the standardized text of 1769, from eBible.org. In the United Kingdom, letters patent from the Crown restrict printing it.',
+    },
   },
 
   // ---------------------------------------------------------------------------------
@@ -757,7 +849,7 @@ const config = {
      * [safe] Paths that must answer 200, before and after a release goes live. Add a
      * path when a new kind of page appears (a play's reading view, for example).
      */
-    smokePaths: ['/', '/200.html', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/apple-touch-icon.png', '/version.json', '/health', '/shakespeare/macbeth/1.7', '/donne/poems/the-flea', '/milton/paradise-lost/1', '/blake/songs/the-tyger'],
+    smokePaths: ['/', '/200.html', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/apple-touch-icon.png', '/version.json', '/health', '/shakespeare/macbeth/1.7', '/donne/poems/the-flea', '/milton/paradise-lost/1', '/blake/songs/the-tyger', '/king-james/psalms/23'],
     /**
      * [fixed] The Forge site's id, used in its nginx include and log lines. It
      * changes only if the site is deleted and created again in Forge.

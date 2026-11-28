@@ -18,12 +18,18 @@ import { tokenizeLine } from '../core/import.ts'
 import { SCHEMA_VERSION } from '../core/schema.ts'
 import type { DrillUnit, Line, Mark, Section, Speech, StageDirection, TokenKind, WorkFile, WorkMeta } from '../core/schema.ts'
 
+export interface Heading { text: string, added: [number, number][] }
+
 export interface PoemLine {
   text: string
   /** Indentation level: 0 at the poem's margin, 1 for each step in. */
   indent: number
   /** A blank line comes before this one: a new stanza or verse paragraph. */
   stanza: boolean
+  /** Words the translators added, printed in italics, as [from, to) character ranges of `text`. */
+  added?: [number, number][]
+  /** A heading printed before this line: shown, never spoken or drilled (a psalm's title). */
+  before?: Heading
   /** The editor's number in the right margin, if printed on this line. */
   margin?: number
 }
@@ -35,6 +41,8 @@ export interface PoemSection {
   /** 1-based index into the work's part titles. */
   part: number
   lines: PoemLine[]
+  /** A note printed after the last line: shown, never spoken or drilled (an epistle's closing note). */
+  after?: Heading
   /** Prose before the first line, shown but never spoken, prompted, or counted: Paradise Lost's Arguments. */
   preface?: { heading: string, text: string }
 }
@@ -392,11 +400,33 @@ export function buildPoemWork(sections: PoemSection[], o: BuildOptions): { data:
     })
   }
 
+  /** Marks the tokens of character ranges of the piece that starts at token `from`. */
+  const markAdded = (from: number, ranges: readonly [number, number][]) => {
+    for (const [a, b] of ranges) {
+      let at = 0
+      let first = -1
+      let last = -1
+      for (let i = from; i < kind.length; i++) {
+        if (at < b && at + text[i]!.length > a) {
+          if (first < 0) first = i
+          last = i
+        }
+        at += text[i]!.length
+      }
+      if (first < 0) throw new Error('An added range covers no token')
+      out.marks.push(['added', first, last])
+    }
+  }
+
   sections.forEach((sec) => {
     const secFrom = kind.length
     const pieces = [
       ...(sec.preface ? [{ key: `\u0001heading ${sec.preface.heading}`, tokens: tokenizeLine(sec.preface.heading).length }, { key: `\u0001preface ${sec.preface.text}`, tokens: tokenizeLine(sec.preface.text).length }] : []),
-      ...sec.lines.map(l => ({ key: l.text, tokens: tokenizeLine(l.text).length })),
+      ...sec.lines.flatMap(l => [
+        ...(l.before ? [{ key: `\u0001heading ${l.before.text}`, tokens: tokenizeLine(l.before.text).length }] : []),
+        { key: l.text, tokens: tokenizeLine(l.text).length },
+      ]),
+      ...(sec.after ? [{ key: `\u0001after ${sec.after.text}`, tokens: tokenizeLine(sec.after.text).length }] : []),
     ]
     const firsts = firstIds(sec.label, pieces)
     let piece = 0
@@ -408,16 +438,25 @@ export function buildPoemWork(sections: PoemSection[], o: BuildOptions): { data:
       push(sec.preface.text, firsts[piece++]!)
       out.stage.push([`SD ${sec.label}.0.2`, 'argument', a, kind.length - 1, 0])
     }
+    const heading = (h: Heading, n: string) => {
+      const a = kind.length
+      push(h.text, firsts[piece++]!)
+      out.stage.push([n, 'label', a, kind.length - 1, 0])
+      markAdded(a, h.added)
+    }
     sec.lines.forEach((ln, k) => {
+      if (ln.before) heading(ln.before, `SD ${sec.label}.${k}.1`)
       const from = kind.length
       push(ln.text, firsts[piece++]!)
       const to = kind.length - 1
+      markAdded(from, ln.added ?? [])
       ftln++
       out.lines.push([`${sec.label}.${k + 1}`, ftln, 'v', from, to, 0, 0, 0])
       out.units.push([from, to])
       if (ln.stanza && k > 0) out.marks.push(['stanza', from, from])
       if (ln.indent > 0) out.marks.push([`indent${Math.min(ln.indent, 6)}`, from, to])
     })
+    if (sec.after) heading(sec.after, `SD ${sec.label}.${sec.lines.length}.1`)
     const n = (inPart.get(sec.part) ?? 0) + 1
     inPart.set(sec.part, n)
     out.sections.push([sec.label, sec.part, n, secFrom, kind.length - 1])
@@ -441,6 +480,7 @@ export function buildPoemWork(sections: PoemSection[], o: BuildOptions): { data:
     marks: out.marks,
     markLabels: {
       stanza: 'A blank line in the source: a new stanza or verse paragraph',
+      ...(out.marks.some(m => m[0] === 'added') ? { added: 'A word the translators added, printed in italics' } : {}),
       ...Object.fromEntries([1, 2, 3, 4, 5, 6].map(n => [`indent${n}`, `Indented ${n} step${n > 1 ? 's' : ''}, as the source prints it`])),
     },
   }

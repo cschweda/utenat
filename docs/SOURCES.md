@@ -289,3 +289,12 @@ Folger's complete XML download, 28 November 2026: 42 works (38 plays, the sonnet
 - **A comma tagged as a space** (*The Two Noble Kinsmen*, `c0441040`) is read as the comma it is, with the id `p0441040`, which Folger does not use. One token in one file; the test names it.
 - **Left out:** the publisher's preface to the 1609 *Troilus and Cressida* (not the play's), FINIS and the printed name after the poems, and the editors' note before the two *Passionate Pilgrim* sonnets.
 - **Poems.** One section per sonnet (`18`), the two 1599 versions as `138-pilgrim` and `144-pilgrim`. The dedications and *Lucrece*'s Argument are prose sections. "Threnos" heads a section of its own. Sonnet 99 has fifteen lines and 126 twelve, as printed.
+
+## 10. King James Version
+
+eBible.org's `eng-kjv` in USFM, the standardized text of 1769, public domain, 28 November 2026 (`sources/ebible/`). 66 books, 1,189 chapters, 31,102 verses; the conversion checks each book's counts and fails on any marker it does not know. Approved by Chris the same day, with a notice about the United Kingdom.
+
+- **Shape.** One work per book, one section per chapter, one line and one drill unit per verse (kind `v`, so each verse stands alone; no stress marks are made). Word ids are minted once and committed in `sources/ids/`.
+- **Kept as headings, never drilled:** psalm titles, Psalm 119's Hebrew letters, and the closing notes of the epistles.
+- **Added words.** Words the translators supplied carry a new mark, `added`, and are italic in the reader.
+- **Paragraph signs** become paragraph breaks. Left out: Strong's numbers, marginal notes, the marking of Jesus's words, the Apocrypha, and front matter.

@@ -123,6 +123,7 @@ watch(() => props.speaking, (lines) => {
             <template v-for="s in row.printed.segments" :key="segKey(s)">
               <span v-if="s.gap" class="gap" role="img" aria-label="a blank the editors left in the text" />
               <span v-else-if="s.stage" class="sd">{{ s.text }}</span>
+              <i v-else-if="s.added" class="added">{{ s.text }}</i>
               <template v-else-if="pieces">
                 <template v-for="(pc, k) in pieces(s.from, s.to)" :key="k"><ruby v-if="pc.marks">{{ pc.text }}<rp>(</rp><rt aria-hidden="true">{{ pc.marks }}</rt><rp>)</rp></ruby><template v-else>{{ pc.text }}</template></template>
               </template>
@@ -149,6 +150,7 @@ watch(() => props.speaking, (lines) => {
               <template v-for="s in p.segments" :key="segKey(s)">
                 <span v-if="s.gap" class="gap" role="img" aria-label="a blank the editors left in the text" />
                 <span v-else-if="s.stage" class="sd">{{ s.text }}</span>
+              <i v-else-if="s.added" class="added">{{ s.text }}</i>
                 <template v-else>{{ s.text }}</template>
               </template>
               <button v-if="noteCount(p.line)" type="button" class="notemark" :aria-label="`Your ${noteCount(p.line) === 1 ? 'note' : `${noteCount(p.line)} notes`} on line ${p.anchor}`" @click="emit('note', p.line)">note<template v-if="noteCount(p.line) > 1"> {{ noteCount(p.line) }}</template></button>
@@ -176,6 +178,9 @@ watch(() => props.speaking, (lines) => {
 /* Stage directions: italic, secondary color. */
 .sd-row { margin: 12px 0 12px 72px; font-style: italic; color: var(--mu); font-size: calc(18px * var(--text-scale)); line-height: 1.4; }
 .sd { font-style: italic; color: var(--mu); }
+
+/* Words the King James translators added. */
+.added { font-style: italic; }
 
 /* Stress marks: drawn above each word (˘ weak, / strong), in the secondary color. */
 .t.marked { line-height: calc(var(--lh, 1.35) * 1.6); }

@@ -11,6 +11,8 @@ export interface Segment {
   text: string
   /** Part of a stage direction or a printed heading: shown, never spoken. */
   stage?: boolean
+  /** Words the King James translators added: printed in italics. */
+  added?: boolean
   /** An editorial blank: an empty word the editors left open ("And either ⟨ ⟩ the devil"). */
   gap?: boolean
   /** First and last token index, for actions on part of a line later. */
@@ -50,12 +52,27 @@ export function lineAnchor(n: string): string {
   return n.slice(n.lastIndexOf('.') + 1)
 }
 
+const tokenMarksCache = new WeakMap<Work, { gaps: Set<number>, added: Set<number> }>()
+/** The tokens that are editorial blanks, and those the King James translators added. */
+function tokenMarks(work: Work): { gaps: Set<number>, added: Set<number> } {
+  let t = tokenMarksCache.get(work)
+  if (!t) {
+    t = { gaps: new Set(), added: new Set() }
+    for (const [k, a, b] of work.file.marks) {
+      if (k === 'gap') t.gaps.add(a)
+      else if (k === 'added') for (let i = a; i <= b; i++) t.added.add(i)
+    }
+    tokenMarksCache.set(work, t)
+  }
+  return t
+}
+
 /** Splits tokens from..to into runs of spoken text, stage text, and blanks. Spaces at the ends are dropped. */
 export function segments(work: Work, from: number, to: number): Segment[] {
   const { kind, text } = work.tokens
   while (from <= to && kind[from] === 's') from++
   while (to >= from && kind[to] === 's') to--
-  const gaps = new Set(work.file.marks.filter(m => m[0] === 'gap').map(m => m[1]))
+  const { gaps, added } = tokenMarks(work)
   const out: Segment[] = []
   for (let i = from; i <= to; i++) {
     const stage = work.isStage(i)
@@ -67,12 +84,12 @@ export function segments(work: Work, from: number, to: number): Segment[] {
     }
     // A printed line break inside a stage direction has no space token ("Servants / with").
     const space = i > from && missingSpace(work.tokens, i - 1, i) ? ' ' : ''
-    if (last && !last.gap && !!last.stage === stage) {
+    if (last && !last.gap && !!last.stage === stage && !!last.added === added.has(i)) {
       last.text += space + text[i]
       last.to = i
     }
     else {
-      out.push({ text: text[i]!, ...(stage ? { stage: true } : {}), from: i, to: i })
+      out.push({ text: text[i]!, ...(stage ? { stage: true } : {}), ...(added.has(i) ? { added: true } : {}), from: i, to: i })
     }
   }
   return out

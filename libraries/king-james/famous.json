@@ -1,0 +1,785 @@
+{
+  "_about": "Quick jumps to well-known passages, by the opening words of their first verse. Not exhaustive; pnpm test fails if one cannot be found.",
+  "genesis": [
+    {
+      "title": "In the beginning God created the…",
+      "who": "Genesis 1",
+      "speaker": "",
+      "scene": "1",
+      "find": "In the beginning God created the"
+    },
+    {
+      "title": "Now the serpent was more subtil…",
+      "who": "Genesis 3",
+      "speaker": "",
+      "scene": "3",
+      "find": "Now the serpent was more subtil"
+    },
+    {
+      "title": "While the earth remaineth, seedtime and…",
+      "who": "Genesis 8",
+      "speaker": "",
+      "scene": "8",
+      "find": "While the earth remaineth, seedtime and"
+    },
+    {
+      "title": "And it came to pass after…",
+      "who": "Genesis 22",
+      "speaker": "",
+      "scene": "22",
+      "find": "And it came to pass after"
+    },
+    {
+      "title": "And he dreamed, and behold a…",
+      "who": "Genesis 28",
+      "speaker": "",
+      "scene": "28",
+      "find": "And he dreamed, and behold a"
+    }
+  ],
+  "exodus": [
+    {
+      "title": "And God said unto Moses, I…",
+      "who": "Exodus 3",
+      "speaker": "",
+      "scene": "3",
+      "find": "And God said unto Moses, I"
+    },
+    {
+      "title": "And Moses said unto the people…",
+      "who": "Exodus 14",
+      "speaker": "",
+      "scene": "14",
+      "find": "And Moses said unto the people,"
+    },
+    {
+      "title": "And God spake all these words…",
+      "who": "Exodus 20",
+      "speaker": "",
+      "scene": "20",
+      "find": "And God spake all these words,"
+    }
+  ],
+  "numbers": [
+    {
+      "title": "The LORD bless thee, and keep…",
+      "who": "Numbers 6",
+      "speaker": "",
+      "scene": "6",
+      "find": "The LORD bless thee, and keep"
+    }
+  ],
+  "deuteronomy": [
+    {
+      "title": "Hear, O Israel: The LORD our…",
+      "who": "Deuteronomy 6",
+      "speaker": "",
+      "scene": "6",
+      "find": "Hear, O Israel: The LORD our"
+    },
+    {
+      "title": "I call heaven and earth to…",
+      "who": "Deuteronomy 30",
+      "speaker": "",
+      "scene": "30",
+      "find": "I call heaven and earth to"
+    }
+  ],
+  "joshua": [
+    {
+      "title": "Have not I commanded thee? Be…",
+      "who": "Joshua 1",
+      "speaker": "",
+      "scene": "1",
+      "find": "Have not I commanded thee? Be"
+    },
+    {
+      "title": "And if it seem evil unto…",
+      "who": "Joshua 24",
+      "speaker": "",
+      "scene": "24",
+      "find": "And if it seem evil unto"
+    }
+  ],
+  "ruth": [
+    {
+      "title": "And Ruth said, Intreat me not…",
+      "who": "Ruth 1",
+      "speaker": "",
+      "scene": "1",
+      "find": "And Ruth said, Intreat me not"
+    }
+  ],
+  "1-samuel": [
+    {
+      "title": "But the LORD said unto Samuel…",
+      "who": "1 Samuel 16",
+      "speaker": "",
+      "scene": "16",
+      "find": "But the LORD said unto Samuel,"
+    },
+    {
+      "title": "Then said David to the Philistine…",
+      "who": "1 Samuel 17",
+      "speaker": "",
+      "scene": "17",
+      "find": "Then said David to the Philistine,"
+    }
+  ],
+  "2-samuel": [
+    {
+      "title": "The beauty of Israel is slain…",
+      "who": "2 Samuel 1",
+      "speaker": "",
+      "scene": "1",
+      "find": "The beauty of Israel is slain"
+    },
+    {
+      "title": "And the king was much moved…",
+      "who": "2 Samuel 18",
+      "speaker": "",
+      "scene": "18",
+      "find": "And the king was much moved,"
+    }
+  ],
+  "1-kings": [
+    {
+      "title": "And he said, Go forth, and…",
+      "who": "1 Kings 19",
+      "speaker": "",
+      "scene": "19",
+      "find": "And he said, Go forth, and"
+    }
+  ],
+  "job": [
+    {
+      "title": "And said, Naked came I out…",
+      "who": "Job 1",
+      "speaker": "",
+      "scene": "1",
+      "find": "And said, Naked came I out"
+    },
+    {
+      "title": "Let the day perish wherein I…",
+      "who": "Job 3",
+      "speaker": "",
+      "scene": "3",
+      "find": "Let the day perish wherein I"
+    },
+    {
+      "title": "Man that is born of a…",
+      "who": "Job 14",
+      "speaker": "",
+      "scene": "14",
+      "find": "Man that is born of a"
+    },
+    {
+      "title": "For I know that my redeemer…",
+      "who": "Job 19",
+      "speaker": "",
+      "scene": "19",
+      "find": "For I know that my redeemer"
+    },
+    {
+      "title": "But where shall wisdom be found?…",
+      "who": "Job 28",
+      "speaker": "",
+      "scene": "28",
+      "find": "But where shall wisdom be found?"
+    },
+    {
+      "title": "Then the LORD answered Job out…",
+      "who": "Job 38",
+      "speaker": "",
+      "scene": "38",
+      "find": "Then the LORD answered Job out"
+    }
+  ],
+  "psalms": [
+    {
+      "title": "Blessed is the man that walketh…",
+      "who": "Psalm 1",
+      "speaker": "",
+      "scene": "1",
+      "find": "Blessed is the man that walketh"
+    },
+    {
+      "title": "O LORD our Lord, how excellent…",
+      "who": "Psalm 8",
+      "speaker": "",
+      "scene": "8",
+      "find": "O LORD our Lord, how excellent"
+    },
+    {
+      "title": "The heavens declare the glory of…",
+      "who": "Psalm 19",
+      "speaker": "",
+      "scene": "19",
+      "find": "The heavens declare the glory of"
+    },
+    {
+      "title": "My God, my God, why hast…",
+      "who": "Psalm 22",
+      "speaker": "",
+      "scene": "22",
+      "find": "My God, my God, why hast"
+    },
+    {
+      "title": "The LORD is my shepherd; I…",
+      "who": "Psalm 23",
+      "speaker": "",
+      "scene": "23",
+      "find": "The LORD is my shepherd; I"
+    },
+    {
+      "title": "The earth is the LORD’s, and…",
+      "who": "Psalm 24",
+      "speaker": "",
+      "scene": "24",
+      "find": "The earth is the LORD’s, and"
+    },
+    {
+      "title": "The LORD is my light and…",
+      "who": "Psalm 27",
+      "speaker": "",
+      "scene": "27",
+      "find": "The LORD is my light and"
+    },
+    {
+      "title": "As the hart panteth after the…",
+      "who": "Psalm 42",
+      "speaker": "",
+      "scene": "42",
+      "find": "As the hart panteth after the"
+    },
+    {
+      "title": "God is our refuge and strength…",
+      "who": "Psalm 46",
+      "speaker": "",
+      "scene": "46",
+      "find": "God is our refuge and strength,"
+    },
+    {
+      "title": "Have mercy upon me, O God…",
+      "who": "Psalm 51",
+      "speaker": "",
+      "scene": "51",
+      "find": "Have mercy upon me, O God,"
+    },
+    {
+      "title": "Lord, thou hast been our dwelling…",
+      "who": "Psalm 90",
+      "speaker": "",
+      "scene": "90",
+      "find": "Lord, thou hast been our dwelling"
+    },
+    {
+      "title": "He that dwelleth in the secret…",
+      "who": "Psalm 91",
+      "speaker": "",
+      "scene": "91",
+      "find": "He that dwelleth in the secret"
+    },
+    {
+      "title": "Make a joyful noise unto the…",
+      "who": "Psalm 100",
+      "speaker": "",
+      "scene": "100",
+      "find": "Make a joyful noise unto the"
+    },
+    {
+      "title": "Bless the LORD, O my soul…",
+      "who": "Psalm 103",
+      "speaker": "",
+      "scene": "103",
+      "find": "Bless the LORD, O my soul:"
+    },
+    {
+      "title": "I will lift up mine eyes…",
+      "who": "Psalm 121",
+      "speaker": "",
+      "scene": "121",
+      "find": "I will lift up mine eyes"
+    },
+    {
+      "title": "Out of the depths have I…",
+      "who": "Psalm 130",
+      "speaker": "",
+      "scene": "130",
+      "find": "Out of the depths have I"
+    },
+    {
+      "title": "By the rivers of Babylon, there…",
+      "who": "Psalm 137",
+      "speaker": "",
+      "scene": "137",
+      "find": "By the rivers of Babylon, there"
+    },
+    {
+      "title": "O LORD, thou hast searched me…",
+      "who": "Psalm 139",
+      "speaker": "",
+      "scene": "139",
+      "find": "O LORD, thou hast searched me,"
+    },
+    {
+      "title": "Praise ye the LORD. Praise God…",
+      "who": "Psalm 150",
+      "speaker": "",
+      "scene": "150",
+      "find": "Praise ye the LORD. Praise God"
+    }
+  ],
+  "proverbs": [
+    {
+      "title": "Trust in the LORD with all…",
+      "who": "Proverbs 3",
+      "speaker": "",
+      "scene": "3",
+      "find": "Trust in the LORD with all"
+    },
+    {
+      "title": "The LORD possessed me in the…",
+      "who": "Proverbs 8",
+      "speaker": "",
+      "scene": "8",
+      "find": "The LORD possessed me in the"
+    },
+    {
+      "title": "Who can find a virtuous woman?…",
+      "who": "Proverbs 31",
+      "speaker": "",
+      "scene": "31",
+      "find": "Who can find a virtuous woman?"
+    }
+  ],
+  "ecclesiastes": [
+    {
+      "title": "Vanity of vanities, saith the Preacher…",
+      "who": "Ecclesiastes 1",
+      "speaker": "",
+      "scene": "1",
+      "find": "Vanity of vanities, saith the Preacher,"
+    },
+    {
+      "title": "To every thing there is a…",
+      "who": "Ecclesiastes 3",
+      "speaker": "",
+      "scene": "3",
+      "find": "To every thing there is a"
+    },
+    {
+      "title": "I returned, and saw under the…",
+      "who": "Ecclesiastes 9",
+      "speaker": "",
+      "scene": "9",
+      "find": "I returned, and saw under the"
+    },
+    {
+      "title": "Remember now thy Creator in the…",
+      "who": "Ecclesiastes 12",
+      "speaker": "",
+      "scene": "12",
+      "find": "Remember now thy Creator in the"
+    }
+  ],
+  "song-of-solomon": [
+    {
+      "title": "I am the rose of Sharon…",
+      "who": "Song of Solomon 2",
+      "speaker": "",
+      "scene": "2",
+      "find": "I am the rose of Sharon,"
+    },
+    {
+      "title": "My beloved spake, and said unto…",
+      "who": "Song of Solomon 2",
+      "speaker": "",
+      "scene": "2",
+      "find": "My beloved spake, and said unto"
+    },
+    {
+      "title": "Set me as a seal upon…",
+      "who": "Song of Solomon 8",
+      "speaker": "",
+      "scene": "8",
+      "find": "Set me as a seal upon"
+    }
+  ],
+  "isaiah": [
+    {
+      "title": "And he shall judge among the…",
+      "who": "Isaiah 2",
+      "speaker": "",
+      "scene": "2",
+      "find": "And he shall judge among the"
+    },
+    {
+      "title": "In the year that king Uzziah…",
+      "who": "Isaiah 6",
+      "speaker": "",
+      "scene": "6",
+      "find": "In the year that king Uzziah"
+    },
+    {
+      "title": "The people that walked in darkness…",
+      "who": "Isaiah 9",
+      "speaker": "",
+      "scene": "9",
+      "find": "The people that walked in darkness"
+    },
+    {
+      "title": "Comfort ye, comfort ye my people…",
+      "who": "Isaiah 40",
+      "speaker": "",
+      "scene": "40",
+      "find": "Comfort ye, comfort ye my people,"
+    },
+    {
+      "title": "Who hath believed our report? and…",
+      "who": "Isaiah 53",
+      "speaker": "",
+      "scene": "53",
+      "find": "Who hath believed our report? and"
+    },
+    {
+      "title": "Ho, every one that thirsteth, come…",
+      "who": "Isaiah 55",
+      "speaker": "",
+      "scene": "55",
+      "find": "Ho, every one that thirsteth, come"
+    }
+  ],
+  "lamentations": [
+    {
+      "title": "How doth the city sit solitary…",
+      "who": "Lamentations 1",
+      "speaker": "",
+      "scene": "1",
+      "find": "How doth the city sit solitary,"
+    },
+    {
+      "title": "It is of the LORD’s mercies…",
+      "who": "Lamentations 3",
+      "speaker": "",
+      "scene": "3",
+      "find": "It is of the LORD’s mercies"
+    }
+  ],
+  "ezekiel": [
+    {
+      "title": "The hand of the LORD was…",
+      "who": "Ezekiel 37",
+      "speaker": "",
+      "scene": "37",
+      "find": "The hand of the LORD was"
+    }
+  ],
+  "daniel": [
+    {
+      "title": "And this is the writing that…",
+      "who": "Daniel 5",
+      "speaker": "",
+      "scene": "5",
+      "find": "And this is the writing that"
+    }
+  ],
+  "amos": [
+    {
+      "title": "But let judgment run down as…",
+      "who": "Amos 5",
+      "speaker": "",
+      "scene": "5",
+      "find": "But let judgment run down as"
+    }
+  ],
+  "micah": [
+    {
+      "title": "He hath shewed thee, O man…",
+      "who": "Micah 6",
+      "speaker": "",
+      "scene": "6",
+      "find": "He hath shewed thee, O man,"
+    }
+  ],
+  "matthew": [
+    {
+      "title": "Blessed are the poor in spirit…",
+      "who": "Matthew 5",
+      "speaker": "",
+      "scene": "5",
+      "find": "Blessed are the poor in spirit:"
+    },
+    {
+      "title": "Ye are the salt of the…",
+      "who": "Matthew 5",
+      "speaker": "",
+      "scene": "5",
+      "find": "Ye are the salt of the"
+    },
+    {
+      "title": "After this manner therefore pray ye…",
+      "who": "Matthew 6",
+      "speaker": "",
+      "scene": "6",
+      "find": "After this manner therefore pray ye:"
+    },
+    {
+      "title": "Therefore I say unto you, Take…",
+      "who": "Matthew 6",
+      "speaker": "",
+      "scene": "6",
+      "find": "Therefore I say unto you, Take"
+    },
+    {
+      "title": "Judge not, that ye be not…",
+      "who": "Matthew 7",
+      "speaker": "",
+      "scene": "7",
+      "find": "Judge not, that ye be not"
+    },
+    {
+      "title": "Come unto me, all ye that…",
+      "who": "Matthew 11",
+      "speaker": "",
+      "scene": "11",
+      "find": "Come unto me, all ye that"
+    }
+  ],
+  "mark": [
+    {
+      "title": "For what shall it profit a…",
+      "who": "Mark 8",
+      "speaker": "",
+      "scene": "8",
+      "find": "For what shall it profit a"
+    }
+  ],
+  "luke": [
+    {
+      "title": "And Mary said, My soul doth…",
+      "who": "Luke 1",
+      "speaker": "",
+      "scene": "1",
+      "find": "And Mary said, My soul doth"
+    },
+    {
+      "title": "And it came to pass in…",
+      "who": "Luke 2",
+      "speaker": "",
+      "scene": "2",
+      "find": "And it came to pass in"
+    },
+    {
+      "title": "And Jesus answering said, A certain…",
+      "who": "Luke 10",
+      "speaker": "",
+      "scene": "10",
+      "find": "And Jesus answering said, A certain"
+    },
+    {
+      "title": "And he said, A certain man…",
+      "who": "Luke 15",
+      "speaker": "",
+      "scene": "15",
+      "find": "And he said, A certain man"
+    }
+  ],
+  "john": [
+    {
+      "title": "In the beginning was the Word…",
+      "who": "John 1",
+      "speaker": "",
+      "scene": "1",
+      "find": "In the beginning was the Word,"
+    },
+    {
+      "title": "For God so loved the world…",
+      "who": "John 3",
+      "speaker": "",
+      "scene": "3",
+      "find": "For God so loved the world,"
+    },
+    {
+      "title": "I am the good shepherd: the…",
+      "who": "John 10",
+      "speaker": "",
+      "scene": "10",
+      "find": "I am the good shepherd: the"
+    },
+    {
+      "title": "Let not your heart be troubled…",
+      "who": "John 14",
+      "speaker": "",
+      "scene": "14",
+      "find": "Let not your heart be troubled:"
+    }
+  ],
+  "acts": [
+    {
+      "title": "And when the day of Pentecost…",
+      "who": "Acts 2",
+      "speaker": "",
+      "scene": "2",
+      "find": "And when the day of Pentecost"
+    },
+    {
+      "title": "Then Paul stood in the midst…",
+      "who": "Acts 17",
+      "speaker": "",
+      "scene": "17",
+      "find": "Then Paul stood in the midst"
+    }
+  ],
+  "romans": [
+    {
+      "title": "And we know that all things…",
+      "who": "Romans 8",
+      "speaker": "",
+      "scene": "8",
+      "find": "And we know that all things"
+    },
+    {
+      "title": "Who shall separate us from the…",
+      "who": "Romans 8",
+      "speaker": "",
+      "scene": "8",
+      "find": "Who shall separate us from the"
+    },
+    {
+      "title": "I beseech you therefore, brethren, by…",
+      "who": "Romans 12",
+      "speaker": "",
+      "scene": "12",
+      "find": "I beseech you therefore, brethren, by"
+    }
+  ],
+  "1-corinthians": [
+    {
+      "title": "Though I speak with the tongues…",
+      "who": "1 Corinthians 13",
+      "speaker": "",
+      "scene": "13",
+      "find": "Though I speak with the tongues"
+    },
+    {
+      "title": "Behold, I shew you a mystery…",
+      "who": "1 Corinthians 15",
+      "speaker": "",
+      "scene": "15",
+      "find": "Behold, I shew you a mystery;"
+    }
+  ],
+  "galatians": [
+    {
+      "title": "But the fruit of the Spirit…",
+      "who": "Galatians 5",
+      "speaker": "",
+      "scene": "5",
+      "find": "But the fruit of the Spirit"
+    }
+  ],
+  "ephesians": [
+    {
+      "title": "Finally, my brethren, be strong in…",
+      "who": "Ephesians 6",
+      "speaker": "",
+      "scene": "6",
+      "find": "Finally, my brethren, be strong in"
+    }
+  ],
+  "philippians": [
+    {
+      "title": "Let this mind be in you…",
+      "who": "Philippians 2",
+      "speaker": "",
+      "scene": "2",
+      "find": "Let this mind be in you,"
+    },
+    {
+      "title": "Rejoice in the Lord alway: and…",
+      "who": "Philippians 4",
+      "speaker": "",
+      "scene": "4",
+      "find": "Rejoice in the Lord alway: and"
+    },
+    {
+      "title": "Finally, brethren, whatsoever things are true…",
+      "who": "Philippians 4",
+      "speaker": "",
+      "scene": "4",
+      "find": "Finally, brethren, whatsoever things are true,"
+    }
+  ],
+  "hebrews": [
+    {
+      "title": "Now faith is the substance of…",
+      "who": "Hebrews 11",
+      "speaker": "",
+      "scene": "11",
+      "find": "Now faith is the substance of"
+    },
+    {
+      "title": "Wherefore seeing we also are compassed…",
+      "who": "Hebrews 12",
+      "speaker": "",
+      "scene": "12",
+      "find": "Wherefore seeing we also are compassed"
+    }
+  ],
+  "james": [
+    {
+      "title": "Wherefore, my beloved brethren, let every…",
+      "who": "James 1",
+      "speaker": "",
+      "scene": "1",
+      "find": "Wherefore, my beloved brethren, let every"
+    },
+    {
+      "title": "Even so the tongue is a…",
+      "who": "James 3",
+      "speaker": "",
+      "scene": "3",
+      "find": "Even so the tongue is a"
+    }
+  ],
+  "1-john": [
+    {
+      "title": "Beloved, let us love one another…",
+      "who": "1 John 4",
+      "speaker": "",
+      "scene": "4",
+      "find": "Beloved, let us love one another:"
+    }
+  ],
+  "revelation": [
+    {
+      "title": "I am Alpha and Omega, the…",
+      "who": "Revelation 1",
+      "speaker": "",
+      "scene": "1",
+      "find": "I am Alpha and Omega, the"
+    },
+    {
+      "title": "And I saw when the Lamb…",
+      "who": "Revelation 6",
+      "speaker": "",
+      "scene": "6",
+      "find": "And I saw when the Lamb"
+    },
+    {
+      "title": "And I saw a new heaven…",
+      "who": "Revelation 21",
+      "speaker": "",
+      "scene": "21",
+      "find": "And I saw a new heaven"
+    },
+    {
+      "title": "I am Alpha and Omega, the…",
+      "who": "Revelation 22",
+      "speaker": "",
+      "scene": "22",
+      "find": "I am Alpha and Omega, the"
+    }
+  ]
+}

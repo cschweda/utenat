@@ -19,7 +19,7 @@ export interface WorkSource {
    * edition, and wikisource: a Wikisource transcription, both converted at build time;
    * text: your own text, built in the browser at import.
    */
-  format: 'folger-xml' | 'gutenberg-text' | 'wikisource' | 'text'
+  format: 'folger-xml' | 'gutenberg-text' | 'usfm' | 'wikisource' | 'text'
   file: string
   /** The edition number the source declares, e.g. "0.9.2.1". */
   edition: string
@@ -72,7 +72,8 @@ export type DrillUnit = [from: number, to: number]
 
 /**
  * [kind, from, to]: emend (editorial emendation), texta / textb (text in one early
- * printing only), gap (an empty word the editors left blank; nothing to recite).
+ * printing only), gap (an empty word the editors left blank; nothing to recite), added
+ * (words the King James translators supplied, printed in italics).
  */
 export type Mark = [kind: string, from: number, to: number]
 

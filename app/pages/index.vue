@@ -10,6 +10,7 @@ const libraries = Object.entries(utenat.libraries).map(([id, l]) => ({
   credit: l.credit,
   license: l.license,
   licenseUrl: l.licenseUrl,
+  compact: 'compact' in l,
   groups: grouped((l.works as readonly { slug: string, title: string, author: string, group?: string }[]).map(w => ({ ...w, key: `${id}/${w.slug}` }))),
 }))
 /** A library's works under their headings (utenat.config.ts, group), numbered straight through. */
@@ -55,14 +56,14 @@ useHead({ title: 'Library · Utenat' })
           <h2 :id="`lib-${lib.id}`" class="name">{{ lib.title }}</h2>
           <p class="byline">{{ lib.byline }}</p>
         </header>
-        <div class="groups">
+        <div class="groups" :class="{ compact: lib.compact }">
           <div v-for="g in lib.groups" :key="g.title" class="group">
             <h3 v-if="g.title" class="gname">{{ g.title }}</h3>
             <ol class="works">
               <li v-for="work in g.works" :key="work.key" class="work">
                 <span class="n">{{ num(work.n) }}</span>
                 <NuxtLink class="title" :to="`/${work.key}`">{{ work.title }}</NuxtLink>
-                <span class="saved" :data-testid="`progress-${work.slug}`">{{ caption(work.key) }}</span>
+                <span class="saved" :data-testid="`progress-${work.slug}`">{{ lib.compact && !progress[work.key] ? '' : caption(work.key) }}</span>
               </li>
             </ol>
           </div>
@@ -114,6 +115,11 @@ useHead({ title: 'Library · Utenat' })
 }
 .groups { display: flex; flex-direction: column; gap: var(--s8); }
 .gname { margin: 0 0 var(--s3); font-size: 20px; font-weight: 800; letter-spacing: .06em; text-transform: uppercase; }
+/* A library of many short works (the Bible's books): columns, smaller titles, and a caption only when something is saved. */
+.compact .works { display: grid; grid-template-columns: repeat(auto-fill, minmax(13rem, 1fr)); column-gap: var(--s6); }
+.compact .work { grid-template-columns: 32px minmax(0, 1fr); padding: 0; border-bottom: 0; }
+.compact .title { font-size: 18px; display: inline-flex; align-items: center; min-height: var(--target); }
+.compact .saved { min-height: 0; }
 .works { list-style: none; margin: 0; padding: 0; }
 .work {
   display: grid; grid-template-columns: 44px minmax(0, 1fr); align-items: baseline; column-gap: var(--s4);

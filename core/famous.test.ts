@@ -4,7 +4,7 @@ import { findLine } from './famous.ts'
 import type { FamousEntry } from './famous.ts'
 import { loadWork } from './work.ts'
 
-const lists = ['shakespeare', 'donne', 'milton', 'blake'].flatMap((lib) => {
+const lists = ['shakespeare', 'donne', 'milton', 'blake', 'king-james'].flatMap((lib) => {
   const famous = JSON.parse(readFileSync(`libraries/${lib}/famous.json`, 'utf8')) as Record<string, FamousEntry[] | string>
   return (Object.entries(famous).filter(([k]) => !k.startsWith('_')) as [string, FamousEntry[]][]).map(([slug, entries]) => [`${lib}/${slug}`, entries] as const)
 })

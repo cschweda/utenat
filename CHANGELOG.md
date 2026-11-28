@@ -6,6 +6,7 @@ All notable changes to Utenat are recorded here. The format follows [Keep a Chan
 
 ### Added
 
+- **The King James Bible**: all 66 books (1769 text, from eBible.org), a chapter at a time, drilled by the verse. The translators' added words are italic. With suggested passages, and a notice about printing in the United Kingdom.
 - **All of Shakespeare** (phase 4): 32 more plays, the sonnets, *Venus and Adonis*, *Lucrece*, and *The Phoenix and Turtle*, from Folger's XML, with stress marks and suggested passages. The library page groups the works. Prologues, choruses, and inductions have addresses of their own. Fixed: "Make every text available offline" left out stress marks.
 - **Follow-up questions and saved questions** (phase 3). After a Modern meaning, ask about the same words; the conversation stays on that selection (limits in `utenat.config.ts`, `confusions`). The model is told the reader's place and asked not to reveal what comes later, which cannot be guaranteed. Each answer is kept in this browser and in backups (database version 4, `confusions`; backup format 5), listed in Settings by the words asked about most, with delete one, delete all, and an off switch. Answers about your own texts are kept only while sending those texts is allowed, and go when the text does.
 - **Keyboard pass** (phase 2). Every page walked by Tab at 1440 and 320 pixels. Fixed: on phones, a focused line could sit behind the Say it strip; the page now keeps clear of it, with a test.
