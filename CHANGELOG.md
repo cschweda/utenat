@@ -6,6 +6,15 @@ All notable changes to Utenat are recorded here. The format follows [Keep a Chan
 
 ### Added
 
+- **Milestone 1, the scaffold.** Nuxt 4 with Nuxt UI 4, pnpm, strict TypeScript, and `nuxt generate` with client rendering (`ssr: false`).
+  - The Meter tokens come straight from `design/tokens.css`. Nuxt UI's variables are mapped onto them, with radius 0 and no shadows. Dark is the default, and the light theme is remembered.
+  - The fonts are self-hosted from `assets/fonts/` and get hashed names in the build.
+  - Nothing is fetched from another origin. The icons Nuxt UI uses are bundled into the client, the Iconify API fallback is off, and remote font providers are off. A content security policy with `connect-src 'self'` enforces this in production, and a test proves it.
+  - Web app manifest and icons (180, 192, 512, and 512 maskable), drawn from `assets/icons/icon.html`. A theme-color tag follows the app's theme. iPhone and iPad Safari get an "Add to Home Screen" note that explains the separate storage.
+  - A library page listing the three plays, with the Folger credit line.
+  - `deploy/forge-deploy.sh`: builds and swaps a `live` symlink so a deploy is never half-written. `deploy/nginx/`: deep links fall back to `200.html`, hashed assets and play data are cached for a year, plus the security headers.
+  - Vitest for unit tests, and Playwright with axe (WCAG 2.2 AA) at desktop and phone sizes, run against the generated site by `scripts/serve-static.mjs`, which mirrors the nginx rules. `pnpm check` runs everything.
+  - `libraries/shakespeare/LICENSE.md` with the credit line, and `.nvmrc` for Node 24.
 - Starter package: `HLD.md`, `DESIGN.md`, `UI.md`, `ROADMAP.md`, and `KICKOFF.md`, the architecture and phases diagrams in `hld/`, the Meter mockups, tokens, fonts, and screenshots in `ui/`, and the social preview image in `og/`.
 - Web app manifest in phase 1, so the app can be added to the Home Screen. On iOS this keeps Safari from clearing stored progress after seven days without a visit. The service worker and offline install stay in phase 2.
 - Drill states and keys for Recite and the other drills (`UI.md`, Drill screens): Space checks and then advances, L is "Line!", M is "Missed".

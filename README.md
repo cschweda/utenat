@@ -1,7 +1,4 @@
-<picture>
-  <source media="(prefers-color-scheme: light)" srcset="assets/og/og-image-light.png">
-  <img src="assets/og/og-image-dark.png" alt="utenat: learn it by heart" width="1200">
-</picture>
+![utenat: learn it by heart](assets/og/og-image-dark.png)
 
 # Utenat
 
@@ -24,6 +21,13 @@ A free, open-source web app for reading Shakespeare with help and learning passa
 | `assets/diagrams/` | The architecture and phases diagrams; `phases.html` is the source of `phases.png`. |
 | `assets/screenshots/` | The mockups rendered in dark and light. |
 | `sources/folger/` | The Folger Shakespeare source files, unchanged, with their license and credit. |
+| `app/` | The Nuxt app: pages, components, and the CSS that maps Nuxt UI onto the Meter tokens. |
+| `public/` | Files served as they are: the web app manifest and icons. |
+| `libraries/` | Converted texts, one folder per library, each with its own license. |
+| `scripts/` | Build and serve scripts; the converter arrives in milestone 2. |
+| `tests/` | Unit tests (Vitest) and browser tests with axe (Playwright). |
+| `deploy/` | The Forge deploy script and the nginx rules. |
+| `assets/icons/` | The source of the app icons. |
 | `CHANGELOG.md` | What has changed, updated at each milestone. |
 | `LICENSE` | MIT, for the code only. |
 
@@ -31,7 +35,18 @@ A free, open-source web app for reading Shakespeare with help and learning passa
 
 1. Open `design/meter-desktop.html` and the two phone mockups in a browser to see the look.
 2. Open Claude Code at the root of the repository and paste everything below the line in `docs/KICKOFF.md`.
-3. Step 0, the source check, is done and approved (`docs/SOURCES.md`). The next session starts at milestone 1, the scaffold.
+3. Step 0 and milestone 1 are done. The next session starts at milestone 2, the converter.
+
+To run it locally (Node 24; `nvm use` reads `.nvmrc`):
+
+```bash
+corepack pnpm install
+pnpm dev          # http://localhost:3000
+pnpm check        # type check, unit tests, static build, browser tests with axe
+pnpm serve        # serve the built site from .output/public, as nginx would
+```
+
+To deploy, see `deploy/forge-deploy.sh` and `deploy/nginx/`.
 
 ## What phase 1 is
 

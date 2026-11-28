@@ -1,0 +1,4 @@
+# Build scripts dependencies may run on install (pnpm blocks them unless listed).
+allowBuilds:
+  esbuild: true        # installs its native binary
+  vue-demi: false      # Vue 2/3 switcher; not needed on Vue 3

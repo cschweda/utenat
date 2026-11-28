@@ -4,7 +4,7 @@ Decisions made and questions still open, so a new session can pick up where the 
 
 ## Where we are
 
-- 2026-11-28: step 0 done and approved. Next: milestone 1, the scaffold.
+- 2026-11-28: milestone 1 (scaffold) done. Next: milestone 2, the converter.
 
 ## Decided
 
@@ -17,6 +17,12 @@ Decisions made and questions still open, so a new session can pick up where the 
 - Version stamp for source files: the header's edition number plus the file's SHA-256.
 - Folger's zip also contains code (XSL, CSS, images); only the `.xml` files are kept.
 - 2026-11-28: Donne and Milton come forward to phase 1, milestone 9, as text without glosses, to test the model beyond Shakespeare.
+
+- Nuxt UI is kept for the parts where its accessibility work pays: menus, the line sheet, dialogs, selects. Buttons, rules, and the text column are small Meter components of our own, because the mockups are bespoke and restyling Nuxt UI's buttons would fight it.
+- TypeScript is pinned to 6.x: vue-tsc cannot load TypeScript 7, which dropped the JavaScript API.
+- pnpm 12 runs dependency build scripts only when listed in `pnpm-workspace.yaml` (`allowBuilds`): esbuild yes, vue-demi no.
+- Unit tests live in `tests/unit/` and are type-checked as Node code (`nodeTsConfig` in `nuxt.config.ts`).
+- Play data will be served from `/data/` with a content hash in each file name, so nginx can cache it for a year (decide the exact naming in milestone 2).
 
 ## Open
 

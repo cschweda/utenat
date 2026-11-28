@@ -1,0 +1,59 @@
+@import "tailwindcss";
+@import "@nuxt/ui";
+/* The Meter tokens. design/tokens.css is the single source for color, type, and space. */
+@import "../../../design/tokens.css";
+
+/* No shadows anywhere. Rings stay: Nuxt UI draws borders and focus rings with them. */
+@theme {
+  --shadow-2xs: 0 0 #0000;
+  --shadow-xs: 0 0 #0000;
+  --shadow-sm: 0 0 #0000;
+  --shadow-md: 0 0 #0000;
+  --shadow-lg: 0 0 #0000;
+  --shadow-xl: 0 0 #0000;
+  --shadow-2xl: 0 0 #0000;
+}
+
+/* Nuxt UI's variables, mapped onto the tokens. The selectors outrank Nuxt UI's own
+   :root and .dark rules, so its components take the Meter look in every theme. */
+:root:root,
+:root.dark,
+:root.light {
+  --ui-radius: 0;
+  --ui-primary: var(--ac);
+  --ui-bg: var(--bg);
+  --ui-bg-muted: var(--pn);
+  --ui-bg-elevated: var(--pn);
+  --ui-bg-accented: var(--ru);
+  --ui-bg-inverted: var(--fg);
+  --ui-text: var(--fg);
+  --ui-text-highlighted: var(--fg);
+  --ui-text-toned: var(--mu);
+  --ui-text-muted: var(--mu);
+  --ui-text-dimmed: var(--mu);
+  --ui-text-inverted: var(--bg);
+  --ui-border: var(--ru);
+  --ui-border-muted: var(--ru);
+  --ui-border-accented: var(--ol);
+  --ui-border-inverted: var(--fg);
+}
+
+html { background: var(--bg); color-scheme: dark; }
+html[data-theme="light"] { color-scheme: light; }
+body {
+  margin: 0;
+  background: var(--bg);
+  color: var(--fg);
+  font-family: var(--sans);
+  font-size: var(--fs-body);
+  line-height: 1.5;
+}
+
+:focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after { transition: none !important; animation: none !important; }
+}
+
+/* A link inside running text is underlined, so it is not marked by color alone. */
+p a { text-decoration: underline; text-underline-offset: 2px; }

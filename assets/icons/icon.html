@@ -1,0 +1,24 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Utenat app icon</title>
+<!-- Source for public/icons/*.png: render square at 512 (icon-512 and icon-512-maskable), 192 (icon-192), and 180 (apple-touch-icon).
+     Everything sits inside the central 60%, so the same art is safe as a maskable icon. -->
+<link rel="stylesheet" href="../../design/tokens.css">
+<style>
+  html, body { margin: 0; width: 100vw; height: 100vh; background: #0B0B0C; overflow: hidden; }
+  .icon { position: relative; width: 100vw; height: 100vh; }
+  .u {
+    position: absolute; left: 50%; top: 42%; transform: translate(-50%, -50%);
+    font-family: "Archivo", Helvetica, Arial, sans-serif; font-weight: 800; font-stretch: 112%;
+    font-size: 58vw; line-height: 1; letter-spacing: -.02em; color: #F2F2EE;
+  }
+  /* a lime underline: the reader's highlight, marking what is being learned */
+  .bar { position: absolute; left: 50%; transform: translateX(-50%); top: 64vw; width: 34vw; height: 7vw; background: #D7FF3F; }
+</style>
+</head>
+<body>
+<div class="icon" role="img" aria-label="utenat"><span class="u">u</span><span class="bar"></span></div>
+</body>
+</html>
