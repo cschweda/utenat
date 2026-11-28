@@ -169,7 +169,11 @@ const when = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(und
         <button v-if="rows.length" type="button" class="link" @click="reset">{{ confirmReset ? 'Press again to set the count back to zero' : 'Reset the count' }}</button>
       </Shelf>
 
-      <Shelf id="text" n="03" title="Text and theme" byline="Size, spacing, and colors">
+      <Shelf id="questions" n="03" title="Saved questions" byline="What you asked, and the answers">
+        <SavedQuestions />
+      </Shelf>
+
+      <Shelf id="text" n="04" title="Text and theme" byline="Size, spacing, and colors">
         <TextSettings />
         <fieldset class="field">
           <legend class="label">Theme</legend>
@@ -180,14 +184,14 @@ const when = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(und
         </fieldset>
       </Shelf>
 
-      <Shelf id="offline" n="04" title="Offline" byline="Read and drill with no connection">
+      <Shelf id="offline" n="05" title="Offline" byline="Read and drill with no connection">
         <p class="note">After your first visit, Utenat works with no connection: the app is kept in this browser, and each text is kept the first time you open it. Modern meaning still needs a connection to your provider.</p>
         <button type="button" class="primary" :disabled="offline.busy" @click="storeAllTexts">{{ offline.busy ? `Storing ${offline.done} of ${offline.total}…` : 'Make every text available offline' }}</button>
         <p v-if="offline.message" class="mono small" role="status">{{ offline.message }}</p>
         <p v-if="offline.usage" class="mono small">This browser keeps {{ offline.usage }} for Utenat.</p>
       </Shelf>
 
-      <Shelf id="debug" n="05" title="Debug log" byline="API errors always; the rest when switched on">
+      <Shelf id="debug" n="06" title="Debug log" byline="API errors always; the rest when switched on">
         <label class="switch">
           <input type="checkbox" :checked="debug" @change="toggleDebug(($event.target as HTMLInputElement).checked)">
           <span>Also log everything else (successful requests, Say it, backups, app errors)</span>
@@ -196,7 +200,7 @@ const when = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(und
         <NuxtLink to="/logs" class="back">Open the log →</NuxtLink>
       </Shelf>
 
-      <Shelf id="backup" n="06" title="Backup" byline="One file with everything you have made">
+      <Shelf id="backup" n="07" title="Backup" byline="One file with everything you have made">
         <NuxtLink to="/backup" class="back">Backup and restore →</NuxtLink>
       </Shelf>
 

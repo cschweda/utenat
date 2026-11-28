@@ -211,3 +211,23 @@ describe('recordings in backups', () => {
     expect([...new Uint8Array(await rows[0]!.audio.arrayBuffer())]).toEqual([1, 2, 3, 250])
   })
 })
+
+describe('saved questions in backups', () => {
+  const good = { id: 'c1', workId: 'shakespeare/hamlet', from: 'w0000010', to: 'w0000020', sourceVersion: 'v', question: 'Who?', answer: 'Him.', model: 'm', created: '2026-11-28T00:00:00.000Z' }
+  it('round-trips, drops malformed rows and rows about a text it does not hold', async () => {
+    const a = new UtenatDB(`conf-${Math.random()}`)
+    await a.confusions.add(good)
+    const b = JSON.parse(JSON.stringify(await makeBackup(a)))
+    expect(b.format).toBe(5)
+    b.tables.confusions.push({ ...good, id: 'c2', from: '<b>' }, { ...good, id: 'c3', answer: 7 }, { ...good, id: 'c4', workId: 'mine/none' }, { ...good, id: 'c5', created: 'x' }, { ...good, id: 'c6', workId: '//evil.example' , from: 1 })
+    const c = new UtenatDB(`conf2-${Math.random()}`)
+    await restoreBackup(c, parseBackup(JSON.stringify(b)))
+    expect(await c.confusions.toArray()).toEqual([good])
+  })
+  it('a format 4 backup, which has none, restores with none', async () => {
+    const b = JSON.parse(JSON.stringify(await makeBackup(new UtenatDB(`conf3-${Math.random()}`))))
+    b.format = 4
+    delete b.tables.confusions
+    expect(parseBackup(JSON.stringify(b)).tables.confusions).toEqual([])
+  })
+})

@@ -10,6 +10,8 @@ Decisions made and questions still open, so a new session can pick up where the 
 - 2026-11-28: Modern meaning, live on the visitor's own key (Anthropic or OpenAI), chosen by Chris over build-time stored meanings; a build-time pipeline was built and dropped unshipped. Settings page added. The CSP's connect-src names api.anthropic.com and api.openai.com. Phase 2 (DESIGN.md order) continues after this.
 - 2026-11-28: red and blue team audit (security/audits.json, /security). One finding open until the nginx config is re-pasted into Forge (R2). Security and Technical details pages; internal pages in the library's Swiss layout; the top bar folds into a menu on narrow screens.
 
+- 2026-11-28: phase 3 started at Chris's request, with phases 4 to 6 to follow before 7. `confusions` table approved. Stored paraphrases are left out: Chris chose live meanings. The lexicon lookup waits on Perseus's answer about its license.
+
 ## Decided
 
 - 2026-11-28: files arranged as `docs/`, `design/` (mockups), `assets/` (fonts, og image, diagrams, screenshots), `sources/`. Root keeps README, LICENSE, CHANGELOG, `.gitignore`. This file lives at `docs/NOTES.md`.

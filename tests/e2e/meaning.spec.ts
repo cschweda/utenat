@@ -262,3 +262,74 @@ test('an out-of-credit error is logged with the provider’s own message', async
   await expect(log).toContainText('You exceeded your current quota')
   await expect(log).toContainText('"code": "insufficient_quota"')
 })
+
+const savedCount = (page: Page) => page.evaluate(() => new Promise<number>((done) => {
+  const q = indexedDB.open('utenat')
+  q.onsuccess = () => {
+    const r = q.result.transaction('confusions').objectStore('confusions').count()
+    r.onsuccess = () => done(r.result)
+  }
+}))
+
+test('a follow-up keeps the selection, is saved with its answer, and can be deleted', async ({ page }) => {
+  const seen: Seen[] = []
+  await fakeAnthropic(page, seen)
+  await saveKey(page, 'Anthropic', 'sk-ant-test-key')
+  await askAboutToBe(page)
+  const dialog = page.getByRole('dialog')
+  await dialog.getByLabel('Ask about these words').fill('Who is Hamlet speaking to?')
+  await dialog.getByRole('button', { name: 'Ask', exact: true }).click()
+  await expect(dialog.getByRole('list', { name: 'Follow-up questions' })).toContainText('Who is Hamlet speaking to?')
+  await expect(dialog).toContainText('Kept in Settings')
+  await expectNoAxeViolations(page)
+  expect(seen).toHaveLength(2)
+  const sent = JSON.stringify(seen[1]!.body)
+  for (const part of ['HAMLET: To be or not to be', 'Is it better to live or to die?', 'Who is Hamlet speaking to?', 'Act 3, Scene 1', 'Do not reveal, hint at']) expect(sent).toContain(part)
+
+  await page.goto('/settings')
+  const shelf = page.locator('#questions')
+  await expect(shelf).toContainText('asked 2 times')
+  await expect(shelf.getByRole('link', { name: /Hamlet, 3\.1\.64/ })).toHaveAttribute('href', '/shakespeare/hamlet/3.1')
+  await shelf.getByText('Who is Hamlet speaking to?').click()
+  await expectNoAxeViolations(page)
+  await shelf.getByRole('button', { name: /Delete the saved answer to: Who is/ }).click()
+  await expect(shelf).toContainText('asked once')
+  await shelf.getByRole('button', { name: 'Delete all saved questions' }).click()
+  await shelf.getByRole('button', { name: 'Press again to delete all 1' }).click()
+  await expect(shelf).toContainText('No saved questions.')
+  expect(await savedCount(page)).toBe(0)
+})
+
+test('with saving off, nothing asked is kept', async ({ page }) => {
+  const seen: Seen[] = []
+  await fakeAnthropic(page, seen)
+  await saveKey(page, 'Anthropic', 'sk-ant-test-key')
+  await page.getByRole('checkbox', { name: 'Save what I ask' }).uncheck()
+  await askAboutToBe(page)
+  await expect(page.getByRole('dialog').getByText('Is it better to live or to die?')).toBeVisible()
+  await page.waitForTimeout(400)
+  expect(await savedCount(page)).toBe(0)
+  await page.goto('/settings')
+  await expect(page.getByRole('checkbox', { name: 'Save what I ask' })).not.toBeChecked()
+})
+
+test('a dialog closed before the answer comes keeps nothing', async ({ page }) => {
+  let release = () => {}
+  const held = new Promise<void>(r => (release = r))
+  let replied = false
+  await page.route('https://api.anthropic.com/**', async (route) => {
+    if (route.request().method() === 'OPTIONS') return route.fulfill({ status: 204, headers: cors })
+    await held
+    await route.fulfill({ status: 200, headers: cors, contentType: 'application/json', body: JSON.stringify({ id: 'm', type: 'message', role: 'assistant', model: 'claude-haiku-5-5', stop_reason: 'end_turn', stop_sequence: null, content: [{ type: 'text', text: 'Late.' }], usage: { input_tokens: 1, output_tokens: 1 } }) })
+    replied = true
+  })
+  await saveKey(page, 'Anthropic', 'sk-ant-test-key')
+  await askAboutToBe(page)
+  await expect(page.getByRole('dialog').getByText('Asking Anthropic')).toBeVisible()
+  await page.keyboard.press('Escape')
+  await expect(page.getByRole('dialog')).toBeHidden()
+  release()
+  await expect.poll(() => replied).toBe(true)
+  await page.waitForTimeout(400)
+  expect(await savedCount(page)).toBe(0)
+})

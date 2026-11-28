@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import utenat from '~~/utenat.config'
-import { MEANING_SYSTEM, asScript, meaningPrompt } from '../../core/meaning.ts'
-import type { LinePart } from '../../core/meaning.ts'
+import { FOLLOWUP_SYSTEM, MEANING_SYSTEM, asScript, followUpPrompt, meaningPrompt } from '../../core/meaning.ts'
+import type { Exchange, LinePart } from '../../core/meaning.ts'
 import type { Work } from '../../core/work.ts'
 import { MeaningProblem, modelFor } from '~/composables/useMeaning'
 
@@ -20,6 +20,13 @@ const open = defineModel<boolean>('open', { required: true })
 
 const cfg = utenat.meaning
 const m = useMeaning()
+const confusions = useConfusions()
+/** Bumped by each request and on closing: an answer to an abandoned request is not shown or kept. */
+let turn = 0
+const question = ref('')
+const thread = ref<(Exchange & { model: string })[]>([])
+const pendingQuestion = ref('')
+const saveNote = ref('')
 const phone = useIsPhone()
 const UModal = resolveComponent('UModal')
 const UDrawer = resolveComponent('UDrawer')
@@ -30,33 +37,65 @@ const problem = ref<MeaningProblem>()
 const tooLong = computed(() => props.parts.reduce((n, p) => n + p.text.length, 0) > cfg.maxSelection)
 const original = computed(() => asScript(props.work, props.parts))
 
-async function ask() {
-  await m.ready()
-  answer.value = undefined
+const passage = () => meaningPrompt({ work: props.work, selected: props.parts, sectionName: props.sectionName, contextBefore: cfg.contextBefore, contextAfter: cfg.contextAfter, contextChars: cfg.contextChars })
+/** Asks for the meaning (no question) or a follow-up, shows the answer, and keeps it if saving is on. */
+async function send(q: string) {
+  const t = ++turn
+  // Taken now: the selection can change while the provider is answering.
+  const { work, parts } = props
+  const own = mine.value
   problem.value = undefined
-  if (mine.value && !m.allowMine.value) {
-    problem.value = new MeaningProblem('other', 'Modern meaning is off for your own texts, so they are never sent anywhere. You can allow it in Settings.')
-    state.value = 'problem'
-    return
-  }
-  if (tooLong.value) {
-    problem.value = new MeaningProblem('other', `The selection is longer than ${cfg.maxSelection.toLocaleString()} characters. Select a speech or a stanza at a time.`)
-    state.value = 'problem'
-    return
-  }
+  pendingQuestion.value = q
+  saveNote.value = ''
   state.value = 'asking'
   try {
-    answer.value = await m.ask(MEANING_SYSTEM, meaningPrompt({ work: props.work, selected: props.parts, sectionName: props.sectionName, contextBefore: cfg.contextBefore, contextAfter: cfg.contextAfter, contextChars: cfg.contextChars }), { mine: mine.value })
+    await m.ready()
+    if (t !== turn) return
+    if (own && !m.allowMine.value) throw new MeaningProblem('other', 'Modern meaning is off for your own texts, so they are never sent anywhere. You can allow it in Settings.')
+    if (tooLong.value) throw new MeaningProblem('other', `The selection is longer than ${cfg.maxSelection.toLocaleString()} characters. Select a speech or a stanza at a time.`)
+    const history = [{ question: '', answer: answer.value?.text ?? '' }, ...thread.value]
+    const r = await m.ask(q ? FOLLOWUP_SYSTEM : MEANING_SYSTEM, q ? followUpPrompt(passage(), history, q, utenat.confusions.historyChars) : passage(), { mine: own })
+    if (t !== turn) return
+    if (q) {
+      thread.value = [...thread.value, { question: q, answer: r.text, model: r.model.name }]
+      question.value = ''
+    }
+    else answer.value = r
     state.value = 'done'
+    try {
+      const kept = await confusions.keep(work, parts.map(p => p.line), { question: q, answer: r.text, model: r.model.id }, own)
+      if (t === turn && kept) saveNote.value = 'Kept in Settings, Saved questions.'
+    }
+    catch {
+      if (t === turn) saveNote.value = 'This answer could not be saved in this browser.'
+      debugLog('error', 'A saved question could not be stored')
+    }
   }
   catch (e) {
+    if (t !== turn) return
     problem.value = e instanceof MeaningProblem ? e : new MeaningProblem('other', String(e))
     state.value = 'problem'
   }
 }
+async function ask() {
+  answer.value = undefined
+  thread.value = []
+  await send('')
+}
+/** Tries the request that failed again; a failed follow-up keeps the conversation above it. */
+const again = () => (state.value === 'problem' && pendingQuestion.value ? send(pendingQuestion.value) : ask())
+function followUp() {
+  const q = question.value.trim()
+  if (q && state.value !== 'asking' && thread.value.length < utenat.confusions.maxFollowUps) send(q)
+}
 watch(open, (v) => {
-  if (v) ask()
+  turn++
+  if (v) {
+    question.value = ''
+    ask()
+  }
 }, { immediate: true })
+onBeforeUnmount(() => turn++)
 
 async function turnOff() {
   await m.setOn(false)
@@ -96,14 +135,31 @@ const needsSettings = computed(() => problem.value && ['no-key', 'bad-key', 'cre
       <div class="meaning">
         <blockquote class="original">{{ original }}</blockquote>
 
-        <p v-if="state === 'asking'" class="mono status" role="status">Asking {{ providerName }}…</p>
-
-        <template v-else-if="state === 'done' && answer">
+        <template v-if="answer">
           <p class="modern" aria-live="polite">{{ answer.text }}</p>
           <p class="mono byline">{{ answer.model.name }} ({{ answer.provider }}), on your API key. {{ cfg.caveat }}</p>
         </template>
 
-        <div v-else-if="state === 'problem' && problem" class="problem" role="alert">
+        <ol v-if="thread.length" class="thread" aria-label="Follow-up questions" aria-live="polite">
+          <li v-for="(x, i) in thread" :key="i">
+            <p class="q">{{ x.question }}</p>
+            <p class="a">{{ x.answer }}</p>
+          </li>
+        </ol>
+
+        <form v-if="answer && thread.length < utenat.confusions.maxFollowUps" class="follow" @submit.prevent="followUp">
+          <label for="follow-q" class="dlabel">Ask about these words</label>
+          <div class="frow">
+            <input id="follow-q" v-model="question" type="text" :maxlength="utenat.confusions.maxQuestion" autocomplete="off" placeholder="Who is being spoken to?">
+            <button type="submit" class="secondary" :disabled="!question.trim() || state === 'asking'">Ask</button>
+          </div>
+          <p class="mono note">Another request on your API key. The model is told where you are and asked not to reveal what comes later, but it can slip.</p>
+        </form>
+
+        <p v-if="saveNote" class="mono note" role="status">{{ saveNote }}</p>
+        <p v-if="state === 'asking'" class="mono status" role="status">Asking {{ providerName }}…</p>
+
+        <div v-if="state === 'problem' && problem" class="problem" role="alert">
           <p>{{ problem.message }}</p>
           <p v-if="problem.kind === 'no-key'">Add your key in Settings to use it. You pay your provider for each use, usually a small fraction of a cent.</p>
           <p v-if="hint" class="hint">{{ hint }}</p>
@@ -129,7 +185,7 @@ const needsSettings = computed(() => problem.value && ['no-key', 'bad-key', 'cre
 
         <div class="actions">
           <NuxtLink v-if="needsSettings" to="/settings" class="primary" @click="open = false">Open Settings →</NuxtLink>
-          <button v-if="state === 'done' || (state === 'problem' && !needsSettings)" type="button" class="secondary" @click="ask">Ask again</button>
+          <button v-if="state === 'done' || (state === 'problem' && !needsSettings)" type="button" class="secondary" @click="again">Ask again</button>
           <button type="button" class="link" @click="turnOff">Turn {{ cfg.label }} off</button>
         </div>
       </div>
@@ -154,6 +210,14 @@ const needsSettings = computed(() => problem.value && ['no-key', 'bad-key', 'cre
 .detail dd { margin: 0; font-family: var(--mono); overflow-wrap: anywhere; }
 .note { margin: 0; font-size: 11px; color: var(--mu); }
 .raw { margin: 0; max-height: 12rem; width: 100%; overflow: auto; padding: 8px; background: var(--bg); border: var(--rule-w) solid var(--ru); font-family: var(--mono); font-size: 12px; white-space: pre-wrap; overflow-wrap: anywhere; }
+.thread { list-style: none; margin: 0; padding: 0; display: flex; flex-direction: column; gap: var(--s3); }
+.thread p { margin: 0; overflow-wrap: anywhere; }
+.q { font-weight: 700; }
+.a { white-space: pre-line; line-height: 1.45; }
+.follow { display: flex; flex-direction: column; gap: 6px; }
+.frow { display: flex; gap: 8px; }
+.frow input { flex: 1; min-width: 0; min-height: var(--target); padding: 0 12px; background: transparent; color: var(--fg); border: var(--rule-w) solid var(--ol); font: inherit; }
+.secondary:disabled { opacity: .45; cursor: default; }
 .actions { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: center; }
 .primary { display: inline-flex; align-items: center; min-height: var(--target); padding: 0 20px; background: var(--ac); color: var(--ai); border: var(--rule-w) solid var(--ac-outline); font-weight: 800; text-decoration: none; }
 .secondary { min-height: var(--target); padding: 0 16px; background: transparent; color: var(--fg); border: var(--rule-w) solid var(--fg); font: inherit; font-weight: 700; cursor: pointer; }

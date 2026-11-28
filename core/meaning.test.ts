@@ -1,6 +1,6 @@
 import { readFileSync } from 'node:fs'
 import { describe, expect, it } from 'vitest'
-import { asScript, cheapestModel, meaningPrompt, wholeLines } from './meaning.ts'
+import { FOLLOWUP_SYSTEM, MEANING_SYSTEM, asScript, cheapestModel, followUpPrompt, meaningPrompt, wholeLines } from './meaning.ts'
 import { loadWork } from './work.ts'
 import utenat from '../utenat.config.ts'
 
@@ -60,5 +60,16 @@ describe('Modern meaning: the default model', () => {
     const csp = String(utenat.headers.contentSecurityPolicy).split(';').map(d => d.trim()).find(d => d.startsWith('connect-src'))!
     const hosts = csp.split(' ').slice(1).filter(h => h !== "'self'")
     expect(hosts.sort()).toEqual(Object.values(utenat.meaning.providers).map(p => p.api).sort())
+  })
+})
+
+describe('Follow-up questions', () => {
+  it('resend the passage, the newest of what was said, and the question last', () => {
+    const p = followUpPrompt('PASSAGE', [{ question: '', answer: 'x'.repeat(200) }, { question: 'Who?', answer: 'Him.' }], 'Why?', 100)
+    expect(p).toBe('PASSAGE\n\nSaid so far:\nReader: Who?\nAnswer: Him.\n\nThe reader\'s question:\nWhy?')
+  })
+  it('both prompts ask for nothing from later in the work', () => {
+    expect(MEANING_SYSTEM).toContain('later in the work than the place given')
+    expect(FOLLOWUP_SYSTEM).toContain('anything that happens later in the work')
   })
 })

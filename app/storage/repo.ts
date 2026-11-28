@@ -7,7 +7,7 @@ import type { Day, Result, ReviewState } from '../../core/scheduler.ts'
 import type { StoredRange } from '../../core/ranges.ts'
 import utenat from '../../utenat.config.ts'
 import Dexie from 'dexie'
-import type { RecordingRow, ScansionRow, NoteRow, BeatRow, DrillMode, PassageRow, ResultRow, ReviewRow, TextRow, UtenatDB } from './db.ts'
+import type { ConfusionRow, RecordingRow, ScansionRow, NoteRow, BeatRow, DrillMode, PassageRow, ResultRow, ReviewRow, TextRow, UtenatDB } from './db.ts'
 
 const settings = utenat.drills
 
@@ -127,9 +127,10 @@ export async function listTexts(db: UtenatDB): Promise<Omit<TextRow, 'file'>[]> 
 /** Deletes a text and everything made from it: passages, beats, review state, results. */
 export async function deleteText(db: UtenatDB, id: string): Promise<void> {
   const workId = `mine/${id}`
-  await db.transaction('rw', [db.texts, db.passages, db.beats, db.reviews, db.results, db.notes, db.scansion, db.recordings], async () => {
+  await db.transaction('rw', [db.texts, db.passages, db.beats, db.reviews, db.results, db.notes, db.scansion, db.recordings, db.confusions], async () => {
     const passages = await db.passages.where('workId').equals(workId).primaryKeys()
     await db.notes.where('workId').equals(workId).delete()
+    await db.confusions.where('workId').equals(workId).delete()
     await db.scansion.where('workId').equals(workId).delete()
     await db.recordings.where('passageId').anyOf(passages).delete()
     await db.beats.where('passageId').anyOf(passages).delete()
@@ -152,6 +153,30 @@ export async function saveScansionEdit(db: UtenatDB, workId: string, firstId: st
 }
 export async function deleteScansionEdit(db: UtenatDB, workId: string, firstId: string): Promise<void> {
   await db.scansion.delete(`${workId}|${firstId}`)
+}
+
+// ---- Saved questions -------------------------------------------------------------------
+
+/** Keeps a question and its answer; nothing if it is about a text of yours deleted meanwhile. */
+export async function saveConfusion(db: UtenatDB, range: StoredRange, a: { question: string, answer: string, model: string }): Promise<boolean> {
+  return db.transaction('rw', db.texts, db.confusions, async () => {
+    if (range.workId.startsWith('mine/') && !(await db.texts.get(range.workId.slice(5)))) return false
+    await db.confusions.add({
+      id: shortId(), workId: range.workId, from: range.from, to: range.to, sourceVersion: range.sourceVersion,
+      question: a.question.slice(0, utenat.confusions.maxQuestion), answer: a.answer.slice(0, utenat.confusions.maxAnswer), model: a.model, created: new Date().toISOString(),
+    })
+    return true
+  })
+}
+/** Every saved question, newest first. */
+export async function allConfusions(db: UtenatDB): Promise<ConfusionRow[]> {
+  return (await db.confusions.toArray()).sort((a, b) => b.created.localeCompare(a.created))
+}
+export async function deleteConfusion(db: UtenatDB, id: string): Promise<void> {
+  await db.confusions.delete(id)
+}
+export async function clearConfusions(db: UtenatDB): Promise<void> {
+  await db.confusions.clear()
 }
 
 // ---- Notes -----------------------------------------------------------------------------

@@ -237,6 +237,9 @@ async function askOpenAI(key: string, model: string, system: string, prompt: str
   return { text: (m?.content ?? '').trim(), input: body.usage?.prompt_tokens ?? 0, output: body.usage?.completion_tokens ?? 0 }
 }
 
+/** The consent to send your own texts, read straight from storage (another tab may have withdrawn it). */
+export const meaningAllowedForMine = () => localStorage.getItem(MINE_CONSENT) === 'true'
+
 export function useMeaning() {
   load()
 

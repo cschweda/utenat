@@ -97,7 +97,7 @@ const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyl
           <input type="file" accept=".json,application/json" @change="choose">
         </label>
         <div v-if="summary" class="pending">
-          <p>This backup, from {{ when(summary.exported) }}, holds {{ summary.texts }} {{ summary.texts === 1 ? 'text' : 'texts' }}, {{ summary.passages }} {{ summary.passages === 1 ? 'passage' : 'passages' }}, {{ summary.notes }} {{ summary.notes === 1 ? 'note' : 'notes' }}, and {{ summary.results }} drill results.</p>
+          <p>This backup, from {{ when(summary.exported) }}, holds {{ summary.texts }} {{ summary.texts === 1 ? 'text' : 'texts' }}, {{ summary.passages }} {{ summary.passages === 1 ? 'passage' : 'passages' }}, {{ summary.notes }} {{ summary.notes === 1 ? 'note' : 'notes' }}, {{ summary.recordings }} {{ summary.recordings === 1 ? 'recording' : 'recordings' }}, {{ summary.questions }} saved {{ summary.questions === 1 ? 'question' : 'questions' }}, and {{ summary.results }} drill results.</p>
           <button type="button" class="primary" @click="restore">{{ confirm ? 'Press again to replace everything in this browser' : 'Restore this backup' }}</button>
         </div>
       </Shelf>

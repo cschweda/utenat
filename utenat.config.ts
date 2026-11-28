@@ -555,6 +555,22 @@ const config = {
   },
 
   // ---------------------------------------------------------------------------------
+  // Follow-up questions and saved questions (phase 3). Every question asked through
+  // Modern meaning is kept, with its answer, in this browser and in backups, unless the
+  // reader switches saving off in /settings.
+  // ---------------------------------------------------------------------------------
+  confusions: {
+    /** [safe] The longest follow-up question, in characters. */
+    maxQuestion: 500,
+    /** [safe] The most follow-ups on one selection; each resends the conversation, so each costs more. */
+    maxFollowUps: 6,
+    /** [safe] The most characters of earlier questions and answers resent with a follow-up, newest kept. */
+    historyChars: 6000,
+    /** [safe] The longest answer kept or restored, in characters. */
+    maxAnswer: 40000,
+  },
+
+  // ---------------------------------------------------------------------------------
   // Notes: your own notes on any words of any text, kept in this browser and in your
   // backups, never sent anywhere. Shown when reading; hidden in the drills.
   // ---------------------------------------------------------------------------------
@@ -615,10 +631,11 @@ const config = {
     promptAfterDays: 7,
     /**
      * [fixed] The backup file's format version. Raise it only with a migration in
-     * app/storage/backup.ts. 2 added notes, 3 stress-mark edits, 4 recordings; an older
+     * app/storage/backup.ts. 2 added notes, 3 stress-mark edits, 4 recordings,
+     * 5 saved questions; an older
      * backup restores with none of what it lacks.
      */
-    formatVersion: 4,
+    formatVersion: 5,
   },
 
   // ---------------------------------------------------------------------------------

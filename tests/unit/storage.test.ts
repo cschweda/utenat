@@ -43,9 +43,20 @@ describe('storage', () => {
     expect(await recordingsFor(db, 'p1')).toHaveLength(0)
   })
 
-  it('opens with schema version 3 and the nine approved tables (notes, scansion, recordings added 2026-11-28)', () => {
-    expect(db.verno).toBe(3)
-    expect(db.tables.map(t => t.name).sort()).toEqual(['beats', 'notes', 'passages', 'recordings', 'results', 'reviews', 'scansion', 'settings', 'texts'])
+  it('a question about your own text goes with the text, and is not kept once it is gone', async () => {
+    const { deleteText, saveConfusion, allConfusions } = await import('../../app/storage/repo.ts')
+    const ask = (workId: string) => saveConfusion(db, { workId, from: 'w0000010', to: 'w0000020', sourceVersion: 'v' }, { question: 'Who?', answer: 'Him.', model: 'm' })
+    await db.texts.add({ id: 't1' } as never)
+    expect(await ask('mine/t1')).toBe(true)
+    expect(await ask('shakespeare/hamlet')).toBe(true)
+    await deleteText(db, 't1')
+    expect(await ask('mine/t1')).toBe(false)
+    expect((await allConfusions(db)).map(c => c.workId)).toEqual(['shakespeare/hamlet'])
+  })
+
+  it('opens with schema version 4 and the ten approved tables (notes, scansion, recordings, confusions added 2026-11-28)', () => {
+    expect(db.verno).toBe(4)
+    expect(db.tables.map(t => t.name).sort()).toEqual(['beats', 'confusions', 'notes', 'passages', 'recordings', 'results', 'reviews', 'scansion', 'settings', 'texts'])
   })
 
   it('saves a passage by word id with its source version, and lists it for the work', async () => {

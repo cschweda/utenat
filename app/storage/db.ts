@@ -81,6 +81,20 @@ export interface RecordingRow {
   created: string
 }
 
+/** Something you asked about some words, and the answer (phase 3). An empty question is the modern meaning itself. */
+export interface ConfusionRow {
+  id: string
+  workId: string
+  /** First and last word ids, inclusive. */
+  from: string
+  to: string
+  sourceVersion: string
+  question: string
+  answer: string
+  model: string
+  created: string
+}
+
 /** A named stretch inside a passage. */
 export interface BeatRow {
   id: string
@@ -127,6 +141,7 @@ export class UtenatDB extends Dexie {
   notes!: Table<NoteRow, string>
   scansion!: Table<ScansionRow, string>
   recordings!: Table<RecordingRow, string>
+  confusions!: Table<ConfusionRow, string>
 
   constructor(name = DB_NAME) {
     super(name)
@@ -142,5 +157,7 @@ export class UtenatDB extends Dexie {
     this.version(2).stores({ notes: 'id, workId' })
     // Version 3 adds your stress-mark edits and your recordings (approved 2026-11-28).
     this.version(3).stores({ scansion: 'key, workId', recordings: 'id, passageId' })
+    // Version 4 adds saved questions (approved 2026-11-28).
+    this.version(4).stores({ confusions: 'id, workId' })
   }
 }

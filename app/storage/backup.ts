@@ -4,9 +4,9 @@
 import utenat from '../../utenat.config.ts'
 import type { RecordingRow, UtenatDB } from './db.ts'
 
-export const TABLES = ['settings', 'texts', 'passages', 'beats', 'reviews', 'results', 'notes', 'scansion', 'recordings'] as const
+export const TABLES = ['settings', 'texts', 'passages', 'beats', 'reviews', 'results', 'notes', 'scansion', 'recordings', 'confusions'] as const
 /** Tables a backup of an earlier format may lack: restored as empty. */
-const ADDED_LATER: Partial<Record<TableName, number>> = { notes: 2, scansion: 3, recordings: 4 }
+const ADDED_LATER: Partial<Record<TableName, number>> = { notes: 2, scansion: 3, recordings: 4, confusions: 5 }
 
 /** Audio in a backup file: base64 text, turned back into a Blob on restore. */
 async function blobToBase64(b: Blob): Promise<string> {
@@ -83,8 +83,8 @@ export function parseBackup(text: string): Backup {
 }
 
 /** How much a backup holds, for the summary before restoring. */
-export function summarize(b: Backup): { texts: number, passages: number, notes: number, recordings: number, results: number, exported: string } {
-  return { texts: b.tables.texts.length, passages: b.tables.passages.length, notes: b.tables.notes?.length ?? 0, recordings: b.tables.recordings?.length ?? 0, results: b.tables.results.length, exported: b.exported }
+export function summarize(b: Backup): { texts: number, passages: number, notes: number, recordings: number, questions: number, results: number, exported: string } {
+  return { texts: b.tables.texts.length, passages: b.tables.passages.length, notes: b.tables.notes?.length ?? 0, recordings: b.tables.recordings?.length ?? 0, questions: b.tables.confusions?.length ?? 0, results: b.tables.results.length, exported: b.exported }
 }
 
 /**
@@ -137,6 +137,15 @@ export async function restoreBackup(db: UtenatDB, b: Backup): Promise<void> {
     && typeof n.id === 'string' && /^[a-z0-9]{1,32}$/i.test(n.id) && typeof n.workId === 'string' && n.workId.length <= 200
     && wordId(n.from) && wordId(n.to) && typeof n.text === 'string' && n.text.length <= utenat.notes.maxChars
     && typeof n.sourceVersion === 'string' && typeof n.created === 'string' && typeof n.updated === 'string') as Backup['tables']['notes']
+  // Saved questions: a known shape and length limits; one about your own text only with that text.
+  const own = new Set((tables.texts as { id?: unknown }[]).map(t => `mine/${t?.id}`))
+  tables.confusions = ((tables.confusions ?? []) as Record<string, unknown>[]).filter(c => !!c && typeof c === 'object'
+    && typeof c.id === 'string' && /^[a-z0-9]{1,32}$/i.test(c.id) && typeof c.workId === 'string' && /^[a-z0-9/_-]{1,200}$/i.test(c.workId)
+    && (!c.workId.startsWith('mine/') || own.has(c.workId)) && wordId(c.from) && wordId(c.to)
+    && typeof c.question === 'string' && c.question.length <= utenat.confusions.maxQuestion
+    && typeof c.answer === 'string' && c.answer.length <= utenat.confusions.maxAnswer
+    && typeof c.model === 'string' && c.model.length <= 100 && typeof c.sourceVersion === 'string' && typeof c.created === 'string'
+    && !Number.isNaN(new Date(c.created).getTime())) as Backup['tables']['confusions']
   // Recordings: an audio type, a size limit, base64 text turned back into audio.
   tables.recordings = ((tables.recordings ?? []) as Record<string, unknown>[]).filter(r => !!r && typeof r === 'object'
     && typeof r.id === 'string' && /^[a-z0-9]{1,32}$/i.test(r.id) && typeof r.passageId === 'string' && /^[a-z0-9]{1,32}$/i.test(r.passageId)

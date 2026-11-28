@@ -141,6 +141,10 @@ The wordmark, where you are (mono), then **Security**, **Technical**, **Settings
 
 **Build** and **Listen** join Read, Hide, Recite, and Review in the passage page's Practice grid. Build runs as Recite on a growing stretch: the drill panel's label reads "Build · stage 2 of 4", and when a stage is done a large accent **Next: add beat 3** (or "add the next lines") sits above Again. **Listen** shows the text as in Read, with the line being read highlighted, and puts a Listen panel where Say it and the beats were (at the foot of the screen on the phone): a large **Listen** button (Stop while reading), the reading count ("Reading 2 of 5"), and two choices, Readings (1, 3, 5, 10, or until stopped) and Pause (none, 2 or 5 seconds).
 
+### Follow-ups and saved questions
+
+In the Modern meaning dialog, under the answer: **Ask about these words**, a text field and an Ask button; questions in bold, answers below, in order. A note says each is another request and that the no-spoilers rule can slip. Closing the dialog abandons a request: its answer is neither shown nor kept. Settings, **Saved questions**: the save switch, then the words asked about, most asked first, each question a disclosure with its answer, model, and Delete; **Delete all** asks for a second press.
+
 ### Record (My voice)
 
 The passage's sixth mode. The panel: a mono label (`My voice · n of m lines recorded`), a short explanation, and the 96px accent button **Record your reading**. While recording: the current line highlighted in the text as Say it does, `Recording line k of m` (live region), the big button becomes **Next line** (Space) or **Done** on the last line, and **Stop** (Escape). Below, the lines as a list: label and first words, the clip's length, ▶ to play it, ● to record that line again alone. **Delete all recordings** asks for a second press. Microphone errors are shown in plain words (not allowed, none found) and logged.

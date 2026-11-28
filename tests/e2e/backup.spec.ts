@@ -40,7 +40,7 @@ test('a backup restores everything in a fresh browser', async ({ page, browser }
   await fresh.goto('/')
   await fresh.getByRole('link', { name: 'Backup and restore' }).click()
   await fresh.locator('input[type="file"]').setInputFiles({ name: 'backup.json', mimeType: 'application/json', buffer: readFileSync(file!) })
-  await expect(fresh.getByText(/holds 0 texts, 1 passage, 0 notes, and 0 drill results/)).toBeVisible()
+  await expect(fresh.getByText(/holds 0 texts, 1 passage, 0 notes, 0 recordings, 0 saved questions, and 0 drill results/)).toBeVisible()
   await fresh.getByRole('button', { name: 'Restore this backup' }).click()
   await fresh.getByRole('button', { name: 'Press again to replace everything in this browser' }).click()
   await expect(fresh.getByRole('status')).toHaveText('Restored: 0 texts, 1 passage, 0 drill results.')
