@@ -125,3 +125,14 @@ test.describe('the reader in the light theme', () => {
     await expectNoAxeViolations(page)
   })
 })
+
+test.describe('famous passages', () => {
+  test('jump to the passage’s first line', async ({ page, viewport }) => {
+    await page.goto('/shakespeare/hamlet/1.1')
+    if ((viewport?.width ?? 1440) < 900) await page.getByRole('button', { name: /Choose a scene/ }).click()
+    await page.getByRole('navigation', { name: 'Famous passages' }).getByRole('link', { name: /To be or not to be/ }).click()
+    await expect(page).toHaveURL(/\/shakespeare\/hamlet\/3\.1#64$/)
+    await expect(page.locator('[id="64"]')).toBeInViewport()
+    await expect(page.locator('[id="64"]')).toContainText('To be or not to be')
+  })
+})

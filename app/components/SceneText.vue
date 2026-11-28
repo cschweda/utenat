@@ -113,7 +113,7 @@ watch(() => props.speaking, (lines) => {
               <button
                 type="button"
                 class="pn"
-                :class="{ quiet: !isFifth(p) }"
+                :class="{ quiet: k > 0 && !isFifth(p) }"
                 aria-haspopup="menu"
                 :aria-label="`Line ${p.anchor}: options`"
                 @click="openLine($event, p)"

@@ -97,6 +97,10 @@ The mark (an 18px square in the accent with a 2px `--fg` outline: the scene grid
 2. **The play, by scene.** One row per act, one 24px square per scene, 4px apart. The current scene is filled and also carries a 2px `--fg` outline, so it is not marked by color alone. Each square is a link to that scene with an accessible name such as "Act 2, scene 3."
 3. **Practice.** The modes as a two-column grid of square buttons. The active mode is the accent fill, in weight 700, with `aria-pressed`.
 
+### Famous passages
+
+A section in the left rail, under the scene grid (and in the phone's scene sheet): the famous passages of the play, each a link to its first line, with the line number and speaker in mono. The list is curated in `libraries/shakespeare/famous.json` by scene and opening words; the reader finds the line, and a test checks each entry.
+
 ### Text settings
 
 Not in the mockups; added in milestone 4. Desktop: a "Text" section in the left rail, under the scene grid, with Size (A− / A+) and Spacing (− / +) as square buttons with the value in mono between them. Phone: the same controls in the scene sheet opened from the numeral. The ranges and steps are in `utenat.config.ts` (`reader`).
@@ -121,7 +125,7 @@ Each verse line is one grid row with a hairline rule above it:
 - **Editing stress marks** happens in a line editor: activating a line's "edit stresses" control shows that one line at about twice the size, each mark a button at least 44px square, flipped by tap, Enter, or Space, with arrow keys to move between marks.
 - **Trouble-spot bar** shows how often the line needed a prompt, in five opacity steps of `--mark` (`--heat-1` to `--heat-5` in `tokens.css`). The lowest step is 50%, the floor that still meets 3:1 against the page in every theme. A line that has never needed a prompt has no bar. The bar carries a text equivalent for screen readers.
 - **Highlight** for a selection or a glossed word is the accent fill with `--ai` text.
-- Prose runs as a paragraph with no stress marks. Its line numbers sit in the margin every fifth line.
+- Prose runs as a paragraph with no stress marks. Its line numbers sit in the margin every fifth line, and on the first line of each paragraph, so a short prose speech ("Who’s there?") is never unnumbered.
 - Speaker names are 14px, weight 800, uppercase, letter-spacing 0.14em.
 - Stage directions are italic in `--mu`.
 - A verse line shared between speakers is laid out as one line. Each share starts on its own row under its speaker's name, and the second share is indented so that it begins where the first one ended, the usual stepped layout. Each share shows its own line number, as Folger numbers them.

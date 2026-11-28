@@ -6,6 +6,8 @@ All notable changes to Utenat are recorded here. The format follows [Keep a Chan
 
 ### Added
 
+- Famous passages: quick jumps in the reader's left rail (and the phone's scene sheet) to the best-known speeches and soliloquies of each play, such as "To be or not to be" and "Tomorrow and tomorrow and tomorrow", 36 across the six plays. Curated in `libraries/shakespeare/famous.json` by scene and opening words, in Folger's wording; the reader finds the line itself, and a test checks every entry lands on the right speaker.
+- A prose speech's first line always shows its number, so a one-line prose speech is never unnumbered.
 - Say it switches between two voices when the speaker changes, so you can hear where one speech ends and the next begins. The second voice defaults to another device voice in the same accent, or the same language, and can be chosen in the voice picker; switching can be turned off there (`voice.alternateSpeakers` in `utenat.config.ts`).
 - **Milestone 5, Say it.**
   - Reads a line or speech from its menu, or the scene (or your selection) from Play. It reads one verse line or prose sentence at a time, highlights the line being read, and keeps it in view.

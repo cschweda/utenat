@@ -1,0 +1,51 @@
+{
+  "_about": "Quick jumps to famous passages, shown in the reader's left rail. Not exhaustive. Each entry names its scene and words from its first line (find), as printed in the Folger text; the reader finds the line itself. speaker is the label as printed, which a test checks. Add or remove entries freely: pnpm test fails if one cannot be found.",
+  "macbeth": [
+    { "title": "The raven himself is hoarse", "who": "Lady Macbeth", "speaker": "LADY MACBETH", "scene": "1.5", "find": "The raven himself is hoarse" },
+    { "title": "If it were done when ’tis done", "who": "Macbeth", "speaker": "MACBETH", "scene": "1.7", "find": "If it were done when" },
+    { "title": "Is this a dagger which I see before me", "who": "Macbeth", "speaker": "MACBETH", "scene": "2.1", "find": "Is this a dagger" },
+    { "title": "Double, double toil and trouble", "who": "The Witches", "speaker": "ALL", "scene": "4.1", "find": "Double, double toil and trouble" },
+    { "title": "Out, damned spot", "who": "Lady Macbeth", "speaker": "LADY MACBETH", "scene": "5.1", "find": "Out, damned spot" },
+    { "title": "Tomorrow and tomorrow and tomorrow", "who": "Macbeth", "speaker": "MACBETH", "scene": "5.5", "find": "Tomorrow and tomorrow and tomorrow" }
+  ],
+  "hamlet": [
+    { "title": "O, that this too, too sullied flesh would melt", "who": "Hamlet", "speaker": "HAMLET", "scene": "1.2", "find": "too, too sullied flesh" },
+    { "title": "Neither a borrower nor a lender be", "who": "Polonius", "speaker": "POLONIUS", "scene": "1.3", "find": "Neither a borrower nor a lender" },
+    { "title": "What a piece of work is a man", "who": "Hamlet", "speaker": "HAMLET", "scene": "2.2", "find": "What a piece of work is a man" },
+    { "title": "O, what a rogue and peasant slave am I", "who": "Hamlet", "speaker": "HAMLET", "scene": "2.2", "find": "rogue and peasant slave" },
+    { "title": "To be or not to be", "who": "Hamlet", "speaker": "HAMLET", "scene": "3.1", "find": "To be or not to be" },
+    { "title": "Speak the speech, I pray you", "who": "Hamlet", "speaker": "HAMLET", "scene": "3.2", "find": "Speak the speech" },
+    { "title": "Now might I do it pat", "who": "Hamlet", "speaker": "HAMLET", "scene": "3.3", "find": "Now might I do it pat" },
+    { "title": "How all occasions do inform against me", "who": "Hamlet", "speaker": "HAMLET", "scene": "4.4", "find": "How all occasions do inform" },
+    { "title": "Alas, poor Yorick", "who": "Hamlet", "speaker": "HAMLET", "scene": "5.1", "find": "Alas, poor" }
+  ],
+  "king-lear": [
+    { "title": "Nothing will come of nothing", "who": "Lear", "speaker": "LEAR", "scene": "1.1", "find": "Nothing will come of nothing" },
+    { "title": "Thou, Nature, art my goddess", "who": "Edmund", "speaker": "EDMUND", "scene": "1.2", "find": "Thou, Nature, art my goddess" },
+    { "title": "This is the excellent foppery of the world", "who": "Edmund", "speaker": "EDMUND", "scene": "1.2", "find": "excellent foppery of the world" },
+    { "title": "Blow winds, and crack your cheeks", "who": "Lear", "speaker": "LEAR", "scene": "3.2", "find": "Blow winds, and crack your cheeks" },
+    { "title": "Poor naked wretches", "who": "Lear", "speaker": "LEAR", "scene": "3.4", "find": "Poor naked wretches" },
+    { "title": "Come, let’s away to prison", "who": "Lear", "speaker": "LEAR", "scene": "5.3", "find": "let’s away to prison" },
+    { "title": "Howl, howl, howl!", "who": "Lear", "speaker": "LEAR", "scene": "5.3", "find": "Howl, howl, howl" }
+  ],
+  "as-you-like-it": [
+    { "title": "Now, my co-mates and brothers in exile", "who": "Duke Senior", "speaker": "DUKE SENIOR", "scene": "2.1", "find": "my co-mates and brothers in exile" },
+    { "title": "Under the greenwood tree", "who": "Amiens", "speaker": "AMIENS", "scene": "2.5", "find": "Under the greenwood tree" },
+    { "title": "All the world’s a stage", "who": "Jaques", "speaker": "JAQUES", "scene": "2.7", "find": "All the world’s a stage" },
+    { "title": "Men have died from time to time", "who": "Rosalind", "speaker": "ROSALIND", "scene": "4.1", "find": "Men have died from time to time" },
+    { "title": "It is not the fashion to see the lady the epilogue", "who": "Rosalind", "speaker": "ROSALIND", "scene": "epilogue", "find": "It is not the fashion" }
+  ],
+  "richard-ii": [
+    { "title": "This royal throne of kings, this sceptered isle", "who": "John of Gaunt", "speaker": "GAUNT", "scene": "2.1", "find": "This royal throne of kings" },
+    { "title": "For God’s sake, let us sit upon the ground", "who": "King Richard", "speaker": "KING RICHARD", "scene": "3.2", "find": "let us sit upon the ground" },
+    { "title": "What must the King do now?", "who": "King Richard", "speaker": "KING RICHARD", "scene": "3.3", "find": "What must the King do now" },
+    { "title": "I have been studying how I may compare", "who": "King Richard", "speaker": "KING RICHARD", "scene": "5.5", "find": "I have been studying how I may compare" }
+  ],
+  "richard-iii": [
+    { "title": "Now is the winter of our discontent", "who": "Richard", "speaker": "RICHARD", "scene": "1.1", "find": "Now is the winter of our discontent" },
+    { "title": "Was ever woman in this humor wooed?", "who": "Richard", "speaker": "RICHARD", "scene": "1.2", "find": "Was ever woman in this humor wooed" },
+    { "title": "O, I have passed a miserable night", "who": "Clarence", "speaker": "CLARENCE", "scene": "1.4", "find": "I have passed a miserable night" },
+    { "title": "Give me another horse!", "who": "Richard", "speaker": "RICHARD", "scene": "5.3", "find": "Give me another horse" },
+    { "title": "A horse, a horse, my kingdom for a horse!", "who": "Richard", "speaker": "RICHARD", "scene": "5.4", "find": "my kingdom for a horse" }
+  ]
+}

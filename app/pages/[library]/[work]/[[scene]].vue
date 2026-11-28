@@ -206,6 +206,10 @@ const menuItems = computed(() => {
           <div class="label">The play, by scene</div>
           <SceneGrid :sections="work.file.sections" :current="sectionIdx" :base="base" />
         </div>
+        <div v-if="work">
+          <div class="label">Famous passages</div>
+          <FamousPassages :work="work" :base="base" :slug="workSlug" />
+        </div>
         <div>
           <div class="label">Text</div>
           <TextSettings />
@@ -272,6 +276,10 @@ const menuItems = computed(() => {
         <div class="sheet">
           <div class="label">The play, by scene</div>
           <SceneGrid v-if="work" :sections="work.file.sections" :current="sectionIdx" :base="base" @click="scenesOpen = false" />
+          <template v-if="work">
+            <div class="label sheet-gap">Famous passages</div>
+            <FamousPassages :work="work" :base="base" :slug="workSlug" @go="scenesOpen = false" />
+          </template>
           <div class="label sheet-gap">Text</div>
           <TextSettings />
         </div>
@@ -307,7 +315,7 @@ const menuItems = computed(() => {
   background: none; border: 0; color: var(--fg); font: inherit; font-size: 15px; cursor: pointer;
 }
 .mi:hover, .mi:focus-visible { background: var(--ac); color: var(--ai); outline: none; }
-.sheet { padding: var(--s4) var(--s4) var(--s8); }
+.sheet { padding: var(--s4) var(--s4) var(--s8); max-height: 85vh; overflow-y: auto; }
 .sheet .mi { border-top: var(--rule-w) solid var(--ru); min-height: 56px; }
 .sheet-gap { margin-top: var(--s6); }
 
