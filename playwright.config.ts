@@ -8,7 +8,9 @@ export default defineConfig({
   testDir: 'tests/e2e',
   fullyParallel: true,
   reporter: [['list']],
-  use: { baseURL: base },
+  // Service workers are blocked so page.route sees every request; tests/e2e/offline.spec.ts
+  // allows them for itself.
+  use: { baseURL: base, serviceWorkers: 'block' },
   webServer: {
     command: `node scripts/serve-static.mjs .output/public ${utenat.dev.servePort}`,
     url: base,

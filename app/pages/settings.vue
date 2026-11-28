@@ -12,6 +12,34 @@ const remember = ref(true)
 const saved = ref('')
 const confirmReset = ref(false)
 
+// ---- Offline ---------------------------------------------------------------------------
+const offline = reactive({ busy: false, done: 0, total: 0, message: '', usage: '' })
+async function showUsage() {
+  const e = await navigator.storage?.estimate?.()
+  if (e?.usage) offline.usage = `${(e.usage / 1e6).toFixed(1)} MB`
+}
+onMounted(showUsage)
+/** Opens every text once, so the service worker keeps it (scripts/sw-template.js). */
+async function storeAllTexts() {
+  const urls = Object.values(useRuntimeConfig().public.workUrls as Record<string, string>)
+  Object.assign(offline, { busy: true, done: 0, total: urls.length, message: '' })
+  let failed = 0
+  for (const u of urls) {
+    try {
+      const res = await fetch(u)
+      if (!res.ok) failed++
+    }
+    catch {
+      failed++
+    }
+    offline.done++
+  }
+  offline.busy = false
+  offline.message = failed ? `${urls.length - failed} of ${urls.length} texts stored; ${failed} could not be fetched (are you online?).` : `All ${urls.length} texts are stored in this browser.`
+  if (!navigator.serviceWorker?.controller) offline.message += ' Reload once so the offline worker takes over.'
+  await showUsage()
+}
+
 // ---- The debug log -----------------------------------------------------------------
 const debug = ref(false)
 onMounted(() => (debug.value = debugOn()))
@@ -142,7 +170,14 @@ const when = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(und
         <TextSettings />
       </Shelf>
 
-      <Shelf id="debug" n="04" title="Debug log" byline="API errors always; the rest when switched on">
+      <Shelf id="offline" n="04" title="Offline" byline="Read and drill with no connection">
+        <p class="note">After your first visit, Utenat works with no connection: the app is kept in this browser, and each text is kept the first time you open it. Modern meaning still needs a connection to your provider.</p>
+        <button type="button" class="primary" :disabled="offline.busy" @click="storeAllTexts">{{ offline.busy ? `Storing ${offline.done} of ${offline.total}…` : 'Make every text available offline' }}</button>
+        <p v-if="offline.message" class="mono small" role="status">{{ offline.message }}</p>
+        <p v-if="offline.usage" class="mono small">This browser keeps {{ offline.usage }} for Utenat.</p>
+      </Shelf>
+
+      <Shelf id="debug" n="05" title="Debug log" byline="API errors always; the rest when switched on">
         <label class="switch">
           <input type="checkbox" :checked="debug" @change="toggleDebug(($event.target as HTMLInputElement).checked)">
           <span>Also log everything else (successful requests, Say it, backups, app errors)</span>
@@ -151,7 +186,7 @@ const when = (iso: string) => new Date(`${iso}T12:00:00`).toLocaleDateString(und
         <NuxtLink to="/logs" class="back">Open the log →</NuxtLink>
       </Shelf>
 
-      <Shelf id="backup" n="05" title="Backup" byline="One file with everything you have made">
+      <Shelf id="backup" n="06" title="Backup" byline="One file with everything you have made">
         <NuxtLink to="/backup" class="back">Backup and restore →</NuxtLink>
       </Shelf>
 

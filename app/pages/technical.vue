@@ -63,6 +63,7 @@ const review = `flowchart LR
 const tools = [
   { area: 'App', items: 'Nuxt 4 and Vue 3 (a static, client-rendered build), Nuxt UI 4, TypeScript 6' },
   { area: 'Storage', items: 'IndexedDB through Dexie 4; localStorage for API keys and consents' },
+  { area: 'Offline', items: 'A small service worker of our own: the app kept on install, each text kept when first opened' },
   { area: 'Speech', items: 'The browser\'s Web Speech API, with device voices' },
   { area: 'Modern meaning', items: `${providers.map(p => p.name).join(' and ')}, called from the browser with your key (the Anthropic TypeScript SDK; OpenAI's REST API)` },
   { area: 'Diagrams', items: 'Mermaid, drawn in your browser on this page only' },
