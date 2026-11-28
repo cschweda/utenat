@@ -302,7 +302,8 @@ const menuItems = computed(() => {
         <p v-if="work && meta?.mine" class="credit">Your text. It is kept only in this browser and your backup files.</p>
       </main>
 
-      <aside v-if="work" class="panel desk-only" aria-label="Say it">
+      <!-- Drawn from the start, before the work loads, so the text column never changes width (no layout shift). -->
+      <aside class="panel desk-only" aria-label="Say it">
         <SayItPanel :library="libraryId" :target="hasSelection ? 'Plays your selection' : `Plays this ${noun}`" @play="playScene" @voice="voiceOpen = true" />
         <div class="learn-wrap">
           <p v-if="learnProblem" class="learn-problem" role="alert">{{ learnProblem }}</p>
@@ -375,7 +376,8 @@ const menuItems = computed(() => {
 <style scoped>
 .app { min-height: 100vh; display: flex; flex-direction: column; }
 .cols { display: flex; flex-grow: 1; }
-.rail { flex: 0 0 auto; min-width: var(--rail-w); max-width: 22rem; padding: var(--s10) var(--s8); border-right: var(--rule-w) solid var(--ru); display: flex; flex-direction: column; gap: var(--s8); }
+/* A fixed width: the rail's lists fill in after the work loads, and must not push the text across. */
+.rail { flex: 0 0 var(--rail-w); width: var(--rail-w); min-width: 0; padding: var(--s10) var(--s8); border-right: var(--rule-w) solid var(--ru); display: flex; flex-direction: column; gap: var(--s8); }
 /* A poem's title, above its first line. */
 .poem-title { margin: 0 0 var(--s6); font-size: calc(30px * var(--text-scale)); font-weight: 800; letter-spacing: -.02em; line-height: 1.15; }
 .text { flex: 1 1 auto; min-width: 0; padding: var(--s10); max-width: 64rem; }

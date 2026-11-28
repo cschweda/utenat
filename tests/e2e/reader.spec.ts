@@ -136,3 +136,27 @@ test.describe('famous passages', () => {
     await expect(page.locator('[id="64"]')).toContainText('To be or not to be')
   })
 })
+
+test.describe('layout stability', () => {
+  for (const path of ['/shakespeare/hamlet/3.1', '/milton/paradise-lost/1', '/blake/songs/the-tyger']) {
+    test(`${path}: the text does not jump when the work arrives`, async ({ page }) => {
+      test.skip(isPhone(page.viewportSize()?.width), 'The rail and panel are desktop only')
+      // Slow the work's data, as a real network does, so it arrives after the first paint.
+      await page.route('**/data/**', async (route) => {
+        await new Promise(r => setTimeout(r, 400))
+        await route.continue()
+      })
+      await page.addInitScript(() => {
+        const w = window as unknown as { __cls: number }
+        w.__cls = 0
+        new PerformanceObserver((list) => {
+          for (const e of list.getEntries() as unknown as { value: number, hadRecentInput: boolean }[]) if (!e.hadRecentInput) w.__cls += e.value
+        }).observe({ type: 'layout-shift', buffered: true })
+      })
+      await page.goto(path)
+      await page.locator('[data-line]').first().waitFor()
+      await page.waitForTimeout(300)
+      expect(await page.evaluate(() => (window as unknown as { __cls: number }).__cls)).toBeLessThan(0.05)
+    })
+  }
+})

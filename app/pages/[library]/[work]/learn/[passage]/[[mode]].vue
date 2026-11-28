@@ -362,7 +362,9 @@ const modeLabel = computed(() => modes.find(m => m.id === modeId.value)?.label ?
       </main>
 
       <!-- The panel: Say it and beats in Read; the drill's state and controls otherwise. -->
-      <aside v-if="work" class="panel desk-only" :aria-label="drillMode ? 'Drill' : 'Say it and beats'">
+      <!-- Drawn from the start, before the passage loads, so the text column never changes width. -->
+      <aside class="panel desk-only" :aria-label="drillMode ? 'Drill' : 'Say it and beats'">
+        <template v-if="work">
         <template v-if="!drillMode">
           <SayItPanel :library="libraryId" target="Plays this passage" @play="playPassage" @voice="voiceOpen = true" />
           <section class="beats" aria-labelledby="beats-label">
@@ -376,6 +378,7 @@ const modeLabel = computed(() => modes.find(m => m.id === modeId.value)?.label ?
           </section>
         </template>
         <DrillPanel v-else-if="state" :state="state" :position="position" :total="counted.length" :beat="beatRanges.find(b => b.beat.id === beatId)?.beat.name" :summary="summary" :memorized="memorized" @line="line" @check="check" @next="next" @missed="missed" @again="begin" />
+        </template>
       </aside>
     </div>
 

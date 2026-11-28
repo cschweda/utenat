@@ -33,7 +33,7 @@ const groups = computed(() => {
 </template>
 
 <style scoped>
-.contents { margin-top: 10px; display: flex; flex-direction: column; gap: var(--s4); max-width: 18rem; }
+.contents { margin-top: 10px; display: flex; flex-direction: column; gap: var(--s4); max-width: 100%; }
 .part { margin: 0 0 4px; font-family: var(--mono); font-size: 12px; font-weight: 400; color: var(--mu); text-transform: uppercase; letter-spacing: .08em; }
 ol { list-style: none; margin: 0; padding: 0; }
 .item {
