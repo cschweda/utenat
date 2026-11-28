@@ -1,0 +1,49 @@
+/* Utenat design tokens: the Meter direction. Source of truth for color, type, space.
+   Dark is the default. Set data-theme="light" or "contrast" on <html> to switch. */
+@font-face { font-family: "Archivo"; src: url("fonts/archivo-variable.woff2") format("woff2-variations"); font-weight: 100 900; font-stretch: 62% 125%; font-display: swap; }
+@font-face { font-family: "JetBrains Mono"; src: url("fonts/jetbrains-mono-variable.woff2") format("woff2-variations"); font-weight: 100 800; font-display: swap; }
+
+:root {
+  /* color, dark */
+  --bg: #0B0B0C;        /* page */
+  --fg: #F2F2EE;        /* text */
+  --mu: #9A9A94;        /* secondary text */
+  --ru: #2A2A2C;        /* hairline rules; decorative only */
+  --ol: #646466;        /* outline of a control with no text (scene squares, progress boxes); 3:1 on --bg and --pn */
+  --pn: #141416;        /* side panel */
+  --ac: #D7FF3F;        /* accent, fills only, never text */
+  --ai: #0B0B0C;        /* text on accent */
+  --mark: var(--ac);    /* standalone data marks: accent in dark */
+  --ac-outline: transparent;
+  --rule-w: 1px;
+  /* trouble-spot bar: opacity of --mark for steps 1 to 5. Step 1 is the floor that still
+     meets 3:1 against the page in every theme. A line never prompted has no bar. */
+  --heat-1: .5; --heat-2: .625; --heat-3: .75; --heat-4: .875; --heat-5: 1;
+
+  /* type */
+  --sans: "Archivo", Helvetica, Arial, sans-serif;
+  --mono: "JetBrains Mono", ui-monospace, Menlo, monospace;
+  --text-scale: 1;      /* user setting, 0.8 to 1.6 */
+  --fs-numeral: 120px;
+  --fs-verse: calc(26px * var(--text-scale));
+  --fs-headword: 30px;
+  --fs-body: 16px;
+  --fs-label: 12px;
+  --fs-lineno: 13px;
+  --fs-stress: 11px;
+
+  /* space: 4px base */
+  --s1: 4px; --s2: 8px; --s3: 12px; --s4: 16px; --s6: 24px; --s8: 32px; --s10: 40px; --s12: 48px;
+  --rail-w: 320px; --panel-w: 320px;
+  --target: 44px;       /* minimum interactive size */
+  --radius: 0;
+}
+:root[data-theme="light"] {
+  --bg: #F4F4F2; --fg: #0B0B0C; --mu: #5E5E59; --ru: #CFCFC9; --ol: #86867F; --pn: #EAEAE6;
+  --mark: var(--fg);          /* lime is too faint on a light page to carry meaning */
+  --ac-outline: var(--fg);    /* accent fills get an outline in light */
+}
+:root[data-theme="contrast"] {
+  --bg: #000000; --fg: #FFFFFF; --mu: #FFFFFF; --ru: #FFFFFF; --ol: #FFFFFF; --pn: #000000;
+  --mark: var(--fg); --ac-outline: var(--fg); --rule-w: 2px;
+}

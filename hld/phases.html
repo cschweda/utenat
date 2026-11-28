@@ -1,0 +1,45 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<title>Utenat phases diagram</title>
+<!-- Source for hld/phases.png. Render at 1344 by 608. -->
+<style>
+  body { margin: 0; background: #fff; font-family: -apple-system, "Segoe UI", Helvetica, Arial, sans-serif; color: #1a1a1a; }
+  .wrap { width: 1344px; height: 608px; position: relative; }
+  h1 { position: absolute; left: 43px; top: 34px; margin: 0; font-size: 24px; font-weight: 600; }
+  .box { position: absolute; width: 294px; height: 156px; box-sizing: border-box; padding: 20px 22px; border: 2px solid #d6d4cc; border-radius: 10px; background: #fff; }
+  .box b { display: block; font-size: 21px; font-weight: 600; margin-bottom: 6px; }
+  .box span { font-size: 18.5px; line-height: 1.55; color: #555; }
+  .box.now { background: #e5eef8; border: 3px solid #2f7ad6; }
+  .gate { position: absolute; font-size: 18px; color: #555; }
+  svg { position: absolute; left: 0; top: 0; }
+</style>
+</head>
+<body>
+<div class="wrap">
+  <h1>Phase 1 is the loop; each later phase adds one capability</h1>
+  <svg width="1344" height="608" aria-hidden="true">
+    <g stroke="#c9c7bf" stroke-width="2" fill="none">
+      <path d="M658 190 H684"/><path d="M980 190 H1006"/>
+      <path d="M350 270 V296"/>
+      <path d="M1156 270 V347 H189 V393"/>
+      <path d="M337 474 H363"/><path d="M658 474 H684"/><path d="M980 474 H1006"/>
+    </g>
+    <g fill="#c9c7bf"><path d="M684 185 l8 5 -8 5z"/><path d="M1006 185 l8 5 -8 5z"/><path d="M363 469 l8 5 -8 5z"/><path d="M684 469 l8 5 -8 5z"/><path d="M1006 469 l8 5 -8 5z"/><path d="M184 393 l5 8 5 -8z"/><path d="M337 185 l26 5 -26 5z" fill="none"/></g>
+    <path d="M337 190 H363" stroke="#c9c7bf" stroke-width="2"/>
+    <g fill="#2f7ad6"><rect x="340" y="180" width="20" height="20" transform="rotate(45 350 190)"/><rect x="661" y="337" width="20" height="20" transform="rotate(45 671 347)"/></g>
+  </svg>
+  <div class="box now" style="left:42px;top:112px"><b>1 · The loop</b><span>three plays, Donne and Milton, Say it, four drills, uploads, backup</span></div>
+  <div class="box" style="left:364px;top:112px"><b>2 · Voice and meter</b><span>own recorded voice, scansion, word gloss, offline install</span></div>
+  <div class="box" style="left:686px;top:112px"><b>3 · Understanding</b><span>stored paraphrase, explain a selection, saved confusions</span></div>
+  <div class="box" style="left:1008px;top:112px"><b>4 · All Shakespeare</b><span>every play and poem, scholarly notes, suggested passages</span></div>
+  <div class="gate" style="left:368px;top:286px">Gate: four pieces memorized using only the app</div>
+  <div class="gate" style="left:697px;top:361px">Gate: phases 1 to 4 in daily use</div>
+  <div class="box" style="left:42px;top:396px"><b>5 · My texts</b><span>scripts with several speakers, editing, record and compare</span></div>
+  <div class="box" style="left:364px;top:396px"><b>6 · Scene mode</b><span>play one part against the others, with cue drills</span></div>
+  <div class="box" style="left:686px;top:396px"><b>7 · Packs</b><span>share a piece with audio, table reads, experiments</span></div>
+  <div class="box" style="left:1008px;top:396px"><b>8 · More libraries</b><span>Yeats and the King James Bible first, one at a time</span></div>
+</div>
+</body>
+</html>

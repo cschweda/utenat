@@ -1,0 +1,39 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Utenat reference: Meter, phone Recite drill</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="meter.css">
+</head>
+<body>
+<div class="phone">
+  <header class="topbar">
+    <div style="flex-grow:1;min-width:0">
+      <div class="label">Recite · Macbeth 1.7</div>
+      <div style="font-size:18px;font-weight:800;font-stretch:90%">If it were done</div>
+    </div>
+    <button class="btn mono" onclick="setTheme(document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark')">Theme</button>
+  </header>
+  <section class="progress" aria-label="Progress through the passage">
+    <div class="boxes" aria-hidden="true"><i class="done"></i><i class="done"></i><i class="now"></i><i></i><i></i><i></i><i></i></div>
+    <div class="mono" style="text-transform:none">Line 3 of 7 · filled = said without help</div>
+  </section>
+  <main class="scroll" style="padding-top:4px">
+    <div class="rline said"><span class="mono">1</span><span>If it were done when ’tis done, then ’twere well</span></div>
+    <div class="rline said"><span class="mono">2</span><span>It were done quickly. If th’ assassination</span></div>
+    <div class="rline"><span class="mono">3</span><span><span class="cursor" role="img" aria-label="Your line"></span></span></div>
+    <div class="rline"><span class="mono">4</span><span></span></div>
+    <div class="rline"><span class="mono">5</span><span></span></div>
+  </main>
+  <section class="controls" aria-label="Drill controls">
+    <button class="btn-accent linebtn">Line!</button>
+    <div class="two"><button>Check</button><button>Missed</button></div>
+    <div class="mono" style="text-align:center;text-transform:none">Say the line aloud, then check yourself.</div>
+  </section>
+</div>
+<script src="ref.js"></script>
+<script>if (location.search.indexOf("light") > -1) setTheme("light");</script>
+</body>
+</html>

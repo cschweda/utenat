@@ -1,0 +1,59 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<title>Utenat og:image source</title>
+<link rel="stylesheet" href="../ui/tokens.css">
+<style>
+*{box-sizing:border-box}html,body{margin:0}
+body{width:1200px;height:630px;overflow:hidden;background:var(--bg);color:var(--fg);font-family:var(--sans)}
+.frame{width:1200px;height:630px;display:grid;grid-template-columns:minmax(0,1fr) 380px}
+.main{padding:56px 0 56px 64px;display:flex;flex-direction:column}
+.mono{font-family:var(--mono);font-size:17px;letter-spacing:.08em;text-transform:uppercase;color:var(--mu)}
+.top{display:flex;align-items:center;gap:20px}
+.tag{background:var(--ac);color:var(--ai);font-family:var(--mono);font-weight:600;font-size:16px;letter-spacing:.1em;text-transform:uppercase;padding:7px 12px;border:1px solid var(--ac-outline)}
+.word{font-size:212px;line-height:.86;font-weight:800;font-stretch:108%;letter-spacing:-.045em;margin:46px 0 0 -8px}
+.tagline{font-size:44px;font-weight:500;letter-spacing:-.02em;margin-top:26px}
+.verse{margin-top:auto;border-top:1px solid var(--ru);padding-top:14px;display:grid;grid-template-columns:34px 10px minmax(0,1fr);column-gap:16px;align-items:end}
+.no{font-family:var(--mono);font-size:15px;color:var(--mu);padding-bottom:5px}
+.heat{width:10px;height:34px;background:var(--mark)}
+.line{font-size:29px;font-weight:500;letter-spacing:-.01em;white-space:nowrap}
+.w{display:inline-block;text-align:center;margin-right:.26em}
+.w i{display:block;font-style:normal;font-family:var(--mono);font-size:13px;letter-spacing:.3em;margin-right:-.3em;color:var(--mu);height:18px}
+mark{background:var(--ac);color:var(--ai);padding:0 5px}
+.rail{background:var(--pn);border-left:1px solid var(--ru);padding:56px 48px;display:flex;flex-direction:column}
+.num{font-size:150px;line-height:.86;font-weight:800;font-stretch:80%;letter-spacing:-.04em;margin-top:12px}
+.acts{margin-top:auto;display:flex;flex-direction:column;gap:7px}
+.act{display:flex;gap:6px;align-items:center}
+.act b{font-family:var(--mono);font-weight:400;font-size:14px;color:var(--mu);width:18px}
+.act span{width:26px;height:26px;border:1px solid var(--ru)}
+.act span.on{background:var(--ac);outline:2px solid var(--fg);outline-offset:-2px}
+.url{font-family:var(--mono);font-size:17px;letter-spacing:.06em;color:var(--fg);margin-top:26px}
+</style>
+</head>
+<body>
+<div class="frame">
+  <div class="main">
+    <div class="top"><span class="mono">Norwegian · “by heart”</span><span class="tag">In development</span></div>
+    <div class="word">utenat</div>
+    <div class="tagline">Learn it by heart.</div>
+    <div class="verse">
+      <div class="no">3</div><div class="heat"></div>
+      <div class="line" id="line"></div>
+    </div>
+  </div>
+  <div class="rail">
+    <div class="mono">Act · Scene</div>
+    <div class="num">1.7</div>
+    <div class="acts" id="acts"></div>
+    <div class="url">utenat.com</div>
+  </div>
+</div>
+<script>
+var L=[["Could","×"],["trammel","/×",1],["up","/",1],["the","×"],["consequence,","/×/"],["and","×"],["catch","/"]];
+document.getElementById("line").innerHTML=L.map(function(w){return '<span class="w"><i>'+w[1]+'</i>'+(w[2]?'<mark>'+w[0]+'</mark>':w[0])+'</span>';}).join("");
+document.getElementById("acts").innerHTML=[7,4,6,3,8].map(function(c,a){var s="";for(var i=1;i<=c;i++)s+='<span'+(a===0&&i===7?' class="on"':'')+'></span>';return '<div class="act"><b>'+(a+1)+'</b>'+s+'</div>';}).join("");
+if(location.search.indexOf("light")>-1)document.documentElement.setAttribute("data-theme","light");
+</script>
+</body>
+</html>

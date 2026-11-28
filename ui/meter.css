@@ -1,0 +1,89 @@
+/* Reference styles for the Meter screens. Components in the app should be built
+   from tokens.css; this file shows how the pieces fit together. */
+* { box-sizing: border-box; }
+html, body { margin: 0; }
+body { background: var(--bg); color: var(--fg); font-family: var(--sans); font-size: var(--fs-body); line-height: 1.5; }
+button { font: inherit; color: inherit; cursor: pointer; border-radius: var(--radius); min-height: var(--target); }
+.label { font-family: var(--mono); font-size: var(--fs-label); color: var(--mu); text-transform: uppercase; letter-spacing: .08em; }
+.mono { font-family: var(--mono); font-size: var(--fs-label); color: var(--mu); }
+.btn { background: transparent; border: var(--rule-w) solid var(--ru); padding: 0 var(--s4); font-size: 14px; }
+.btn-solid { background: var(--fg); color: var(--bg); border: 0; padding: 0 18px; font-weight: 700; font-size: 14px; }
+.btn-accent, .btn[aria-pressed="true"] { background: var(--ac); color: var(--ai); border: var(--rule-w) solid var(--ac-outline); font-weight: 700; }
+
+/* desktop frame */
+.app { min-height: 100vh; display: flex; flex-direction: column; }
+.topbar { display: flex; flex-wrap: wrap; align-items: center; gap: var(--s6); padding: 20px var(--s10); border-bottom: var(--rule-w) solid var(--ru); }
+.wordmark { font-weight: 800; font-size: 22px; letter-spacing: -.02em; font-stretch: 112%; }
+.where { flex-grow: 1; font-family: var(--mono); font-size: 13px; color: var(--mu); }
+.cols { display: flex; flex-wrap: wrap; flex-grow: 1; }
+.rail { flex: 0 1 var(--rail-w); padding: var(--s10) var(--s8); border-right: var(--rule-w) solid var(--ru); display: flex; flex-direction: column; gap: var(--s8); }
+.text { flex: 999 1 560px; min-width: 0; padding: var(--s10); }
+.panel { flex: 0 1 var(--panel-w); padding: var(--s10); background: var(--pn); border-left: var(--rule-w) solid var(--ru); display: flex; flex-direction: column; gap: 28px; }
+.numeral { font-size: var(--fs-numeral); line-height: .9; font-weight: 800; font-stretch: 80%; letter-spacing: -.04em; margin-top: var(--s2); }
+
+/* the play, by scene */
+.acts { display: flex; flex-direction: column; gap: 6px; margin-top: 10px; }
+.act { display: flex; align-items: center; gap: 10px; }
+.act > span { font-family: var(--mono); font-size: 12px; width: 16px; color: var(--mu); }
+.scene { width: 24px; height: 24px; display: block; border: var(--rule-w) solid var(--ol); margin-right: 4px; }
+.scene[aria-current="true"] { background: var(--ac); outline: 2px solid var(--fg); outline-offset: -2px; }
+.modes { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 6px; margin-top: 10px; }
+
+/* text column */
+.speaker { font-size: 14px; font-weight: 800; letter-spacing: .14em; text-transform: uppercase; }
+.line { display: grid; grid-template-columns: 44px 12px minmax(0, 1fr); column-gap: var(--s4); align-items: end; padding: 10px 0; border-top: var(--rule-w) solid var(--ru); }
+.lineno { font-family: var(--mono); font-size: var(--fs-lineno); color: var(--mu); padding-bottom: 6px; }
+.heat { width: 12px; height: 34px; background: var(--mark); }           /* opacity: one of --heat-1 to --heat-5 */
+.heat.none { visibility: hidden; }                                       /* never needed a prompt */
+.verse { font-size: var(--fs-verse); line-height: 1.35; font-weight: 500; letter-spacing: -.01em; padding-left: 1.5em; text-indent: -1.5em; }
+.w { text-indent: 0; }
+.w { display: inline-block; text-align: center; margin-right: .28em; }  /* one box per word */
+.w .st { display: block; font-family: var(--mono); font-size: var(--fs-stress); letter-spacing: .3em; margin-right: -.3em; color: var(--mu); height: 16px; line-height: 16px; }
+.w .st.mine { color: var(--fg); font-weight: 600; }                     /* a mark the user set */
+.no-stress .st { display: none; }
+mark { background: var(--ac); color: var(--ai); padding: 0 4px; outline: 1px solid var(--ac-outline); outline-offset: -1px; }
+.sd { font-style: italic; color: var(--mu); }
+.key { display: flex; gap: 20px; flex-wrap: wrap; margin-top: var(--s4); }
+
+/* help panel */
+.panel section + section { border-top: var(--rule-w) solid var(--ru); padding-top: var(--s6); }
+.headword { font-size: var(--fs-headword); font-weight: 800; font-stretch: 85%; margin: 8px 0 6px; line-height: 1.1; }
+.panel p { margin: 10px 0 0; }
+.wave { display: flex; align-items: center; gap: 3px; height: 44px; margin: var(--s3) 0; }
+.wave i { width: 5px; background: var(--fg); opacity: .3; }
+.wave i.on { opacity: 1; }
+.wave.lines i { flex: 1 1 0; height: 24px; }                            /* device voice: one bar per line, filled as it is spoken */
+.row { display: flex; gap: 8px; flex-wrap: wrap; }
+.learn { margin-top: auto; min-height: 56px; font-size: 18px; font-weight: 800; font-stretch: 110%; text-align: left; padding: 0 20px; }
+
+/* phone */
+.phone { width: 390px; height: 844px; display: flex; flex-direction: column; overflow: hidden; }
+.phone .topbar { gap: var(--s3); padding: var(--s3) var(--s4); flex-wrap: nowrap; }
+.phone .numeral { font-size: 44px; margin: 0; }
+.phone .scroll { flex-grow: 1; min-height: 0; overflow-y: auto; padding: var(--s2) var(--s4) 0; }
+.phone .line { grid-template-columns: 22px 8px minmax(0, 1fr); column-gap: 10px; padding: 9px 0; border-top: 0; border-bottom: var(--rule-w) solid var(--ru); align-items: start; }
+.phone .heat { width: 8px; height: 24px; margin-top: 2px; }
+.phone .lineno { font-size: 12px; padding: 4px 0 0; }
+.phone .verse { font-size: calc(19px * var(--text-scale)); line-height: 1.4; padding-left: 1em; text-indent: -1em; }
+.sayit { display: flex; align-items: center; gap: var(--s3); padding: 10px var(--s4); background: var(--pn); border-top: var(--rule-w) solid var(--ru); }
+.play { width: 48px; height: 48px; background: var(--fg); color: var(--bg); border: 0; display: flex; align-items: center; justify-content: center; }
+.modebar { display: grid; grid-template-columns: repeat(4, minmax(0, 1fr)); border-top: var(--rule-w) solid var(--ru); }
+.modebar button { min-height: 56px; background: transparent; border: 0; border-left: var(--rule-w) solid var(--ru); font-size: 14px; }
+.modebar button:first-child { border-left: 0; }
+.modebar button[aria-pressed="true"] { background: var(--ac); color: var(--ai); font-weight: 700; outline: 1px solid var(--ac-outline); outline-offset: -1px; }
+.progress { padding: 14px var(--s4); border-bottom: var(--rule-w) solid var(--ru); }
+.boxes { display: grid; grid-template-columns: repeat(7, minmax(0, 1fr)); gap: 4px; margin-bottom: 8px; }
+.boxes i { height: 20px; border: var(--rule-w) solid var(--ol); }
+.boxes i.done { background: var(--fg); border-color: var(--fg); }
+.boxes i.now { border: 2px solid var(--fg); }
+.rline { display: grid; grid-template-columns: 22px minmax(0, 1fr); column-gap: 10px; align-items: center; min-height: 52px; border-bottom: var(--rule-w) solid var(--ru); font-size: 18px; line-height: 1.35; font-weight: 500; }
+.rline.said { color: var(--mu); }
+.cursor { display: inline-block; width: 10px; height: 22px; background: var(--fg); vertical-align: middle; }
+.controls { padding: var(--s4); background: var(--pn); border-top: var(--rule-w) solid var(--ru); display: flex; flex-direction: column; gap: 10px; }
+.linebtn { height: 168px; font-size: 44px; font-weight: 800; font-stretch: 85%; letter-spacing: -.02em; }
+.two { display: grid; grid-template-columns: repeat(2, minmax(0, 1fr)); gap: 10px; }
+.two button { min-height: 64px; background: transparent; border: var(--rule-w) solid var(--fg); font-weight: 700; font-size: 17px; }
+
+/* reference-only strip under each mockup; not part of the app */
+.refbar { font-family: var(--mono); font-size: 12px; padding: 10px 16px; background: #333; color: #fff; display: flex; gap: 12px; align-items: center; flex-wrap: wrap; }
+.refbar button { min-height: 32px; background: #fff; color: #000; border: 0; padding: 0 10px; }

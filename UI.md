@@ -1,0 +1,165 @@
+# Utenat UI direction: Meter
+
+This is the chosen look. It treats the play text as data: a strict grid, ruled lines, numerals as graphics, and small charts built from plain rectangles. It is Swiss in discipline and closer to an instrument panel than a poster.
+
+## Reference files
+
+Everything needed to build from is in the `ui/` folder next to this file:
+
+| File | What it is |
+| --- | --- |
+| `ui/tokens.css` | The token values: color for dark, light, and high-contrast themes, type, space. The source of truth for numbers. |
+| `ui/meter.css` | Reference styles showing how the components are put together from the tokens. |
+| `ui/meter-desktop.html` | The desktop reading screen. Open it in a browser. A strip at the bottom switches themes and switches between "phase 1 only" and "everything." |
+| `ui/meter-phone-read.html` | The phone reading screen, 390 by 844. |
+| `ui/meter-phone-recite.html` | The phone Recite drill. |
+| `ui/shots/*.png` | Screenshots of the above, dark and light. |
+| `ui/fonts/` | Archivo and JetBrains Mono as variable fonts, with their Open Font License texts. |
+| `ui/ref.js` | Sample data and helpers for the mockups only. Not app code. |
+
+**The mockups are the source of truth for the look.** Match them: layout, proportions, type, color, spacing, and feel. Where this file and a mockup differ, the mockup wins. This file explains the mockups and covers what a static screen cannot show: interaction, states, keyboard use, and accessibility. If something in a mockup cannot be built or fails WCAG 2.2 AA, say so and propose a change to the mockup; do not quietly diverge.
+
+The HTML files are written by hand to show the look. They are not components to copy: build the real ones in Vue from the tokens, so that they look the same.
+
+What the mockups show beyond phase 1: stress marks, the word gloss, "Record mine," the recording waveform, and the Build and Listen modes are phase 2; the paraphrase is phase 3. The "Phase 1 only" switch on the desktop mockup (or `meter-desktop.html#phase1`) shows exactly what phase 1 builds.
+
+## Principles
+
+- **The text is the page.** Everything else is a rail, a rule, or a mark beside it.
+- **Data marks are rectangles.** Bars, squares, ticks. No icons where a mark will do, no illustrations.
+- **Square corners, hairline rules, flat color.** No shadows, no gradients, no rounded cards.
+- **One accent, used as a fill.** Never as text color.
+- **Two typefaces.** A grotesque with width variation for everything read; a monospace for everything measured.
+
+## Tokens
+
+Keep these in one place (CSS custom properties or the Nuxt UI theme) so nothing in a component is hard-coded.
+
+### Color
+
+| Token | Dark (default) | Light |
+| --- | --- | --- |
+| `--bg` page | `#0B0B0C` | `#F4F4F2` |
+| `--fg` text | `#F2F2EE` | `#0B0B0C` |
+| `--mu` secondary text | `#9A9A94` | `#5E5E59` |
+| `--ru` hairline rules | `#2A2A2C` | `#CFCFC9` |
+| `--ol` outline of a control with no text | `#646466` | `#86867F` |
+| `--pn` side panel | `#141416` | `#EAEAE6` |
+| `--ac` accent fill | `#D7FF3F` | `#D7FF3F` |
+| `--ai` text on accent | `#0B0B0C` | `#0B0B0C` |
+
+Rules for the accent:
+
+- Text on the accent is always `--ai`. The accent is never a text color.
+- In the dark theme the accent may stand alone as a data mark (the trouble-spot bar, the current scene).
+- In the light theme lime on the page fails the 3:1 contrast needed for meaningful graphics. There, data marks use `--fg` at stepped opacity, and any accent fill that carries meaning gets a 1px `--fg` outline.
+- A third, high-contrast theme uses pure black and white for `--bg` and `--fg`, `--mu` equal to `--fg`, and 2px rules.
+
+Check every text pair at 4.5:1 or better, including the 12px labels.
+
+`--ru` is for decorative rules only and is too faint (about 1.4:1) to be the only thing that shows a control. A control with no text of its own, such as a scene square or a progress box, is outlined in `--ol`, which meets 3:1 on the page and the panel. Buttons with a text label may keep the `--ru` border, as in the mockups.
+
+### Type
+
+- **Reading and interface:** Archivo, variable, width 75 to 125 and weight 400 to 800. Fallback Helvetica, Arial, sans-serif.
+- **Measured things:** JetBrains Mono, 400 and 600. Line numbers, labels, stress marks, locations, counts.
+- Both fonts are in `ui/fonts/` under the Open Font License. Self-host them so the app works offline.
+
+| Use | Size / line height | Weight | Width | Notes |
+| --- | --- | --- | --- | --- |
+| Scene numeral | 120px / 0.9 | 800 | 80% | Letter-spacing -0.04em |
+| Play text, verse | 26px / 1.35 | 500 | 100% | User can scale 80% to 160% |
+| Gloss headword | 30px / 1.1 | 800 | 85% | |
+| Body and notes | 16px / 1.5 | 400 | 100% | |
+| Wordmark | 22px | 800 | 112% | Lowercase "utenat" |
+| Labels | 12px / 1.3 mono | 400 | | Uppercase, letter-spacing 0.08em, numbered "01 · Word gloss" |
+| Line numbers | 13px mono | 400 | | `--mu` |
+| Stress marks | 11px mono | 400 | | `--mu`; a user-set mark in `--fg` |
+
+### Space and grid
+
+- Base unit 4px. Use 8, 12, 16, 24, 32, 40, 48.
+- Desktop: three columns. Left rail 320px, text column fluid, right panel 320px, divided by 1px `--ru` rules, 32 to 40px padding inside each. The text column must be wide enough that a full pentameter line does not wrap at the default size; wrapped lines get a hanging indent.
+- Below about 900px the rail and panel stack under the text, in that order.
+- The phone is a main way to use the app, especially for drilling with headphones. See "Phone" below.
+- Every interactive target is at least 44px in both directions, with the scene squares (24px) as the one exception.
+- Radius 0 everywhere.
+
+## Components
+
+### Top bar
+
+Wordmark, then the location in mono ("Shakespeare / Macbeth / 1.7 / lines 1–7"), then the theme button. One hairline rule below.
+
+### Left rail
+
+1. **Scene numeral.** "1.7" at display size with a mono label above it. For My texts, show the piece's initials or a line count in the same slot.
+2. **The play, by scene.** One row per act, one 24px square per scene, 4px apart. The current scene is filled and also carries a 2px `--fg` outline, so it is not marked by color alone. Each square is a link to that scene with an accessible name such as "Act 2, scene 3."
+3. **Practice.** The modes as a two-column grid of square buttons. The active mode is the accent fill, in weight 700, with `aria-pressed`.
+
+### Text column
+
+Each verse line is one grid row with a hairline rule above it:
+
+`[line number 44px] [trouble-spot bar 12px] [stress marks above text]`
+
+- **Stress marks** sit above the word they belong to: one inline box per word, with that word's marks spaced evenly across its width. This needs only a syllable count per word, not a split of the printed letters. Weak is `×`, strong is `/`. At reading size the marks are display only, because they are too small to be touch targets.
+- **Editing stress marks** happens in a line editor: activating a line's "edit stresses" control shows that one line at about twice the size, each mark a button at least 44px square, flipped by tap, Enter, or Space, with arrow keys to move between marks.
+- **Trouble-spot bar** shows how often the line needed a prompt, in five opacity steps of `--mark` (`--heat-1` to `--heat-5` in `tokens.css`). The lowest step is 50%, the floor that still meets 3:1 against the page in every theme. A line that has never needed a prompt has no bar. The bar carries a text equivalent for screen readers.
+- **Highlight** for a selection or a glossed word is the accent fill with `--ai` text.
+- Prose runs as a paragraph with no stress marks. Its line numbers sit in the margin every fifth line.
+- Speaker names are 14px, weight 800, uppercase, letter-spacing 0.14em.
+- Stage directions are italic in `--mu`.
+- A verse line shared between speakers is laid out as one line. Each share starts on its own row under its speaker's name, and the second share is indented so that it begins where the first one ended, the usual stepped layout. Each share shows its own line number, as Folger numbers them.
+- A one-line key below the text explains the bar and the marks.
+
+### Right panel
+
+Numbered sections separated by hairline rules, in this order: Word gloss (phase 2), Paraphrase (labeled machine-written; phase 3), Say it. The numbers count only the sections shown, so in phase 1 Say it is `01`. The primary action, "Learn this →", is a full-width accent button pinned to the bottom, left-aligned text.
+
+**Say it** shows plain bars. Played bars are `--fg`, unplayed bars `--fg` at 30%. A device voice, the only voice in phase 1, has no waveform, so it shows one bar per line, filled as each line is spoken (the "Phase 1 only" view). A recording (phase 2) shows its waveform. Controls: Play, the voice name, and from phase 2 "Record mine."
+
+### Drill screens
+
+Same grid. The right panel is replaced by the drill's state: which beat, the review boxes as a row of squares, and three controls: "Line!" for a prompt, "Check" to show the text, and "Missed." "Line!" is the one accent button. In Recite the text column is empty except for line numbers, rules, and optionally the stress marks.
+
+Each drill unit goes through two states. Keys are the same on every drill screen; a Bluetooth clicker's forward key acts as Space.
+
+| State | Space | L | M | Phone controls |
+| --- | --- | --- | --- | --- |
+| **Saying.** The unit is hidden; a cursor marks it | Check: show the whole unit | Line!: show the next three words of this unit, never past its end. Each press shows three more and counts as a prompt | Missed: show the unit, mark it missed, go on | Line!, Check, Missed |
+| **Checking.** The unit is shown | Next: go on. Counts as said without help unless a prompt was used | (nothing) | Missed: mark it missed, go on | Line! is disabled; Check becomes Next; Missed |
+
+So a clean run is Space, Space for each line, and the one-key loop holds. The progress box for a unit fills only when it was said without help. Units that belong to other speakers, and stage directions, are shown in `--mu` and skipped; they are never hidden or counted. A reveal is announced once in a polite live region.
+
+## Phone
+
+Designed at 390 by 844. Two screens are mocked up: reading and the Recite drill. One column, full width, 16px side padding.
+
+### Reading
+
+Top to bottom:
+
+1. **Top bar.** The scene numeral at 44px, then the play title (14px, weight 800, uppercase) over the location in 12px mono, then the theme button.
+2. **Text.** Each line is a grid row: `[line number 22px] [trouble-spot bar 8px] [text]`, with a hairline rule below. Verse at 19px / 1.4, weight 500. Long verse lines wrap with a hanging indent; never shrink the type to avoid a wrap. The text scrolls; nothing else does.
+3. **Say it strip.** A 48px play button, the voice name and speed, and "Learn this →" as the accent button. Pinned above the mode bar on the panel color.
+4. **Mode bar.** Four equal buttons, 56px high: Read, Hide, Recite, Review. The active one is the accent fill with weight 700.
+
+The line menu (Say it, Learn this, and later Explain and Edit stresses) opens as a sheet from the bottom when a line is long-pressed or its number is tapped. Help for a word opens in the same sheet. The scene grid from the desktop rail lives in a navigation sheet opened from the scene numeral.
+
+### Recite and the other drills
+
+1. **Top bar.** The mode and location in mono, the passage's first words as a title, the theme button.
+2. **Progress.** One box per drill unit in a single row. Filled means said without help; a 2px outline marks the current one. A mono caption says what the boxes mean.
+3. **Text area.** Line numbers and rules only. Lines already said show in the secondary text color; the current line shows a cursor.
+4. **Controls.** The lower third of the screen. "Line!" is one accent button about 168px high, so it can be hit without looking. Below it, "Check" and "Missed" side by side at 64px. On the phone these three replace the space bar.
+
+Do not use the accent as a standalone mark in the light theme: the trouble-spot bar and progress boxes use the text color.
+
+## Motion
+
+Almost none. Theme change and reveals are instant or a 120ms opacity fade. Respect reduced-motion by removing even that.
+
+## Not this
+
+Rounded cards, pill buttons, drop shadows, gradients, emoji, decorative icons, a second accent color, centered layouts.

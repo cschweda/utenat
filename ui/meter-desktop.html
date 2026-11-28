@@ -1,0 +1,107 @@
+<!doctype html>
+<html lang="en" data-theme="dark">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Utenat reference: Meter, desktop reading</title>
+<link rel="stylesheet" href="tokens.css">
+<link rel="stylesheet" href="meter.css">
+</head>
+<body>
+<div class="app">
+  <header class="topbar">
+    <div class="wordmark">utenat</div>
+    <nav class="where" aria-label="Location">Shakespeare / Macbeth / 1.7 / lines 1–7</nav>
+    <button class="btn mono" onclick="setTheme(document.documentElement.getAttribute('data-theme')==='dark'?'light':'dark')">Theme</button>
+  </header>
+  <div class="cols">
+    <aside class="rail">
+      <div><div class="label">Act · Scene</div><div class="numeral">1.7</div></div>
+      <div>
+        <div class="label">The play, by scene</div>
+        <div class="acts" id="acts"></div>
+      </div>
+      <div>
+        <div class="label">Practice</div>
+        <div class="modes">
+          <button class="btn" aria-pressed="true">Read</button>
+          <button class="btn">Hide</button>
+          <button class="btn">Recite</button>
+          <button class="btn">Review</button>
+          <button class="btn p2">Build</button>
+          <button class="btn p2">Listen</button>
+        </div>
+      </div>
+    </aside>
+    <main class="text" id="text">
+      <div style="display:flex;align-items:baseline;gap:16px;margin-bottom:28px">
+        <div class="speaker">Macbeth</div>
+        <div class="mono p2">verse · suggested stresses shown</div>
+      </div>
+      <div id="lines"></div>
+      <div class="key mono"><span>bar = how often a line needed a prompt</span><span class="p2">× weak · / strong</span></div>
+    </main>
+    <aside class="panel">
+      <section class="p2">
+        <div class="label" data-name="Word gloss">01 · Word gloss</div>
+        <div class="headword">trammel up</div>
+        <p style="margin-top:0">To catch as in a net. A trammel is a fishing or fowling net, so the deed would net its own consequences and stop them there.</p>
+      </section>
+      <section class="p3">
+        <div class="label" data-name="Paraphrase · machine-written">02 · Paraphrase · machine-written</div>
+        <p>If the murder could be finished the moment it was committed, with nothing following from it, then it would be best to do it fast.</p>
+      </section>
+      <section>
+        <div class="label" data-name="Say it">03 · Say it</div>
+        <div class="wave" id="wave" aria-hidden="true"></div>
+        <div class="row">
+          <button class="btn-solid">Play</button>
+          <button class="btn">Voice: British</button>
+          <button class="btn p2">Record mine</button>
+        </div>
+      </section>
+      <button class="btn-accent learn">Learn this</button>
+    </aside>
+  </div>
+</div>
+<div class="refbar">Reference only:
+  <button onclick="setTheme('dark')">Dark</button><button onclick="setTheme('light')">Light</button><button onclick="setTheme('contrast')">High contrast</button>
+  <button onclick="phase(1)">Phase 1 only</button><button onclick="phase(9)">Everything</button>
+</div>
+<script src="ref.js"></script>
+<script>
+var counts = [7, 4, 6, 3, 8];
+document.getElementById("acts").innerHTML = counts.map(function (c, a) {
+  var s = ""; for (var i = 1; i <= c; i++) s += '<a class="scene" href="#" aria-label="Act ' + (a + 1) + ", scene " + i + '"' + (a === 0 && i === 7 ? ' aria-current="true"' : "") + "></a>";
+  return '<div class="act"><span>' + (a + 1) + "</span>" + s + "</div>";
+}).join("");
+var hs = [10,22,34,18,40,28,14,36,44,20,12,30,38,16,26,42,24,10,32,20,14,36,28,18,40,22,12,30,16,8];
+function wave(n) {
+  var w = document.getElementById("wave");
+  if (n >= 2) { // a recording (My voice, phase 2) has a real waveform
+    w.className = "wave";
+    w.innerHTML = hs.map(function (h, i) { return '<i style="height:' + h + 'px"' + (i < 11 ? ' class="on"' : "") + "></i>"; }).join("");
+  } else {      // a device voice has no waveform: one bar per line, filled as each is spoken
+    w.className = "wave lines";
+    w.innerHTML = LINES.map(function (l, i) { return "<i" + (i < 2 ? ' class="on"' : "") + "></i>"; }).join("");
+  }
+}
+function phase(n) {
+  renderLines(document.getElementById("lines"), n > 1);
+  [].forEach.call(document.querySelectorAll(".p2"), function (e) { e.style.display = n >= 2 ? "" : "none"; });
+  [].forEach.call(document.querySelectorAll(".p3"), function (e) { e.style.display = n >= 3 ? "" : "none"; });
+  wave(n);
+  var k = 0;
+  [].forEach.call(document.querySelectorAll(".panel .label[data-name]"), function (e) {
+    if (e.parentNode.style.display !== "none") e.textContent = ("0" + (++k)).slice(-2) + " · " + e.dataset.name;
+  });
+  var first = true;
+  [].forEach.call(document.querySelectorAll(".panel section"), function (e) {
+    var shown = e.style.display !== "none"; e.style.borderTop = shown && first ? "0" : ""; e.style.paddingTop = shown && first ? "0" : ""; if (shown) first = false;
+  });
+}
+phase(location.hash === "#phase1" ? 1 : 9);
+if (location.search.indexOf("light") > -1) setTheme("light");
+</script>
+</body>
+</html>

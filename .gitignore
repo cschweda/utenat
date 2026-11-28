@@ -1,0 +1,47 @@
+# Dependencies
+node_modules/
+.pnpm-store/
+
+# Nuxt build output
+.nuxt/
+.output/
+.data/
+.nitro/
+.cache/
+dist/
+
+# Tests
+coverage/
+playwright-report/
+test-results/
+blob-report/
+playwright/.cache/
+
+# Logs
+logs/
+*.log
+npm-debug.log*
+pnpm-debug.log*
+
+# Environment (phase 3 will hold an API key here; never commit it)
+.env
+.env.*
+!.env.example
+
+# Editors and OS
+.vscode/*
+!.vscode/extensions.json
+!.vscode/settings.json
+.idea/
+.DS_Store
+Thumbs.db
+*.swp
+
+# Claude Code: personal settings only; shared .claude/settings.json is committed
+.claude/settings.local.json
+
+# Private texts and backups must never be committed (most are under copyright)
+*.utenat-backup.json
+private/
+
+# Note: sources/folger/ and libraries/shakespeare/ ARE committed (CC BY-NC 3.0 allows it).
