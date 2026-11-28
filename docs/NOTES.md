@@ -4,7 +4,7 @@ Decisions made and questions still open, so a new session can pick up where the 
 
 ## Where we are
 
-- 2026-11-28: milestone 4 (reader) done. Next: milestone 5, Say it.
+- 2026-11-28: milestone 5 (Say it) done. Next: milestone 6, passages and drills.
 
 ## Decided
 
@@ -47,6 +47,9 @@ Decisions made and questions still open, so a new session can pick up where the 
 
 - Reader: the right panel (Say it, Learn this) arrives with milestones 5 and 6; until then the text column takes its place. The trouble-spot bar column is drawn and empty until drills record results (milestone 6).
 - Each prose line keeps its own menu button (shown every fifth line, and on focus), so a screen reader hears the line numbers inside prose paragraphs. Accepted, so every line has a menu by keyboard.
+
+- Say it is tested with a fake engine; headless browsers cannot speak. **Covered only by testing by hand:** real audio; each device's real voice list and which voices are online (Chrome's "Google" voices; Safari's are all on-device); iOS's rule that speech must start from a tap (the first chunk is spoken inside the click handler); Chrome's habit of dropping long utterances (avoided by reading a line at a time); how each voice handles the respellings.
+- Screen readers and Say it both speak; Say it does not announce each line, to avoid talking over a screen reader.
 
 ## Open
 

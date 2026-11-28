@@ -6,6 +6,13 @@ All notable changes to Utenat are recorded here. The format follows [Keep a Chan
 
 ### Added
 
+- **Milestone 5, Say it.**
+  - Reads a line or speech from its menu, or the scene (or your selection) from Play. It reads one verse line or prose sentence at a time, highlights the line being read, and keeps it in view.
+  - Stage directions and the dumb show are never read. Elisions are respelled for the voice only ("th’" → "the", "o’er" → "ore", "-èd" sounded), from the table in `utenat.config.ts` (`voice.pronunciation`); the screen keeps the printed text.
+  - The desktop panel and the phone strip, from the mockups. The voice picker groups voices by accent, the library's preferred accent first, with preview and speed. A British device voice is the default for Shakespeare. The choice is remembered per library.
+  - Online voices are marked as sending the text to their maker, off until allowed, with a second opt-in for your own texts.
+  - `core/speech.ts` (chunks and respelling) is unit-tested. `app/speech/engine.ts` puts the browser's speech synthesis behind a small interface, with a fake for the browser tests.
+  - Fixed: settings that are objects (the voice per library) are now stored as plain data. A Vue reactive object made the IndexedDB write fail silently.
 - **Milestone 4, the reader.**
   - Addresses: `/shakespeare/macbeth/1.7`, a line as `#64` (approved). The library's titles open each play at its first scene.
   - The reading view, from the mockups: a ruled row per verse line, speakers, stage directions in italics, shared lines stepped, turned-under rows set right, prose as a paragraph with numbers in the margin every fifth line, the dumb show in stage style, and editorial blanks as an open box.

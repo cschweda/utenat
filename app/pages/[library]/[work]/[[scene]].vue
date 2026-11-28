@@ -2,6 +2,7 @@
 import utenat from '~~/utenat.config'
 import { sectionIndex, sectionRows, sectionSlug } from '../../../../core/layout.ts'
 import type { Work } from '../../../../core/work.ts'
+import { chunks } from '../../../../core/speech.ts'
 import type { MenuTarget } from '~/components/SceneText.vue'
 
 const route = useRoute()
@@ -67,6 +68,46 @@ watch([rows, target], async () => {
 const { textScale, lineSpacing } = useReaderSettings()
 const styleVars = computed(() => ({ '--text-scale': String(textScale.value), '--line-spacing': String(lineSpacing.value) }))
 
+// ---- Say it -------------------------------------------------------------------------
+const sayIt = useSayIt(libraryId)
+const voiceOpen = ref(false)
+
+/** The lines of the reader's selection, if it lies in the scene text; else undefined. */
+const hasSelection = ref(false)
+function selectedLines(): [number, number] | undefined {
+  const sel = window.getSelection()
+  if (!sel || sel.isCollapsed || !sel.rangeCount) return undefined
+  const lineOf = (n: Node | null) => (n instanceof Element ? n : n?.parentElement)?.closest<HTMLElement>('[data-line]')
+  const a = lineOf(sel.anchorNode)
+  const b = lineOf(sel.focusNode)
+  if (!a || !b) return undefined
+  const x = Number(a.dataset.line)
+  const y = Number(b.dataset.line)
+  return [Math.min(x, y), Math.max(x, y)]
+}
+onMounted(() => {
+  const update = () => (hasSelection.value = !!selectedLines())
+  document.addEventListener('selectionchange', update)
+  onBeforeUnmount(() => document.removeEventListener('selectionchange', update))
+})
+onBeforeUnmount(() => sayIt.stop())
+watch(() => route.fullPath, () => sayIt.stop())
+
+/** Play: the selection if there is one, otherwise the whole scene. */
+function playScene() {
+  const w = work.value
+  const s = section.value
+  if (!w || !s) return
+  const sel = selectedLines()
+  const [from, to] = sel ? [w.file.lines[sel[0]]![3], w.file.lines[sel[1]]![4]] : [s[3], s[4]]
+  sayIt.play(chunks(w, from, to, sayIt.respell))
+}
+function sayTarget(t: MenuTarget) {
+  const w = work.value!
+  const [from, to] = t.type === 'line' ? [w.file.lines[t.line]![3], w.file.lines[t.line]![4]] : [w.file.speeches[t.speech]![1], w.file.speeches[t.speech]![2]]
+  sayIt.play(chunks(w, from, to, sayIt.respell))
+}
+
 // ---- The line and speech menu: a popover on desktop, a sheet on the phone ------------
 const phone = useIsPhone()
 const menu = ref<MenuTarget>()
@@ -128,6 +169,7 @@ async function copy(what: 'text' | 'link') {
 const menuItems = computed(() => {
   const what = menu.value?.type === 'speech' ? 'speech' : 'line'
   return [
+    { label: `Say this ${what}`, action: () => { const t = menu.value; closeMenu(); if (t) sayTarget(t) } },
     { label: `Copy this ${what}`, action: () => copy('text') },
     { label: `Copy a link to this ${what}`, action: () => copy('link') },
   ]
@@ -173,7 +215,7 @@ const menuItems = computed(() => {
       <main class="text" :aria-busy="!work">
         <h1 class="sr-only">{{ meta?.title }}, {{ sceneName }}</h1>
         <p v-if="!work" class="mono loading">Loading {{ meta?.title }}…</p>
-        <SceneText v-else :rows="rows" :target="target" @menu="openMenu" />
+        <SceneText v-else :rows="rows" :target="target" :speaking="sayIt.speakingLines.value" @menu="openMenu" />
 
         <nav v-if="work" class="pager" aria-label="Scenes before and after">
           <NuxtLink v-if="prev" :to="prev.to" class="pg">← {{ prev.label }}</NuxtLink>
@@ -182,7 +224,27 @@ const menuItems = computed(() => {
         </nav>
         <p v-if="work && library" class="credit">{{ library.credit }} <a :href="library.licenseUrl">{{ library.license }}</a>.</p>
       </main>
+
+      <aside v-if="work" class="panel desk-only" aria-label="Say it">
+        <SayItPanel :library="libraryId" :target="hasSelection ? 'Plays your selection' : 'Plays this scene'" @play="playScene" @voice="voiceOpen = true" />
+      </aside>
     </div>
+
+    <SayItStrip v-if="work && !notFound" class="phone-only" :library="libraryId" @play="playScene" @voice="voiceOpen = true" />
+
+    <UModal v-if="!phone" v-model:open="voiceOpen" title="Voice" description="Choose the voice and speed for Say it.">
+      <template #body>
+        <VoicePicker :library="libraryId" />
+      </template>
+    </UModal>
+    <UDrawer v-else v-model:open="voiceOpen" title="Voice" description="Choose the voice and speed for Say it.">
+      <template #content>
+        <div class="sheet">
+          <div class="label sheet-head">Voice</div>
+          <VoicePicker :library="libraryId" />
+        </div>
+      </template>
+    </UDrawer>
 
     <!-- Desktop: one menu for the whole scene, anchored to the line number or speaker activated -->
     <UPopover v-model:open="menuOpen" :reference="reference" :content="{ side: 'right', align: 'start', sideOffset: 8 }">
@@ -223,6 +285,9 @@ const menuItems = computed(() => {
 .cols { display: flex; flex-grow: 1; }
 .rail { flex: 0 0 auto; min-width: var(--rail-w); padding: var(--s10) var(--s8); border-right: var(--rule-w) solid var(--ru); display: flex; flex-direction: column; gap: var(--s8); }
 .text { flex: 1 1 auto; min-width: 0; padding: var(--s10); max-width: 64rem; }
+/* The Say it panel stays in view while the text scrolls. */
+.panel { flex: 0 0 var(--panel-w); align-self: flex-start; position: sticky; top: 0; min-height: 100vh; padding: var(--s10); background: var(--pn); border-left: var(--rule-w) solid var(--ru); margin-left: auto; }
+.sheet-head { margin-bottom: var(--s4); }
 .label { margin: 0; font-family: var(--mono); font-size: var(--fs-label); font-weight: 400; color: var(--mu); text-transform: uppercase; letter-spacing: .08em; }
 .mono { font-family: var(--mono); font-size: var(--fs-label); color: var(--mu); }
 .numeral { font-size: var(--fs-numeral); line-height: .9; font-weight: 800; font-stretch: 80%; letter-spacing: -.04em; margin-top: var(--s2); }

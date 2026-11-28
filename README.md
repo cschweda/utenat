@@ -41,8 +41,9 @@ Phase 1 is the memorizing loop on six plays (Macbeth, Hamlet, King Lear, As You 
 | 2 | Converter for the Folger texts | Done, for all six plays |
 | 3 | Core logic and storage | Done |
 | 4 | Reader | Done |
-| 5 | Say it | Next |
-| 6–8 | Drills, your own texts, backup | To come |
+| 5 | Say it | Done |
+| 6 | Passages and drills | Next |
+| 7–8 | Your own texts, backup | To come |
 | 9 | Donne and Milton | To come |
 
 Later phases add your own recorded voice, stress marks for verse, word glosses, plain-English paraphrase, and scene work for actors (`docs/ROADMAP.md`).

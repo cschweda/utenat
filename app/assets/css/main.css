@@ -51,6 +51,12 @@ body {
 
 :focus-visible { outline: 2px solid var(--fg); outline-offset: 2px; }
 
+/* On the phone the Say it strip covers the bottom of the screen; scrolling to a line,
+   a link, or the line being read stops above it. */
+@media (max-width: 899px) {
+  html { scroll-padding-bottom: 80px; }
+}
+
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after { transition: none !important; animation: none !important; }
 }

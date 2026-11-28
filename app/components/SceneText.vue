@@ -5,7 +5,7 @@ export type MenuTarget =
   | { type: 'line', line: number, el: HTMLElement }
   | { type: 'speech', speech: number, el: HTMLElement }
 
-const props = defineProps<{ rows: Row[], target?: string }>()
+const props = defineProps<{ rows: Row[], target?: string, speaking?: ReadonlySet<number> }>()
 const emit = defineEmits<{ menu: [MenuTarget] }>()
 
 const root = ref<HTMLElement>()
@@ -44,6 +44,15 @@ onMounted(() => {
 })
 onBeforeUnmount(() => observer?.disconnect())
 watch(() => props.rows, () => nextTick(stepShares))
+
+// Keep the line being read in view, without animation when reduced motion is asked for.
+watch(() => props.speaking, (lines) => {
+  const first = lines && [...lines][0]
+  if (first === undefined) return
+  const el = root.value?.querySelector<HTMLElement>(`[data-line="${first}"]`)
+  const smooth = !window.matchMedia('(prefers-reduced-motion: reduce)').matches
+  el?.scrollIntoView({ block: 'nearest', behavior: smooth ? 'smooth' : 'auto' })
+})
 </script>
 
 <template>
@@ -72,7 +81,7 @@ watch(() => props.rows, () => nextTick(stepShares))
         v-else-if="row.type === 'verse'"
         :id="row.printed.anchor"
         class="line"
-        :class="{ turned: row.printed.turned, staged: row.printed.inStage, target: target === row.printed.anchor }"
+        :class="{ turned: row.printed.turned, staged: row.printed.inStage, target: target === row.printed.anchor, speaking: speaking?.has(row.printed.line) }"
         :data-line="row.printed.line"
       >
         <button
@@ -100,7 +109,7 @@ watch(() => props.rows, () => nextTick(stepShares))
         <p class="ptext">
           <template v-for="(p, k) in row.lines" :key="p.line">
             <template v-if="k > 0">{{ ' ' }}</template>
-            <span :id="p.anchor" class="pl" :class="{ target: target === p.anchor }" :data-line="p.line">
+            <span :id="p.anchor" class="pl" :class="{ target: target === p.anchor, speaking: speaking?.has(p.line) }" :data-line="p.line">
               <button
                 type="button"
                 class="pn"
@@ -158,6 +167,10 @@ watch(() => props.rows, () => nextTick(stepShares))
 .turned .verse { text-align: right; }
 .staged .verse { font-style: italic; color: var(--mu); }
 .target { background: var(--pn); }
+/* The line being read aloud: the panel color, with the bar beside it filled. */
+.line.speaking { background: var(--pn); }
+.line.speaking .heat { background: var(--mark); outline: 1px solid var(--ac-outline); outline-offset: -1px; }
+.pl.speaking { background: var(--pn); box-shadow: 0 0 0 4px var(--pn); }
 
 /* Prose: a paragraph; numbers sit in the margin every fifth line. */
 .prose { position: relative; padding: 10px 0 10px 72px; border-top: var(--rule-w) solid var(--ru); }

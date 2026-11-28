@@ -90,8 +90,13 @@ export async function getSetting<T>(db: UtenatDB, key: string, fallback: T): Pro
   return row === undefined ? fallback : (row.value as T)
 }
 
+/**
+ * Stores a setting. Objects are stored as a plain copy: IndexedDB cannot store a Vue
+ * reactive proxy, and the write would fail without a sound. Settings are plain data.
+ */
 export async function setSetting(db: UtenatDB, key: string, value: unknown): Promise<void> {
-  await db.settings.put({ key, value })
+  const plain = value !== null && typeof value === 'object' ? JSON.parse(JSON.stringify(value)) : value
+  await db.settings.put({ key, value: plain })
 }
 
 /** A short summary of a work's saved progress, for the library page. */

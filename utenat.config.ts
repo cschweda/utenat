@@ -88,6 +88,36 @@ const config = {
      * texts. This is the privacy promise in docs/DESIGN.md; don't change it here.
      */
     remoteVoicesOffByDefault: true,
+    /** [safe] What a voice says when you press Preview in the voice picker. */
+    previewText: 'If it were done when ’tis done, then ’twere well it were done quickly.',
+    /**
+     * [safe] The pronunciation table: how elisions and old forms are respelled for the
+     * voice only. The screen always shows the text as printed. Device voices read "th’"
+     * as letters and stumble on "o’er"; these respellings are for hearing the sense,
+     * not for an actor's reading (docs/DESIGN.md). Matched as whole words, ignoring
+     * case; the apostrophe can be ’ or '. Add a pair when a voice gets a word wrong.
+     */
+    pronunciation: [
+      ['th’', 'the'],
+      ['i’', 'in'],
+      ['o’', 'of'],
+      ['o’er', 'ore'],
+      ['e’er', 'air'],
+      ['ne’er', 'nair'],
+      ['e’en', 'een'],
+      ['ta’en', 'tane'],
+      ['’tis', 'tiz'],
+      ['’twas', 'twuz'],
+      ['’twere', 'twer'],
+      ['’twill', 'twill'],
+      ['’gainst', 'gainst'],
+      ['’em', 'em'],
+    ] as [string, string][],
+    /**
+     * [safe] A final "-èd" is said as its own syllable ("oppressèd" → "oppress-ed").
+     * Device voices otherwise skip the accent, and the meter with it.
+     */
+    sayAccentedEd: true,
   },
 
   // ---------------------------------------------------------------------------------

@@ -86,6 +86,12 @@ describe('storage', () => {
     expect((await dueReviews(db, workId, day)).map(r => r.unitKey)).toEqual([key])
   })
 
+  it('stores a reactive object (a Proxy) as plain data', async () => {
+    const reactiveLike = new Proxy({ shakespeare: 'us-local' }, {})
+    await setSetting(db, 'voiceByLibrary', reactiveLike)
+    expect(await getSetting(db, 'voiceByLibrary', {})).toEqual({ shakespeare: 'us-local' })
+  })
+
   it('stores and reads settings, with a fallback', async () => {
     expect(await getSetting(db, 'textScale', 1)).toBe(1)
     await setSetting(db, 'textScale', 1.2)
