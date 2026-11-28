@@ -3,9 +3,10 @@ import { expectNoAxeViolations } from './axe'
 
 test.use({ reducedMotion: 'reduce' })
 
-test('the library lists Donne and Milton beside Shakespeare', async ({ page }) => {
+test('the library lists Donne, Milton, and Blake beside Shakespeare', async ({ page }) => {
   await page.goto('/')
   await expect(page.getByRole('heading', { name: /Donne/ })).toBeVisible()
+  await expect(page.getByRole('link', { name: 'Songs of Innocence and of Experience' })).toBeVisible()
   await page.getByRole('link', { name: 'Paradise Lost' }).click()
   await expect(page).toHaveURL(/\/milton\/paradise-lost$/)
   await expect(page.getByRole('heading', { level: 1 })).toContainText('Book I')
@@ -42,7 +43,7 @@ test('a poem can be learned: Learn this from a line opens it as a passage', asyn
   await expect(page.getByRole('button', { name: 'Line!' })).toBeVisible()
 })
 
-for (const path of ['/donne/poems/the-flea', '/milton/paradise-lost/4']) {
+for (const path of ['/donne/poems/the-flea', '/milton/paradise-lost/4', '/blake/songs/the-tyger']) {
   for (const theme of ['dark', 'light'] as const) {
     test(`${path} passes axe in the ${theme} theme`, async ({ page }) => {
       await page.goto(path)
@@ -55,3 +56,25 @@ for (const path of ['/donne/poems/the-flea', '/milton/paradise-lost/4']) {
     })
   }
 }
+
+test('Paradise Lost shows each book’s Argument before its first line, and Play reads only the poem', async ({ page }) => {
+  await page.addInitScript(() => {
+    (window as unknown as { __UTENAT_FAKE_SPEECH__: unknown }).__UTENAT_FAKE_SPEECH__ = { voices: [{ id: 'gb', name: 'Daniel', lang: 'en-GB', local: true }], ms: 5 }
+  })
+  await page.goto('/milton/paradise-lost/9')
+  await expect(page.getByText('The Argument', { exact: true })).toBeVisible()
+  await expect(page.getByText(/returns as a mist by night into Paradise/)).toBeVisible()
+  if ((page.viewportSize()?.width ?? 1440) >= 900) {
+    await page.getByRole('button', { name: 'Play' }).click()
+    await expect.poll(() => page.evaluate(() => ((window as unknown as { __utenatSpoken?: { text: string }[] }).__utenatSpoken ?? [])[0]?.text)).toBe('No more of talk where God or Angel guest')
+  }
+})
+
+test('Blake’s Songs keep his spelling, and the Tyger can be learned', async ({ page }) => {
+  await page.goto('/blake/songs/the-tyger')
+  await expect(page.getByRole('heading', { level: 1 })).toContainText('The Tyger')
+  await expect(page.getByText('Tyger Tyger, burning bright,')).toBeVisible()
+  await page.getByRole('button', { name: 'Line 1: options' }).click()
+  await page.getByRole('menuitem', { name: 'Learn this line' }).click()
+  await expect(page).toHaveURL(/\/blake\/songs\/learn\//)
+})

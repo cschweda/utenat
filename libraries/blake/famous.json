@@ -1,0 +1,19 @@
+{
+  "_about": "Quick jumps to famous lines, by poem and the words of the line as printed (Blake's spelling). Checked by core/famous.test.ts.",
+  "songs": [
+    { "title": "Little Lamb who made thee", "who": "The Lamb", "speaker": "", "scene": "the-lamb", "find": "Little Lamb who made thee" },
+    { "title": "Tyger Tyger, burning bright", "who": "The Tyger", "speaker": "", "scene": "the-tyger", "find": "Tyger Tyger, burning bright" },
+    { "title": "I wander thro’ each charter’d street", "who": "London", "speaker": "", "scene": "london", "find": "I wander thro' each charter'd street" },
+    { "title": "The mind-forg’d manacles", "who": "London", "speaker": "", "scene": "london", "find": "The mind-forg'd manacles I hear" },
+    { "title": "O Rose thou art sick", "who": "The Sick Rose", "speaker": "", "scene": "the-sick-rose", "find": "O Rose thou art sick" },
+    { "title": "I was angry with my friend", "who": "A Poison Tree", "speaker": "", "scene": "a-poison-tree", "find": "I was angry with my Friend" },
+    { "title": "Ah Sun-flower! weary of time", "who": "Ah! Sun-flower", "speaker": "", "scene": "ah-sun-flower", "find": "Ah Sun-flower! weary of time" },
+    { "title": "Hear the voice of the Bard", "who": "Introduction to Experience", "speaker": "", "scene": "introduction-experience", "find": "Hear the voice of the Bard" }
+  ],
+  "poems": [
+    { "title": "To see a World in a Grain of Sand", "who": "Auguries of Innocence", "speaker": "", "scene": "auguries-of-innocence", "find": "To see a World in a Grain of Sand" },
+    { "title": "Every Night & every Morn", "who": "Auguries of Innocence", "speaker": "", "scene": "auguries-of-innocence", "find": "Every Night & every Morn" },
+    { "title": "And did those feet in ancient time", "who": "Jerusalem", "speaker": "", "scene": "and-did-those-feet", "find": "And did those feet in ancient time" },
+    { "title": "Bring me my Bow of burning gold", "who": "Jerusalem", "speaker": "", "scene": "and-did-those-feet", "find": "Bring me my Bow of burning gold" }
+  ]
+}

@@ -16,9 +16,10 @@ export interface WorkSource {
   name: string
   /**
    * folger-xml: converted at build time; gutenberg-text: a Project Gutenberg plain-text
-   * edition, converted at build time; text: your own text, built in the browser at import.
+   * edition, and wikisource: a Wikisource transcription, both converted at build time;
+   * text: your own text, built in the browser at import.
    */
-  format: 'folger-xml' | 'gutenberg-text' | 'text'
+  format: 'folger-xml' | 'gutenberg-text' | 'wikisource' | 'text'
   file: string
   /** The edition number the source declares, e.g. "0.9.2.1". */
   edition: string

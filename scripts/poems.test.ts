@@ -4,11 +4,14 @@ import { lineMarks, sectionIndex, sectionName, sectionRows } from '../core/layou
 import { drillItems } from '../core/drill.ts'
 import { loadWork } from '../core/work.ts'
 import utenat from '../utenat.config.ts'
-import { convertDonne, convertParadiseLost } from './convert-poems.ts'
-import { extractParadiseLost } from './poems.ts'
+import { convertWork, poemLibraries } from './convert-poems.ts'
+import { buildPoemWork, extractArguments, extractParadiseLost } from './poems.ts'
+import type { PoemSection } from './poems.ts'
 
-const milton = convertParadiseLost().data
-const donne = convertDonne()
+const milton = convertWork('milton', 'paradise-lost').data
+const donne = { data: convertWork('donne', 'poems').data, warnings: convertWork('donne', 'poems').notes }
+const songs = loadWork(convertWork('blake', 'songs').data)
+const blakePoems = loadWork(convertWork('blake', 'poems').data)
 const pl = loadWork(milton)
 const poems = loadWork(donne.data)
 const lineText = (w: typeof pl, n: string) => {
@@ -89,12 +92,85 @@ describe('Donne', () => {
   })
 })
 
-describe.each([['Paradise Lost', milton], ['Donne', donne.data]] as const)('%s, as a work', (_name, data) => {
+describe('Paradise Lost: the Arguments', () => {
+  it('stand before each book, shown but never spoken or drilled', () => {
+    for (const s of pl.file.sections) {
+      const args = pl.file.stage.filter(d => d[1] === 'argument' && d[2] >= s[3] && d[3] <= s[4])
+      expect(args.length, s[0]).toBe(1)
+      expect(pl.file.units.some(([a, b]) => a <= args[0]![3] && b >= args[0]![2])).toBe(false)
+    }
+    const first = pl.file.stage.find(d => d[1] === 'argument')!
+    expect(pl.text(first[2], first[3], { keepStage: true })).toMatch(/^This First Book proposes, first in brief, the whole subject/)
+  })
+
+  it('carry their listed corrections, and only those', () => {
+    const arg = (b: number) => { const d = pl.file.stage.filter(x => x[1] === 'argument')[b - 1]!; return pl.text(d[2], d[3], { keepStage: true }) }
+    expect(arg(9)).toContain('returns as a mist by night into Paradise, enters into the Serpent sleeping')
+    expect(arg(12)).toContain('comes by degrees to explain')
+    expect(arg(4)).toContain('lest the Evil Spirit')
+  })
+
+  it('fail rather than apply a correction that no longer matches', () => {
+    const raw = readFileSync('sources/wikisource/paradise-lost-1890-arguments.txt', 'utf8')
+    expect(() => extractArguments(raw, [{ section: 9, from: 'as a mist by night', to: 'x', why: '' }])).toThrow(/occurs 0 times/)
+  })
+})
+
+describe('Blake', () => {
+  it('has every Song, in Copy Z’s order and spelling', () => {
+    expect(songs.file.sections.length).toBe(45)
+    expect(songs.file.partTitles).toEqual(['Songs of Innocence', 'Songs of Experience'])
+    expect(lineText(songs, 'the-tyger.1')).toBe('Tyger Tyger, burning bright,')
+    expect(lineText(songs, 'the-tyger.24')).toBe('Dare frame thy fearful symmetry?')
+    expect(lineText(songs, 'london.1')).toBe('I wander thro\' each charter\'d street,')
+    expect(lineText(songs, 'london.4')).toBe('Marks of weakness, marks of woe.') // the long s, printed as s
+  })
+
+  it('keeps stanzas whole across a page break, and Blake’s indents', () => {
+    const { stanza, indent } = lineMarks(songs)
+    const stanzas = (slug: string) => { const [, , , a, b] = songs.file.sections[sectionIndex(songs, slug)]!; return songs.file.lines.filter(l => l[3] >= a && l[4] <= b && stanza.has(l[3])).length + 1 }
+    expect(stanzas('the-ecchoing-green')).toBe(3)
+    expect(stanzas('spring')).toBe(3)
+    expect(stanzas('the-tyger')).toBe(6)
+    // The Lamb's refrain is set in, as on the plate ({{em}}); its questions are not.
+    expect(['the-lamb.1', 'the-lamb.2', 'the-lamb.3', 'the-lamb.19'].map(n => indent.get(songs.line(n)![3]) ?? 0)).toEqual([1, 1, 0, 1])
+    expect(indent.get(songs.line('the-clod-and-the-pebble.5')![3])).toBe(2) // "So sang a little Clod of Clay," ({{em|2}})
+  })
+
+  it('has Auguries of Innocence from the Pickering Manuscript, and Jerusalem', () => {
+    expect(lineText(blakePoems, 'auguries-of-innocence.1')).toBe('To see a World in a Grain of Sand')
+    expect(blakePoems.file.lines.filter(l => l[0].startsWith('auguries-of-innocence.')).length).toBe(132)
+    expect(lineText(blakePoems, 'and-did-those-feet.8')).toBe('Among these dark Satanic Mills?')
+  })
+})
+
+describe('the id map', () => {
+  it('is committed and current for every poem work: converting changes nothing', () => {
+    for (const [library, lib] of poemLibraries()) {
+      for (const w of lib.works) expect(convertWork(library, w.slug).changed, `${library}/${w.slug}`).toBe(false)
+    }
+  })
+
+  it('keeps every other line’s ids when one line changes, and gives the changed line new ones', () => {
+    const sec = (lines: string[]): PoemSection[] => [{ label: 'p', title: 'P', part: 1, lines: lines.map(text => ({ text, indent: 0, stanza: false })) }]
+    const meta = { id: 'x/y', title: 'T', author: 'A', library: 'x', kind: 'poem' as const, license: '', source: { name: '', format: 'text' as const, file: '', edition: '', date: '' } }
+    const a = buildPoemWork(sec(['One two', 'Three four', 'Five six']), { meta, raw: '', parts: [] })
+    const b = buildPoemWork(sec(['One two', 'Three, four', 'Five six', 'Seven']), { meta, raw: '', parts: [], ids: a.ids })
+    const ids = (r: typeof a) => loadWork(r.data).tokens.id
+    const [x, y] = [ids(a), ids(b)]
+    expect(y.slice(0, 3)).toEqual(x.slice(0, 3)) // "One two"
+    expect(y.slice(-4, -2)).not.toContain(x[4]) // "Three, four" is new
+    expect(y.slice(7, 10)).toEqual(x.slice(6, 9)) // "Five six" keeps its ids
+    expect(b.changed).toBe(true)
+    expect(x[0]).toBe('w0000010') // minted in steps of 10
+    expect(x[2]).toBe('w0000030')
+  })
+})
+
+describe.each([['Paradise Lost', milton], ['Donne', donne.data], ['Blake', songs.file]] as const)('%s, as a work', (_name, data) => {
   const work = loadWork(data)
-  it('gives every token its own id, the same on every conversion', () => {
+  it('gives every token its own id', () => {
     expect(new Set(work.tokens.id).size).toBe(work.tokens.id.length)
-    const again = _name === 'Donne' ? convertDonne().data : convertParadiseLost().data
-    expect(again.tok).toEqual(data.tok)
   })
 
   it('drills a line at a time, with no speakers to skip', () => {

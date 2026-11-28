@@ -67,6 +67,8 @@ export default defineNuxtConfig({
       ;(nuxt.options.runtimeConfig.public as Record<string, unknown>).workUrls = publishData(dir)
       nuxt.hook('nitro:config', (nitro) => {
         writeFileSync(join(dir, 'manifest.webmanifest'), JSON.stringify(manifest(), null, 2) + '\n')
+        // Served at utenat.deploy.healthPath (nginx and scripts/serve-static.mjs).
+        writeFileSync(join(dir, 'health.json'), JSON.stringify({ status: 'ok', service: utenat.site.shortName }) + '\n')
         nitro.publicAssets ||= []
         nitro.publicAssets.push({ dir, maxAge: 0 })
       })

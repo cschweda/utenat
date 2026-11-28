@@ -4,7 +4,7 @@
 
 **Learn anything worth knowing by heart.** Utenat is a free, open-source web app for memorizing text word for word, punctuation and line breaks included. Read a passage with the help you need, hear it read aloud, and drill it line by line until you can say it without the page.
 
-It starts with three bodies of work that reward the effort: **Shakespeare's plays**, **John Donne's poems**, and **John Milton's**, *Paradise Lost* first. It is just as much for **your own texts**: paste in a monologue you're rehearsing, a poem you love, or a speech you have to give, and it gets the same tools. Your texts stay in your browser and are never uploaded.
+It starts with four bodies of work that reward the effort: **Shakespeare's plays**, **John Donne's poems**, **John Milton's** *Paradise Lost*, and **William Blake's** *Songs of Innocence and of Experience*. It is just as much for **your own texts**: paste in a monologue you're rehearsing, a poem you love, or a speech you have to give, and it gets the same tools. Your texts stay in your browser and are never uploaded.
 
 "Utenat" is Norwegian for "by heart". The app is being built in the open: <https://utenat.com>.
 
@@ -23,10 +23,11 @@ It starts with three bodies of work that reward the effort: **Shakespeare's play
 | --- | --- | --- |
 | Shakespeare | **Folger Digital Texts** (The Folger Shakespeare), edited by Barbara A. Mowat and Paul Werstine, Folger Shakespeare Library. Downloaded as Folger XML, which marks every word with a stable id and records verse and prose, shared lines, stage directions, emendations, and text found in only one early printing. [Download page](https://www.folger.edu/explore/shakespeares-works/download/) · [copyright policy](https://www.folger.edu/copyright-policy/) | [CC BY-NC 3.0](https://creativecommons.org/licenses/by-nc/3.0/): free to adapt with credit and a note of changes; no commercial use, so Utenat stays free |
 | Donne | **H. J. C. Grierson's Oxford edition, *The Poems of John Donne*** (1912), volume 1, in its original spelling, from the [Project Gutenberg transcription (eBook #48688)](https://www.gutenberg.org/ebooks/48688). A selection of 57 poems: thirty of the Songs and Sonets, three Elegies, Satyre III, all nineteen Holy Sonnets, and four of the Divine Poems. | Public domain |
-| Milton | ***Paradise Lost***, the twelve-book text of 1674 in modern spelling, all 10,565 lines, from the [Project Gutenberg transcription (eBook #26)](https://www.gutenberg.org/ebooks/26). One line the transcription repeats by mistake (Book III) is removed, as recorded in `utenat.config.ts`. | Public domain |
+| Milton | ***Paradise Lost***, the twelve-book text of 1674 in modern spelling, all 10,565 lines, from the [Project Gutenberg transcription (eBook #26)](https://www.gutenberg.org/ebooks/26). One line the transcription repeats by mistake (Book III) is removed, as recorded in `utenat.config.ts`. The prose Argument before each book comes from an [1890 reprint on Wikisource](https://en.wikisource.org/wiki/Paradise_Lost_(1890)). | Public domain |
+| Blake | ***Songs of Innocence and of Experience***, all 45, from Copy Z (1826), Blake's own illuminated copy at the Library of Congress, in his spelling; ***Auguries of Innocence*** from his fair copy, the Pickering Manuscript; and **"And did those feet"** from the Preface to *Milton* (ed. Maclagan and Russell, 1907). All from [Wikisource](https://en.wikisource.org/wiki/Songs_of_Innocence_and_of_Experience_(1826)) transcriptions. | Public domain |
 | Your own texts | Whatever you paste or upload. | Yours. Kept only in your browser and your backup file; never in this repository or the published site |
 
-The source files are kept unchanged in `sources/folger/` and `sources/gutenberg/`, and the converted texts in `libraries/`. How each source is read, and every quirk the converters handle, is in `docs/SOURCES.md`.
+The source files are kept unchanged in `sources/folger/`, `sources/gutenberg/`, and `sources/wikisource/`, and the converted texts in `libraries/`. How each source is read, and every quirk the converters handle, is in `docs/SOURCES.md`.
 
 The typefaces are [Archivo](https://github.com/Omnibus-Type/Archivo) and [JetBrains Mono](https://github.com/JetBrains/JetBrainsMono), both under the SIL Open Font License and self-hosted, so the app makes no requests to anyone else.
 
@@ -92,5 +93,5 @@ pnpm convert      # rebuild libraries/shakespeare from the Folger XML
 
 - **Code:** MIT; see `LICENSE`.
 - **Shakespeare text:** CC BY-NC 3.0, credited to Folger Digital Texts.
-- **Donne and Milton:** public domain (Grierson's 1912 Donne; the 1674 *Paradise Lost*).
+- **Donne, Milton, and Blake:** public domain (Grierson's 1912 Donne; the 1674 *Paradise Lost*; Blake's Copy Z and manuscripts).
 - **Fonts:** SIL Open Font License 1.1, with the license texts in `assets/fonts/`.

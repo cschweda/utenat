@@ -1,4 +1,5 @@
 import { expect, test } from '@playwright/test'
+import utenat from '../../utenat.config'
 import { expectNoAxeViolations } from './axe'
 
 test('the library opens in the dark theme with the self-hosted fonts', async ({ page }) => {
@@ -79,4 +80,12 @@ test('no page is wider than a phone screen', async ({ page }) => {
     const width = await page.evaluate(() => document.documentElement.scrollWidth)
     expect(width, path).toBeLessThanOrEqual(page.viewportSize()!.width)
   }
+})
+
+test('the health check answers {"status":"ok"}, uncached, for an uptime monitor', async ({ request }) => {
+  const res = await request.get(utenat.deploy.healthPath)
+  expect(res.status()).toBe(200)
+  expect(res.headers()['content-type']).toContain('application/json')
+  expect(res.headers()['cache-control']).toBe(utenat.headers.cache.short)
+  expect(await res.json()).toMatchObject({ status: 'ok' })
 })

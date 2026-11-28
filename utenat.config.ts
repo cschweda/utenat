@@ -36,7 +36,7 @@ const config = {
     /** [safe] The name under the Home Screen icon. Keep it short: iOS cuts it at about 12 characters. */
     shortName: 'utenat',
     /** [safe] The description in the page head and the manifest. */
-    description: 'Read Shakespeare, Donne, Milton, and your own texts, and learn them by heart.',
+    description: 'Read Shakespeare, Donne, Milton, Blake, and your own texts, and learn them by heart.',
     /**
      * [care] The public address. rebuild.sh checks it after every deploy, so it must
      * be the address nginx serves. Change it only when the domain changes, together
@@ -79,7 +79,7 @@ const config = {
   // ---------------------------------------------------------------------------------
   voice: {
     /** [safe] Preferred voice language per library, first match wins. "en-GB" is British English. */
-    preferredLang: { shakespeare: 'en-GB', donne: 'en-GB', milton: 'en-GB', mine: 'en-US' } as Record<string, string>,
+    preferredLang: { shakespeare: 'en-GB', donne: 'en-GB', milton: 'en-GB', blake: 'en-GB', mine: 'en-US' } as Record<string, string>,
     /** [safe] Speech rate: 1 is the voice's normal speed. */
     rate: { min: 0.5, max: 1.5, default: 0.9, step: 0.05 },
     /**
@@ -210,21 +210,21 @@ const config = {
     donne: {
       /** [safe] The library's name as shown. */
       title: 'Donne',
-      /** [fixed] How the converter reads the source (scripts/convert-poems.ts). */
-      format: 'grierson',
       /** [safe] What one section is called: "Poem 12", "Choose a poem". */
       sectionNoun: 'poem',
       /** [fixed] The public-domain edition: Grierson, The Poems of John Donne (Oxford, 1912), volume 1, as transcribed. */
       sourceDir: 'sources/gutenberg',
       outDir: 'libraries/donne',
-      /** [safe] The groups the poems are listed under, as Grierson names them. A poem's `part` is its place in this list, from 1. */
-      parts: ['Songs and Sonets', 'Elegies', 'Satyres', 'Holy Sonnets', 'Divine Poems'],
       works: [
         {
+          /** [fixed] How the converter reads the source (scripts/convert-poems.ts). */
+          format: 'grierson',
           source: 'pg48688.txt',
           slug: 'poems',
           title: 'Poems',
           author: 'John Donne',
+          /** [safe] The groups the poems are listed under, as Grierson names them. A poem's `part` is its place in this list, from 1. */
+          parts: ['Songs and Sonets', 'Elegies', 'Satyres', 'Holy Sonnets', 'Divine Poems'],
           /**
            * [care] The selection, in reading order. `heading` is the poem's heading
            * exactly as the source prints it (underscores are its italics); `after`
@@ -303,17 +303,17 @@ const config = {
     milton: {
       /** [safe] The library's name as shown. */
       title: 'Milton',
-      /** [fixed] How the converter reads the source (scripts/convert-poems.ts). */
-      format: 'paradise-lost',
       /** [safe] What one section is called. */
       sectionNoun: 'book',
       /** [fixed] The public-domain text: the 1674 second edition in modern spelling, as transcribed. */
       sourceDir: 'sources/gutenberg',
       outDir: 'libraries/milton',
-      parts: [],
       works: [
         {
+          /** [fixed] How the converter reads the source (scripts/convert-poems.ts). */
+          format: 'paradise-lost',
           source: 'pg26.txt',
+          parts: [],
           slug: 'paradise-lost',
           title: 'Paradise Lost',
           author: 'John Milton',
@@ -331,12 +331,121 @@ const config = {
               why: 'A transcription error: the line belongs about 110 lines later (after “O Father, gracious was that word which clos’d”), and is repeated here between “So were I equall’d with them in renown,” and “Blind Thamyris, and blind Maeonides,”. Without it Book III has its 742 lines; Wikisource’s copy of the same transcription has the same extra line.',
             },
           ],
+          /**
+           * [care] The prose Argument printed before each book (1674), from an 1890 reprint
+           * transcribed on Wikisource. Shown before the book's first line; never spoken,
+           * prompted, or counted. Fixes correct the transcription's misreadings, each with
+           * the exact text it replaces; the conversion fails if that text is not there
+           * exactly once.
+           */
+          arguments: {
+            file: 'sources/wikisource/paradise-lost-1890-arguments.txt',
+            fixes: [
+              { section: 4, from: 'less the Evil Spirit', to: 'lest the Evil Spirit', why: 'Misread: “lest”.' },
+              { section: 9, from: 'returns as a midst by night', to: 'returns as a mist by night', why: 'Misread: “mist”.' },
+              { section: 9, from: 'enters unto the Serpent', to: 'enters into the Serpent', why: 'Misread: “into”.' },
+              { section: 10, from: 'Man\'s transgression know,', to: 'Man\'s transgression known,', why: 'Misread: “known”.' },
+              { section: 10, from: 'God fortels', to: 'God foretells', why: 'Misread: “foretells”.' },
+              { section: 12, from: 'comes by decrees to explain', to: 'comes by degrees to explain', why: 'Misread: “degrees”.' },
+            ],
+          },
         },
       ],
       license: 'Public domain',
       licenseUrl: 'https://creativecommons.org/publicdomain/mark/1.0/',
       /** [care] Shown with the text. Say what was changed, if anything ever is. */
       credit: 'Paradise Lost in the twelve-book text of 1674, in modern spelling. Converted for Utenat; the words and punctuation are not altered, except one line repeated by mistake in Book III, removed.',
+    },
+
+    blake: {
+      /** [safe] The library's name as shown. */
+      title: 'Blake',
+      /** [safe] What one section is called. */
+      sectionNoun: 'poem',
+      sourceDir: 'sources/wikisource',
+      outDir: 'libraries/blake',
+      works: [
+        {
+          /** [fixed] How the converter reads the source (scripts/convert-poems.ts). */
+          format: 'copy-z',
+          /** [fixed] Copy Z (1826), Blake's own illuminated copy, Library of Congress, as transcribed on Wikisource. */
+          source: 'blake-songs-copy-z.json',
+          slug: 'songs',
+          title: 'Songs of Innocence and of Experience',
+          author: 'William Blake',
+          parts: ['Songs of Innocence', 'Songs of Experience'],
+          /**
+           * [care] The poems, in the order of the plates. `heading` is the plate's
+           * heading reduced to lower-case letters and spaces; repeated headings
+           * ("Introduction", "Holy Thursday") are matched in order. The slug is the
+           * poem's address and is kept in saved data: never rename one once published.
+           */
+          poems: [
+            { slug: 'introduction-innocence', title: 'Introduction', heading: 'introduction', part: 1 },
+            { slug: 'the-shepherd', title: 'The Shepherd', heading: 'the shepherd', part: 1 },
+            { slug: 'the-ecchoing-green', title: 'The Ecchoing Green', heading: 'the ecchoing green', part: 1 },
+            { slug: 'the-lamb', title: 'The Lamb', heading: 'the lamb', part: 1 },
+            { slug: 'the-little-black-boy', title: 'The Little Black Boy', heading: 'the little black boy', part: 1 },
+            { slug: 'the-blossom', title: 'The Blossom', heading: 'the blossom', part: 1 },
+            { slug: 'the-chimney-sweeper-innocence', title: 'The Chimney Sweeper', heading: 'the chimney sweeper', part: 1 },
+            { slug: 'the-little-boy-lost', title: 'The Little Boy Lost', heading: 'the little boy lost', part: 1 },
+            { slug: 'the-little-boy-found', title: 'The Little Boy Found', heading: 'the little boy found', part: 1 },
+            { slug: 'laughing-song', title: 'Laughing Song', heading: 'laughing song', part: 1 },
+            { slug: 'a-cradle-song', title: 'A Cradle Song', heading: 'a cradle song', part: 1 },
+            { slug: 'the-divine-image', title: 'The Divine Image', heading: 'the divine image', part: 1 },
+            { slug: 'holy-thursday-innocence', title: 'Holy Thursday', heading: 'holy thursday', part: 1 },
+            { slug: 'night', title: 'Night', heading: 'night', part: 1 },
+            { slug: 'spring', title: 'Spring', heading: 'spring', part: 1 },
+            { slug: 'nurses-song-innocence', title: 'Nurse\'s Song', heading: 'nurses song', part: 1 },
+            { slug: 'infant-joy', title: 'Infant Joy', heading: 'infant joy', part: 1 },
+            { slug: 'a-dream', title: 'A Dream', heading: 'a dream', part: 1 },
+            { slug: 'on-anothers-sorrow', title: 'On Another\'s Sorrow', heading: 'on anothers sorrow', part: 1 },
+            { slug: 'introduction-experience', title: 'Introduction', heading: 'introduction', part: 2 },
+            { slug: 'earths-answer', title: 'Earth\'s Answer', heading: 'earths answer', part: 2 },
+            { slug: 'the-clod-and-the-pebble', title: 'The Clod & the Pebble', heading: 'the clod the pebble', part: 2 },
+            { slug: 'holy-thursday-experience', title: 'Holy Thursday', heading: 'holy thursday', part: 2 },
+            { slug: 'the-little-girl-lost', title: 'The Little Girl Lost', heading: 'the little girl lost', part: 2 },
+            { slug: 'the-little-girl-found', title: 'The Little Girl Found', heading: 'the little girl found', part: 2 },
+            { slug: 'the-chimney-sweeper-experience', title: 'The Chimney Sweeper', heading: 'the chimney sweeper', part: 2 },
+            { slug: 'nurses-song-experience', title: 'Nurses Song', heading: 'nurses song', part: 2 },
+            { slug: 'the-sick-rose', title: 'The Sick Rose', heading: 'the sick rose', part: 2 },
+            { slug: 'the-fly', title: 'The Fly', heading: 'the fly', part: 2 },
+            { slug: 'the-angel', title: 'The Angel', heading: 'the angel', part: 2 },
+            { slug: 'the-tyger', title: 'The Tyger', heading: 'the tyger', part: 2 },
+            { slug: 'my-pretty-rose-tree', title: 'My Pretty Rose Tree', heading: 'my pretty rose tree', part: 2 },
+            { slug: 'ah-sun-flower', title: 'Ah! Sun-flower', heading: 'ah sun flower', part: 2 },
+            { slug: 'the-lilly', title: 'The Lilly', heading: 'the lilly', part: 2 },
+            { slug: 'the-garden-of-love', title: 'The Garden of Love', heading: 'the garden of love', part: 2 },
+            { slug: 'the-little-vagabond', title: 'The Little Vagabond', heading: 'the little vagabond', part: 2 },
+            { slug: 'london', title: 'London', heading: 'london', part: 2 },
+            { slug: 'the-human-abstract', title: 'The Human Abstract', heading: 'the human abstract', part: 2 },
+            { slug: 'infant-sorrow', title: 'Infant Sorrow', heading: 'infant sorrow', part: 2 },
+            { slug: 'a-poison-tree', title: 'A Poison Tree', heading: 'a poison tree', part: 2 },
+            { slug: 'a-little-boy-lost', title: 'A Little Boy Lost', heading: 'a little boy lost', part: 2 },
+            { slug: 'a-little-girl-lost', title: 'A Little Girl Lost', heading: 'a little girl lost', part: 2 },
+            { slug: 'to-tirzah', title: 'To Tirzah', heading: 'to tirzah', part: 2 },
+            { slug: 'the-school-boy', title: 'The School Boy', heading: 'the school boy', part: 2 },
+            { slug: 'the-voice-of-the-ancient-bard', title: 'The Voice of the Ancient Bard', heading: 'the voice of the ancient bard', part: 2 },
+          ],
+        },
+        {
+          /** [fixed] Single poems, each kept as plain text with its provenance in the file. */
+          format: 'plain',
+          source: 'blake-auguries-of-innocence.txt',
+          slug: 'poems',
+          title: 'Auguries of Innocence, and Jerusalem',
+          author: 'William Blake',
+          parts: ['From the Pickering Manuscript', 'From Milton: a Poem'],
+          poems: [
+            { slug: 'auguries-of-innocence', title: 'Auguries of Innocence', file: 'blake-auguries-of-innocence.txt', part: 1 },
+            { slug: 'and-did-those-feet', title: 'And did those feet in ancient time', file: 'blake-milton-preface-1907.txt', part: 2 },
+          ],
+        },
+      ],
+      license: 'Public domain',
+      licenseUrl: 'https://creativecommons.org/publicdomain/mark/1.0/',
+      /** [care] Shown with the text. Keep the sources named. */
+      credit: 'Blake’s Songs from Copy Z (1826, Library of Congress), his own illuminated copy, in his spelling and punctuation; Auguries of Innocence from his fair copy, the Pickering Manuscript; Jerusalem from the Preface to Milton (ed. Maclagan and Russell, 1907). Transcriptions from Wikisource. Converted for Utenat; the words and punctuation are not altered.',
     },
   },
 
@@ -421,7 +530,14 @@ const config = {
   // (UTENAT_PUBLIC_URL and so on) override these for a single run.
   // ---------------------------------------------------------------------------------
   deploy: {
-    /** [safe] How many releases rebuild.sh keeps for --rollback. */
+    /**
+     * [care] The health check for an uptime monitor (UptimeRobot): answers 200 with
+     * {"status":"ok"} while nginx is serving the live release, and 503 if the release
+     * has no health file. Never cached, never logged. Every other unknown path answers
+     * 200 with the app shell, so point the monitor here, as a keyword monitor for
+     * "ok". Changing it means re-pasting the nginx config and updating the monitor.
+     */
+    healthPath: '/health',
     keepReleases: 5,
     /** [safe] A spare port on the droplet for checking a release before it goes live. */
     checkPort: 4180,
@@ -431,7 +547,7 @@ const config = {
      * [safe] Paths that must answer 200, before and after a release goes live. Add a
      * path when a new kind of page appears (a play's reading view, for example).
      */
-    smokePaths: ['/', '/200.html', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/apple-touch-icon.png', '/version.json', '/shakespeare/macbeth/1.7', '/donne/poems/the-flea', '/milton/paradise-lost/1'],
+    smokePaths: ['/', '/200.html', '/manifest.webmanifest', '/icons/icon-192.png', '/icons/apple-touch-icon.png', '/version.json', '/health', '/shakespeare/macbeth/1.7', '/donne/poems/the-flea', '/milton/paradise-lost/1', '/blake/songs/the-tyger'],
     /**
      * [fixed] The Forge site's id, used in its nginx include and log lines. It
      * changes only if the site is deleted and created again in Forge.

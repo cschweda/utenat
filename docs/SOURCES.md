@@ -257,6 +257,20 @@ Both come from Project Gutenberg plain-text transcriptions, kept unchanged in `s
 - **A margin number off by one.** Grierson's margin prints 35 against the last line of "A Valediction: forbidding mourning", which has nine four-line stanzas: 36 lines. The count is used; the converter reports the disagreement on every run, and a test expects exactly this one.
 - **The download can arrive truncated.** The first fetch of #48688 stopped at 262 KB of 1 MB, ending mid-word in the Elegies. The converter requires Gutenberg's start and end markers, so a cut-off file fails instead of quietly missing the Holy Sonnets.
 
+### The Arguments
+
+The Gutenberg *Paradise Lost* has no Arguments, the prose summaries printed before each book since 1668. They come from an 1890 reprint transcribed on Wikisource ("Paradise Lost (1890)"), kept as fetched in `sources/wikisource/paradise-lost-1890-arguments.txt` with each page's revision id. Its verse is not used (its Book II opens "High a throne", for "High on a throne"), and its Arguments have six misreadings, each corrected by an entry in `utenat.config.ts` that names the exact text replaced: "less" for *lest* (IV), "a midst" for *a mist* and "unto" for *into* (IX), "know" for *known* and "fortels" for *foretells* (X), "decrees" for *degrees* (XII). An Argument is shown before the book's first line as text that is never spoken, prompted, or counted, like a stage direction.
+
 ### Ids
 
-Gutenberg texts carry no word ids, so the converter makes them from each token's place: poem (or book) number × 1,000,000 + line × 100 + position in the line. They are the same on every conversion of the same text (tested). A poem's number is its place in the config's list, so poems are only ever added at the end.
+These sources carry no word ids, so the converter mints them once, in steps of 10, and commits them in an id map, `sources/ids/<library>-<work>.json` (see the README there). A rebuild matches each line by its text, in order, and reuses its ids; only a new or changed line gets new ones, from above every id ever handed out. So a correction to one line moves no other line's ids, and saved passages keep pointing at the same words. A test fails if a committed map is out of date.
+
+## 7. Blake
+
+- ***Songs of Innocence and of Experience***, all 45 poems, from **Copy Z** (1826): the copy Blake printed and coloured for Henry Crabb Robinson, now in the Library of Congress, as transcribed on Wikisource. This is Blake's own text, spelling, and punctuation ("Tyger Tyger, burning bright", "I wander thro' each charter'd street"). The two Gutenberg editions were rejected for that reason: #1934 (Astolat Press, 1901) prints "The Tiger" and "chartered", and #574 (no edition named) prints "I wandered through each chartered street", a known corruption.
+  - The source of every transcribed page is kept, with its revision id, in `sources/wikisource/blake-songs-copy-z.json`. The converter joins the pages in order and splits them at each plate's heading, so it does not depend on how Wikisource's page sections are cut.
+  - `{{em}}` marks an indented line (The Lamb's refrain); `{{em|2}}` two steps; the italic address that opens *A Little Girl Lost* is a block indented two steps. A page that ends mid-stanza ends its last line with `<br>`, so the stanza is kept whole across the page (tested on The Ecchoing Green and Spring). The long s is printed as s.
+  - Left out: the inscription engraved in the picture on the *To Tirzah* plate, "It is Raised a Spiritual Body". It is part of the design, not the poem; the converter reports it on every run. Any other markup left in a line fails the conversion.
+  - Every poem has its standard length (The Tyger 24, London 16, The Little Girl Lost and Found 52 each).
+- ***Auguries of Innocence***, 132 lines, from Blake's fair copy, the **Pickering Manuscript** (c. 1801–1803), as transcribed on Wikisource: Blake's almost unpunctuated text, not the rearranged versions printed after his death.
+- **"And did those feet in ancient time"**, from the Preface to *Milton: a Poem* (1804), as printed by Maclagan and Russell (1907) and transcribed on Wikisource. That edition prints the hymn without stanza breaks, and so does Utenat; its margin line numbers are removed.

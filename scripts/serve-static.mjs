@@ -28,6 +28,13 @@ createServer(async (req, res) => {
   try { url = decodeURIComponent(new URL(req.url, 'http://x').pathname) } catch { res.writeHead(400).end(); return }
   const asked = normalize(join(root, url))
   if (asked !== root && !asked.startsWith(root + sep)) { res.writeHead(400).end(); return }
+  if (url === utenat.deploy.healthPath) {
+    // Like nginx: the health file, or 503 without it; never the app shell.
+    const health = await file(join(root, 'health.json'))
+    res.writeHead(health ? 200 : 503, { 'Content-Type': 'application/json', 'Cache-Control': cache.short, ...security })
+    res.end(health ? await readFile(health) : '')
+    return
+  }
   const long = cache.longPaths.some(p => url.startsWith(p))
   // Like nginx: hashed paths are the file or a plain 404, never the app shell.
   const path = await file(asked) ?? await file(join(asked, 'index.html')) ?? (long ? null : join(root, '200.html'))

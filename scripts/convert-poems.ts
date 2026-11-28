@@ -1,70 +1,113 @@
-// Converts the poem libraries in utenat.config.ts (Donne, Milton) from their Project
-// Gutenberg plain-text sources into work files in the schema in core/schema.ts:
+// Converts the poem libraries in utenat.config.ts (every library whose works have a
+// `format`: Donne, Milton, Blake) into work files in the schema in core/schema.ts:
 //
 //   node scripts/convert-poems.ts
 //
-// How the sources are read, and every change made to them, is in docs/SOURCES.md.
+// Word ids come from the committed id map in sources/ids/ and are only ever added to.
+// How each source is read, and every change made to one, is in docs/SOURCES.md.
 
-import { mkdirSync, readFileSync, writeFileSync } from 'node:fs'
+import { existsSync, mkdirSync, readFileSync, writeFileSync } from 'node:fs'
 import { join } from 'node:path'
 import type { WorkFile } from '../core/schema.ts'
 import utenat from '../utenat.config.ts'
-import { buildPoemWork, extractGrierson, extractParadiseLost, gutenbergField } from './poems.ts'
+import type { CopyZPick, Fix, IdMap, PoemPick, PoemSection, Removal } from './poems.ts'
+import { buildPoemWork, extractArguments, extractCopyZ, extractGrierson, extractParadiseLost, extractPlainPoem, gutenbergField } from './poems.ts'
 
-export function convertDonne(): { data: WorkFile, warnings: string[] } {
-  const lib = utenat.libraries.donne
-  const w = lib.works[0]
-  const file = join(lib.sourceDir, w.source)
-  const raw = readFileSync(file, 'utf8')
-  const { sections, warnings } = extractGrierson(raw, w.poems)
-  const data = buildPoemWork(sections, {
-    raw,
-    parts: [...lib.parts],
-    meta: {
-      id: `donne/${w.slug}`,
-      title: w.title,
-      author: w.author,
-      library: 'donne',
-      kind: 'poem',
-      source: { name: 'Grierson, The Poems of John Donne (1912), volume 1', format: 'gutenberg-text', file, edition: 'Gutenberg #48688', date: gutenbergField(raw, 'Release date') },
-      license: lib.license,
-    },
-  })
-  return { data, warnings }
+interface PoemWorkConfig {
+  format: 'grierson' | 'paradise-lost' | 'copy-z' | 'plain'
+  source: string
+  slug: string
+  title: string
+  author: string
+  parts: readonly string[]
+  poems?: readonly (PoemPick | CopyZPick | { slug: string, title: string, file: string, part: number })[]
+  expectLines?: readonly number[]
+  removals?: readonly Removal[]
+  arguments?: { file: string, fixes: readonly Fix[] }
+}
+interface PoemLibrary { sourceDir: string, outDir: string, license: string, works: readonly PoemWorkConfig[] }
+
+/** The poem libraries: those whose works name a format the poem converter reads. */
+export function poemLibraries(): [string, PoemLibrary][] {
+  return (Object.entries(utenat.libraries) as [string, { works: readonly object[] }][])
+    .filter(([, l]) => l.works.every(w => 'format' in w))
+    .map(([id, l]) => [id, l as unknown as PoemLibrary])
 }
 
-export function convertParadiseLost(): { data: WorkFile, warnings: string[] } {
-  const lib = utenat.libraries.milton
-  const w = lib.works[0]
+export const idMapPath = (library: string, slug: string) => `sources/ids/${library}-${slug}.json`
+
+export interface Converted { data: WorkFile, ids: IdMap, changed: boolean, notes: string[] }
+
+/** Converts one work. Reads its committed id map; writes nothing. */
+export function convertWork(library: string, slug: string): Converted {
+  const lib = Object.fromEntries(poemLibraries())[library]
+  const w = lib?.works.find(x => x.slug === slug)
+  if (!lib || !w) throw new Error(`No poem work ${library}/${slug} in utenat.config.ts`)
   const file = join(lib.sourceDir, w.source)
-  const raw = readFileSync(file, 'utf8')
-  const sections = extractParadiseLost(raw, w.removals)
-  sections.forEach((s, b) => {
-    if (s.lines.length !== w.expectLines[b]) throw new Error(`Book ${b + 1}: ${s.lines.length} lines, expected ${w.expectLines[b]}`)
-  })
-  const data = buildPoemWork(sections, {
+  let raw = readFileSync(file, 'utf8')
+  let sections: PoemSection[]
+  const notes: string[] = []
+  let source: { name: string, edition: string, date: string }
+
+  if (w.format === 'grierson') {
+    const r = extractGrierson(raw, w.poems as PoemPick[])
+    sections = r.sections
+    notes.push(...r.warnings)
+    source = { name: 'Grierson, The Poems of John Donne (1912), volume 1', edition: 'Gutenberg #48688', date: gutenbergField(raw, 'Release date') }
+  }
+  else if (w.format === 'paradise-lost') {
+    const args = w.arguments ? readFileSync(w.arguments.file, 'utf8') : ''
+    sections = extractParadiseLost(raw, w.removals, w.arguments ? extractArguments(args, w.arguments.fixes) : [])
+    sections.forEach((s, b) => {
+      if (w.expectLines && s.lines.length !== w.expectLines[b]) throw new Error(`Book ${b + 1}: ${s.lines.length} lines, expected ${w.expectLines[b]}`)
+    })
+    raw += args
+    source = { name: 'Paradise Lost, 1674 text, modern spelling; Arguments from an 1890 reprint', edition: 'Gutenberg #26; Wikisource', date: gutenbergField(raw, 'Release date') }
+  }
+  else if (w.format === 'copy-z') {
+    const r = extractCopyZ(raw, w.poems as CopyZPick[])
+    sections = r.sections
+    notes.push(...r.notes)
+    source = { name: 'Songs of Innocence and of Experience, Copy Z (1826)', edition: 'Wikisource transcription', date: '2026-11-28' }
+  }
+  else {
+    const picks = w.poems as { slug: string, title: string, file: string, part: number }[]
+    const texts = picks.map(p => readFileSync(join(lib.sourceDir, p.file), 'utf8'))
+    sections = picks.map((p, k) => extractPlainPoem(texts[k]!, p))
+    raw = texts.join('\n')
+    source = { name: 'Wikisource transcriptions (docs/SOURCES.md)', edition: 'Wikisource', date: '2026-11-28' }
+  }
+
+  const mapFile = idMapPath(library, slug)
+  const ids = existsSync(mapFile) ? JSON.parse(readFileSync(mapFile, 'utf8')) as IdMap : undefined
+  const built = buildPoemWork(sections, {
     raw,
-    parts: [...lib.parts],
+    parts: [...w.parts],
+    ids,
     meta: {
-      id: `milton/${w.slug}`,
+      id: `${library}/${slug}`,
       title: w.title,
       author: w.author,
-      library: 'milton',
+      library,
       kind: 'poem',
-      source: { name: 'Paradise Lost, 1674 text, modern spelling', format: 'gutenberg-text', file, edition: 'Gutenberg #26', date: gutenbergField(raw, 'Release date') },
+      source: { ...source, format: w.format === 'copy-z' || w.format === 'plain' ? 'wikisource' : 'gutenberg-text', file },
       license: lib.license,
     },
   })
-  return { data, warnings: [] }
+  return { ...built, notes }
 }
 
 if (import.meta.main) {
-  for (const [lib, convert] of [[utenat.libraries.donne, convertDonne], [utenat.libraries.milton, convertParadiseLost]] as const) {
-    const { data, warnings } = convert()
-    mkdirSync(lib.outDir, { recursive: true })
-    const out = join(lib.outDir, `${lib.works[0].slug}.json`)
-    writeFileSync(out, `${JSON.stringify(data)}\n`)
-    console.log(`${out}: ${data.sections.length} sections, ${data.lines.length} lines, ${data.tok.t.length} tokens`)
-    for (const w of warnings) console.log(`  note: ${w}`)
+  mkdirSync('sources/ids', { recursive: true })
+  for (const [library, lib] of poemLibraries()) {
+    for (const w of lib.works) {
+      const { data, ids, changed, notes } = convertWork(library, w.slug)
+      mkdirSync(lib.outDir, { recursive: true })
+      const out = join(lib.outDir, `${w.slug}.json`)
+      writeFileSync(out, `${JSON.stringify(data)}\n`)
+      if (changed) writeFileSync(idMapPath(library, w.slug), `${JSON.stringify(ids, null, 0).replace(/\],\[/g, '],\n[')}\n`)
+      console.log(`${out}: ${data.sections.length} sections, ${data.lines.length} lines${changed ? '; id map updated' : ''}`)
+      for (const n of notes) console.log(`  note: ${n}`)
+    }
   }
 }

@@ -17,4 +17,8 @@ describe('deploy/nginx/utenat.conf', () => {
     expect(locations.length).toBeGreaterThan(0)
     for (const l of locations) expect(l).not.toContain('add_header')
   })
+
+  it('serves the health check from the release’s health file, or 503, never the app shell', () => {
+    expect(nginxConf()).toContain(`location = ${utenat.deploy.healthPath} {\n    default_type application/json;\n    access_log off;\n    try_files /health.json =503;\n}`)
+  })
 })

@@ -6,6 +6,11 @@ All notable changes to Utenat are recorded here. The format follows [Keep a Chan
 
 ### Added
 
+- **Blake.** *Songs of Innocence and of Experience*, all 45, from Copy Z (1826), Blake's own illuminated copy, in his spelling and punctuation; *Auguries of Innocence* from the Pickering Manuscript; and "And did those feet in ancient time" from the Preface to *Milton*. Famous lines for each.
+- **Paradise Lost: the Arguments.** Each book opens with its prose Argument, shown but never spoken or drilled. From an 1890 reprint; six misreadings in the transcription corrected on the record.
+- **Word id maps** for the poems (`sources/ids/`): ids are minted once, in steps of 10, and kept; a rebuild reuses each line's ids by its text, so a later correction moves no other line's ids. (This replaces the place-based ids shipped earlier today: a passage saved from Donne or Milton in the hour since will not find its words.)
+- **Health check** at `/health` for an uptime monitor: `{"status":"ok"}`, never cached, 503 if the live release has no health file. Needs the nginx config re-pasted into Forge.
+- License and credit files for each new library and source folder.
 - **Milestone 9, Donne and Milton.**
   - *Paradise Lost*, all twelve books of the 1674 text in modern spelling (10,565 lines, each book's count checked), cited by book and line ("1.263").
   - Donne: 57 poems from Grierson's 1912 edition in its original spelling: thirty of the Songs and Sonets, three Elegies, Satyre III, all nineteen Holy Sonnets, and four Divine Poems.
