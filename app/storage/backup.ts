@@ -142,8 +142,8 @@ export const RESTORABLE: Record<string, (v: unknown) => boolean> = {
   voiceByLibrary: isStringMap,
   secondVoiceByLibrary: isStringMap,
   meaningOn: isBool,
-  meaningProvider: v => typeof v === 'string' && v in providers,
-  meaningModels: v => isStringMap(v) && Object.entries(v as Record<string, string>).every(([p, m]) => providers[p]?.models.some(x => x.id === m)),
+  meaningProvider: v => typeof v === 'string' && Object.hasOwn(providers, v),
+  meaningModels: v => isStringMap(v) && Object.entries(v as Record<string, string>).every(([p, m]) => Object.hasOwn(providers, p) && providers[p]!.models.some(x => x.id === m)),
   meaningUsage: v => isUsage(v),
 }
 
@@ -253,6 +253,7 @@ export async function restoreBackup(db: UtenatDB, b: Backup): Promise<void> {
 
 export interface Added {
   texts: number, passages: number, notes: number, recordings: number, questions: number, results: number
+  beats: number, marks: number, progress: number, settings: number
   /** What is here and in the file, and newer in the file. */
   newer: { progress: number, notes: number, marks: number, recordings: number }
   /** Your own texts that are here and in the file in different versions: the one here stays. */
@@ -269,7 +270,7 @@ export interface Added {
  */
 export async function addBackup(db: UtenatDB, b: Backup, dry = false): Promise<Added> {
   const t = checkedTables(b)
-  const out: Added = { texts: 0, passages: 0, notes: 0, recordings: 0, questions: 0, results: 0, newer: { progress: 0, notes: 0, marks: 0, recordings: 0 }, differ: 0, skipped: 0 }
+  const out: Added = { texts: 0, passages: 0, notes: 0, recordings: 0, questions: 0, results: 0, beats: 0, marks: 0, progress: 0, settings: 0, newer: { progress: 0, notes: 0, marks: 0, recordings: 0 }, differ: 0, skipped: 0 }
   // Counted with those left out below. Settings are not: most are left out by design.
   for (const x of TABLES) if (x !== 'settings') out.skipped += b.tables[x].length - t[x].length
   const DRY = new Error('dry run')
@@ -301,7 +302,7 @@ export async function addBackup(db: UtenatDB, b: Backup, dry = false): Promise<A
       }
       return n
     }
-    await add<SettingRow>('settings', t.settings, r => r.key, () => true)
+    out.settings = await add<SettingRow>('settings', t.settings, r => r.key, () => true)
     out.texts = await add<TextRow>('texts', t.texts, r => r.id, (r) => {
       if (!/^[a-z0-9]{1,32}$/i.test(String(r.id))) return false
       return true
@@ -344,14 +345,18 @@ export async function addBackup(db: UtenatDB, b: Backup, dry = false): Promise<A
     out.passages = await add<PassageRow>('passages', t.passages, r => r.id, r => str(r.id) && str(r.title) && str(r.created) && known(r.workId, r.from, r.to))
     const passages = new Map((await db.passages.toArray()).map(p => [p.id, p]))
     const inPassage = (id: string, ...words: unknown[]) => passages.has(id) && known(passages.get(id)!.workId, ...words)
-    await add<BeatRow>('beats', t.beats, r => r.id, r => str(r.id) && str(r.name) && inPassage(r.passageId, r.from, r.to ?? r.from))
+    out.beats = await add<BeatRow>('beats', t.beats, r => r.id, r => str(r.id) && str(r.name) && inPassage(r.passageId, r.from, r.to ?? r.from))
     // ---- Progress: the results first told apart by device, then the two put together ----
     const unitOk = (workId: string, unit: string) => known(workId, ...unit.split('-').filter(w => /^[wpc]\d+$/.test(w))) && (!units.has(workId) || units.get(workId)!.has(unit))
     const said = (r: ResultRow) => [r.workId, r.unitKey, r.passageId, r.mode, r.result, r.day, r.at].join('|')
     const unitOf = (r: { workId: string, unitKey: string }) => `${r.workId}|${r.unitKey}`
     const byUnit = (rows: ResultRow[]) => {
       const m = new Map<string, ResultRow[]>()
-      for (const r of rows) m.set(unitOf(r), [...(m.get(unitOf(r)) ?? []), r])
+      for (const r of rows) {
+        const all = m.get(unitOf(r))
+        if (all) all.push(r)
+        else m.set(unitOf(r), [r])
+      }
       return m
     }
     const ourRows = await db.results.toArray()
@@ -361,8 +366,11 @@ export async function addBackup(db: UtenatDB, b: Backup, dry = false): Promise<A
       return ok
     })
     const [ours, theirs] = [byUnit(ourRows), byUnit(theirRows)]
+    const met = new Set<string>()
     for (const r of t.reviews as ReviewRow[]) {
-      const ok = unitOk(r.workId, r.unitKey)
+      // A line's progress is said once; said again, it is not a device's work, and costs time.
+      const ok = unitOk(r.workId, r.unitKey) && !met.has(unitOf(r))
+      met.add(unitOf(r))
       if (!ok) {
         out.skipped++
         continue
@@ -370,6 +378,7 @@ export async function addBackup(db: UtenatDB, b: Backup, dry = false): Promise<A
       const here = await db.reviews.get([r.workId, r.unitKey])
       if (!here) {
         await db.reviews.add(r)
+        out.progress++
         continue
       }
       const m = mergeProgress(here, ours.get(unitOf(r)) ?? [], r, theirs.get(unitOf(r)) ?? [], utenat.drills)
@@ -384,8 +393,8 @@ export async function addBackup(db: UtenatDB, b: Backup, dry = false): Promise<A
       await db.results.add(r)
       out.results++
     }
-    out.notes = await add<NoteRow>('notes', t.notes, r => r.id, r => known(r.workId, r.from, r.to), { count: 'notes', same: (x, y) => x.workId === y.workId && x.from === y.from && x.to === y.to, take: r => ({ text: r.text, updated: r.updated }), at: r => r.updated })
-    await add<ScansionRow>('scansion', t.scansion, r => r.key, r => known(r.workId, r.key.slice(r.workId.length + 1)), { count: 'marks', same: (x, y) => x.workId === y.workId, take: r => ({ marks: r.marks, updated: r.updated }), at: r => r.updated })
+    out.notes = await add<NoteRow>('notes', t.notes, r => r.id, r => known(r.workId, r.from, r.to), { count: 'notes', same: (x, y) => x.workId === y.workId && x.from === y.from && x.to === y.to && !!x.text.trim(), take: r => ({ text: r.text, updated: r.updated }), at: r => r.updated })
+    out.marks = await add<ScansionRow>('scansion', t.scansion, r => r.key, r => known(r.workId, r.key.slice(r.workId.length + 1)), { count: 'marks', same: (x, y) => x.workId === y.workId, take: r => ({ marks: r.marks, updated: r.updated }), at: r => r.updated })
     out.questions = await add<ConfusionRow>('confusions', t.confusions, r => r.id, r => known(r.workId, r.from, r.to))
     // One clip a line: the newer.
     const clipKey = (r: RecordingRow) => `${r.passageId}|${r.from}`

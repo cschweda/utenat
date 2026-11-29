@@ -101,7 +101,7 @@ async function add() {
   try {
     const a = await addBackup(useDb(), pending.value)
     const what = effects(a)
-    finish(`${what.length ? `Added: ${what.join('; ')}. Nothing was removed.` : 'Everything in that file is here already. Nothing was changed.'}${left(a)}`)
+    finish(`${what.length ? `Added: ${what.join('; ')}. Nothing else was changed.` : 'Everything in that file is here already. Nothing was changed.'}${left(a)}`)
   }
   catch (err) {
     console.error('Adding a backup failed:', (err as Error)?.name)
@@ -203,7 +203,7 @@ const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyl
             <p v-else>Everything in it is here already.</p>
             <p v-if="left(trial)">{{ left(trial) }}</p>
           </template>
-          <p>Nothing is removed. A line drilled on both devices keeps what happened on both.</p>
+          <p>Nothing else is changed or removed. A line drilled on both devices keeps what happened on both.</p>
           <button v-if="!warning" type="button" class="plain" @click="warn">Replace everything instead…</button>
           <div v-else ref="warnBox" class="warn" role="group" aria-labelledby="warn-h" tabindex="-1">
             <h3 id="warn-h">Replace everything in this browser?</h3>

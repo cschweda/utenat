@@ -243,7 +243,7 @@ describe('adding from a backup', () => {
     expect(await addBackup(other, b)).toMatchObject({ texts: 1, passages: 1, results: 1, skipped: 0 })
     for (const t of ['texts', 'passages', 'beats', 'reviews', 'results', 'settings'] as const) expect(await other.table(t).toArray(), t).toEqual(await db.table(t).toArray())
     const before = await dump(other)
-    expect(await addBackup(other, b)).toEqual({ texts: 0, passages: 0, notes: 0, recordings: 0, questions: 0, results: 0, newer: { progress: 0, notes: 0, marks: 0, recordings: 0 }, differ: 0, skipped: 0 })
+    expect(await addBackup(other, b)).toEqual({ texts: 0, passages: 0, notes: 0, recordings: 0, questions: 0, results: 0, beats: 0, marks: 0, progress: 0, settings: 0, newer: { progress: 0, notes: 0, marks: 0, recordings: 0 }, differ: 0, skipped: 0 })
     expect(await dump(other)).toEqual(before)
   })
 
@@ -602,5 +602,56 @@ describe('a tampered or damaged file, the second review (B6 to B8)', () => {
     await restoreBackup(target, b)
     expect(await target.results.count()).toBe(0)
     expect(W).toBeTruthy()
+  })
+})
+
+describe('what the link review found', () => {
+  const rows = async (d: UtenatDB) => Object.fromEntries(await Promise.all(d.tables.map(async t => [t.name, await t.toArray()])))
+
+  it('counts everything it would add: whatever is added alone, it says so', async () => {
+    await fill(db)
+    const p = (await db.passages.toArray())[0]!
+    await db.scansion.add({ key: `${work.file.work.id}|${p.from}`, workId: work.file.work.id, marks: 'w', updated: '2026-11-01T00:00:00Z' } as never)
+    const all = await makeBackup(db)
+    for (const t of ['beats', 'scansion', 'reviews', 'settings', 'results'] as const) {
+      for (const x of other.tables) await x.clear()
+      await other.passages.bulkAdd(all.tables.passages as never)
+      await other.texts.bulkAdd(all.tables.texts as never)
+      const empty = Object.fromEntries(Object.keys(all.tables).map(k => [k, [] as unknown[]]))
+      const b = { ...all, tables: { ...empty, [t]: all.tables[t] } } as typeof all
+      const before = JSON.stringify(await rows(other))
+      const a = await addBackup(other, b)
+      expect(JSON.stringify(await rows(other)), t).not.toBe(before)
+      expect(a.texts + a.passages + a.notes + a.recordings + a.questions + a.results + a.beats + a.marks + a.progress + a.settings, t).toBeGreaterThan(0)
+    }
+  })
+
+  it('never lets an empty note take the place of one with words in it', async () => {
+    const note = { id: 'n1', workId: work.file.work.id, from: 'w0066730', to: 'w0066730', sourceVersion: 'v', text: 'Mine', created: '2026-11-01T00:00:00Z', updated: '2026-11-01T00:00:00Z' }
+    await other.notes.add(note as never)
+    const b = await makeBackup(db)
+    b.tables.notes = [{ ...note, text: ' ', updated: new Date().toISOString() }]
+    const a = await addBackup(other, b)
+    expect((await other.notes.get('n1'))?.text).toBe('Mine')
+    expect(a.newer.notes).toBe(0)
+  })
+
+  it('takes a line with very many results, and a review given twice only once, without stalling', async () => {
+    const b = await makeBackup(db)
+    const id = work.file.work.id
+    const at = Date.parse('2026-11-01T00:00:00Z')
+    b.tables.results = Array.from({ length: 20_000 }, (_, k) => ({ workId: id, unitKey: units[0]!, passageId: 'p', mode: 'recite', result: 'clean', day: '2026-11-01', at: new Date(at + k).toISOString() }))
+    b.tables.reviews = Array.from({ length: 2000 }, (_, k) => ({ workId: id, unitKey: units[0]!, box: 1 + (k % 3), due: '2026-11-01', last: '2026-11-01', sourceVersion: 'v' }))
+    const from = performance.now()
+    const a = await addBackup(other, b, true)
+    expect(a.progress + a.newer.progress).toBe(1)
+    expect(performance.now() - from).toBeLessThan(8000)
+  }, 60_000)
+
+  it('refuses settings named after what every object has, without refusing the backup', async () => {
+    const b = await makeBackup(db)
+    b.tables.settings = [{ key: 'meaningProvider', value: 'toString' }, { key: 'meaningModels', value: { constructor: 'x' } }, { key: 'textScale', value: 1.1 }]
+    expect((await addBackup(other, b)).settings).toBe(1)
+    expect((await other.settings.toArray()).map(r => r.key)).toEqual(['textScale'])
   })
 })
