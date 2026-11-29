@@ -15,7 +15,7 @@ Two of a person's own devices, both open at the same time, bring each other up t
 
 - **The relay must not be able to read what passes through it**, nor write any of it, or who used it, to disk.
 - **A person must not be joined to a stranger**, by a wrong digit or on purpose.
-- **Nothing is sent before both have said the numbers match**, and nothing is changed before Add.
+- **A device sends nothing before the person at it has said the numbers match**, and nothing is changed before Add. (The relay could answer for the other device, so one wrong Yes is enough to send that device's work to somebody in between. Compare both screens before pressing on either.)
 - **API keys and permissions are never sent.** What is sent is exactly a `.utenat` backup.
 - **What arrives is trusted no more than a file from anyone.** It goes through the same checks.
 
@@ -30,7 +30,7 @@ Six digits cannot be a secret: they can be guessed. So they are only a meeting p
 | 3 | Sends its public key and bytes | Checks them against the promise, and stops if they differ |
 | 4 | Both work out the shared secret (ECDH), and from it and everything said so far (HKDF-SHA-256): a key for each direction, and the six-digit number shown | the same |
 
-**Why the promise in step 1.** Without it, somebody in between could try keys until the two numbers happened to agree. With it they must commit before seeing anything, and have one chance in a million, once, with two people looking at the screen.
+**Why the promise in step 1.** Without it, somebody in between could try keys until the two numbers happened to agree. With it they must commit before seeing anything, and have one chance in a million each time. They can learn the two numbers first and cut the link when they differ, and so try again whenever the person does; a link cut after something joined says so.
 
 After both say Yes, each sends the backup in pieces, each sealed with AES-256-GCM under that direction's key. A piece carries its place in the order and whether it is the last, so none can be dropped, repeated, reordered, or cut off without its being noticed. A failure at any step ends the link; there is no "continue anyway". Keys are made anew for every link, cannot be exported, and go when the page does.
 
@@ -66,7 +66,7 @@ A person's own texts, which may be in copyright, pass through the server **encry
 - **Backup**, a new shelf above Open a backup: **Link a device**, with "Show a code" and "Type a code".
 - The code is shown large, in two groups of three, and read out by a screen reader as digits. The box takes digits with a number pad, and paste.
 - Time is never short without a way round it: a code can be renewed, and nothing is lost by its running out (WCAG 2.2.1).
-- The second number: large, with **They match** and **They do not match**, neither chosen beforehand. Not matching ends the link and says plainly that nothing was sent.
+- The second number: large, with **They do not match** and **They match**, neither chosen beforehand, and neither working for the first second and a half, so that a press meant for what was there before does nothing. Not matching ends the link and says plainly that nothing was sent.
 - While sending: how much has gone, and **Stop**. The page asks the phone to stay awake; if the phone sleeps, the link ends and says so.
 - Then the list of what would be added, and **Add**. Each device decides for itself.
 - **It works in Safari and in the Home Screen app,** each of which is a device of its own here. The two on one phone can be linked too, by switching between them, if the phone keeps both open; that is to be tried on a real one.

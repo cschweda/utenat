@@ -2,6 +2,117 @@
   "_about": "Every security audit of Utenat and what was done about each finding, newest first. The single source for the Security page (/security) and the README's Security section (written by `pnpm security-readme`; a test fails if the README is out of date). Add a new audit at the top; never edit or remove an old one, except to update a finding's status.",
   "audits": [
     {
+      "id": "2026-11-29-link-review",
+      "date": "2026-11-29",
+      "title": "Linking two devices, before it is switched on",
+      "method": "Two independent reviews, and an automated one. The encryption and screens were attacked in real browsers against a hostile relay. The relay and its nginx settings were reviewed by reading only: the reviewer was stopped before testing. What was found was then tested here.",
+      "scope": "core/link.ts, app/utils/linkCarrier.ts, LinkDevice.vue, relay/, the /link/ block of nginx, and app/storage/backup.ts.",
+      "summary": "No way was found past the number both people compare. Found and fixed before linking was ever switched on: a press meant for Cancel could have accepted a stranger, and one device could have used up the relay. Four findings were in adding a backup, which was already on the site.",
+      "findings": [
+        {
+          "id": "K1",
+          "severity": "high",
+          "title": "A press meant for Cancel could accept a stranger",
+          "issue": "The screen changed under the pointer, with \"They match\" partly where Cancel had been.",
+          "fix": "The answers do nothing for a second and a half, and \"They do not match\" comes first.",
+          "status": "fixed"
+        },
+        {
+          "id": "K2",
+          "severity": "high",
+          "title": "One device could use up the relay’s memory allowance",
+          "issue": "It could take piece after piece without reading any.",
+          "fix": "One delivery at a time, each with a deadline, dropped when the link ends.",
+          "status": "fixed"
+        },
+        {
+          "id": "K3",
+          "severity": "high",
+          "title": "One address could take most links, or most connections",
+          "issue": "Only the rate of new links was limited.",
+          "fix": "Limits on open links and waiting requests for each address, and a lower total.",
+          "status": "fixed"
+        },
+        {
+          "id": "K4",
+          "severity": "medium",
+          "title": "\"Nothing was sent\" could be false",
+          "issue": "It spoke for both devices, and knew only about one.",
+          "fix": "It speaks for its own device, and says what may have happened on the other.",
+          "status": "fixed"
+        },
+        {
+          "id": "K5",
+          "severity": "medium",
+          "title": "An answer from a hostile relay could be endless, and Stop did not stop it",
+          "issue": "The time limit ended when the answer began.",
+          "fix": "Answers are read no further than a piece can be; Stop and the limit hold throughout.",
+          "status": "fixed"
+        },
+        {
+          "id": "K6",
+          "severity": "medium",
+          "title": "Screens that could not be left, or came back dead",
+          "issue": "The list waited on the other device, and a page shown again had no link behind it.",
+          "fix": "Declining always works; leaving a page ends its link on the screen too.",
+          "status": "fixed"
+        },
+        {
+          "id": "K7",
+          "severity": "medium",
+          "title": "Adding a backup did not list everything it added",
+          "issue": "Beats, stress marks, settings, and progress without results were added unlisted, and \"everything is here already\" could be said of them.",
+          "fix": "All are counted and listed. This was on the site.",
+          "status": "fixed"
+        },
+        {
+          "id": "K8",
+          "severity": "low",
+          "title": "An empty, newer note in a file could take the place of a note here",
+          "issue": "The newer was kept, whatever it held.",
+          "fix": "An empty note replaces nothing, and the list says when words here are replaced. This was on the site.",
+          "status": "fixed"
+        },
+        {
+          "id": "K9",
+          "severity": "low",
+          "title": "A large or tampered backup could stall the page",
+          "issue": "Histories were copied again for every result, and a line’s progress could be given many times.",
+          "fix": "Neither is so. This was on the site.",
+          "status": "fixed"
+        },
+        {
+          "id": "K10",
+          "severity": "low",
+          "title": "Settings named after what every object has passed their checks, or refused the whole backup",
+          "issue": "Names were looked up as inherited ones too.",
+          "fix": "Only the app’s own names are. This was on the site.",
+          "status": "fixed"
+        },
+        {
+          "id": "K11",
+          "severity": "medium",
+          "title": "Wrong codes could lock everyone out from few addresses",
+          "issue": "They were counted by a small part of an IPv6 network, and all limits came back at once.",
+          "fix": "Counted by the whole /48, and fading. Somebody with many networks could still block linking for a time; nothing else is affected.",
+          "status": "mitigated"
+        },
+        {
+          "id": "K12",
+          "severity": "low",
+          "title": "Smaller ones in the relay and the screens",
+          "issue": "Parts of a piece that cost more than was counted; a refusal that could break a good link; a page that asked without rest; a link cut by somebody in between that looked like a code running out; adding and leaving at once.",
+          "fix": "All fixed.",
+          "status": "fixed"
+        }
+      ],
+      "verified": [
+        "Key agreement, keys, nonces, and the order of pieces: a hostile relay that swaps keys, drops, repeats, reorders, alters, cuts off, or replays is refused, or the numbers differ.",
+        "The main attacks on the screens, and those on backups and the relay’s memory, are now tests: they fail on the code as reviewed, and pass in Chrome’s engine and, for linking, Safari’s.",
+        "Not yet checked: nginx on the server, and a real phone. Linking stays off until they are."
+      ]
+    },
+    {
       "id": "2026-11-29-merge-review-2",
       "date": "2026-11-29",
       "title": "Merging backups, second review",

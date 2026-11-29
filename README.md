@@ -99,7 +99,35 @@ pnpm convert      # rebuild libraries/shakespeare from the Folger XML
 <!-- security-audits:start (written by `pnpm security-readme` from security/audits.json; do not edit by hand) -->
 Every security audit and what was done about each finding is kept in `security/audits.json` and shown on the site's [Security page](https://utenat.com/security).
 
-### Latest: Merging backups, second review, 2026-11-29 (3 fixed)
+### Latest: Linking two devices, before it is switched on, 2026-11-29 (11 fixed, 1 mitigated)
+
+No way was found past the number both people compare. Found and fixed before linking was ever switched on: a press meant for Cancel could have accepted a stranger, and one device could have used up the relay. Four findings were in adding a backup, which was already on the site.
+
+*Method:* Two independent reviews, and an automated one. The encryption and screens were attacked in real browsers against a hostile relay. The relay and its nginx settings were reviewed by reading only: the reviewer was stopped before testing. What was found was then tested here. *Scope:* core/link.ts, app/utils/linkCarrier.ts, LinkDevice.vue, relay/, the /link/ block of nginx, and app/storage/backup.ts.
+
+| | Severity | Issue | Fix | Status |
+| --- | --- | --- | --- | --- |
+| K1 | high | **A press meant for Cancel could accept a stranger** The screen changed under the pointer, with "They match" partly where Cancel had been. | The answers do nothing for a second and a half, and "They do not match" comes first. | fixed |
+| K2 | high | **One device could use up the relay’s memory allowance** It could take piece after piece without reading any. | One delivery at a time, each with a deadline, dropped when the link ends. | fixed |
+| K3 | high | **One address could take most links, or most connections** Only the rate of new links was limited. | Limits on open links and waiting requests for each address, and a lower total. | fixed |
+| K4 | medium | **"Nothing was sent" could be false** It spoke for both devices, and knew only about one. | It speaks for its own device, and says what may have happened on the other. | fixed |
+| K5 | medium | **An answer from a hostile relay could be endless, and Stop did not stop it** The time limit ended when the answer began. | Answers are read no further than a piece can be; Stop and the limit hold throughout. | fixed |
+| K6 | medium | **Screens that could not be left, or came back dead** The list waited on the other device, and a page shown again had no link behind it. | Declining always works; leaving a page ends its link on the screen too. | fixed |
+| K7 | medium | **Adding a backup did not list everything it added** Beats, stress marks, settings, and progress without results were added unlisted, and "everything is here already" could be said of them. | All are counted and listed. This was on the site. | fixed |
+| K8 | low | **An empty, newer note in a file could take the place of a note here** The newer was kept, whatever it held. | An empty note replaces nothing, and the list says when words here are replaced. This was on the site. | fixed |
+| K9 | low | **A large or tampered backup could stall the page** Histories were copied again for every result, and a line’s progress could be given many times. | Neither is so. This was on the site. | fixed |
+| K10 | low | **Settings named after what every object has passed their checks, or refused the whole backup** Names were looked up as inherited ones too. | Only the app’s own names are. This was on the site. | fixed |
+| K11 | medium | **Wrong codes could lock everyone out from few addresses** They were counted by a small part of an IPv6 network, and all limits came back at once. | Counted by the whole /48, and fading. Somebody with many networks could still block linking for a time; nothing else is affected. | mitigated |
+| K12 | low | **Smaller ones in the relay and the screens** Parts of a piece that cost more than was counted; a refusal that could break a good link; a page that asked without rest; a link cut by somebody in between that looked like a code running out; adding and leaving at once. | All fixed. | fixed |
+
+*Checked and held up:*
+
+- Key agreement, keys, nonces, and the order of pieces: a hostile relay that swaps keys, drops, repeats, reorders, alters, cuts off, or replays is refused, or the numbers differ.
+- The main attacks on the screens, and those on backups and the relay’s memory, are now tests: they fail on the code as reviewed, and pass in Chrome’s engine and, for linking, Safari’s.
+- Not yet checked: nginx on the server, and a real phone. Linking stays off until they are.
+
+<details>
+<summary><strong>Merging backups, second review, 2026-11-29</strong> (3 fixed)</summary>
 
 Three findings: one fix had a gap, and two guarded adding a backup but not restoring one. Both now use the same checks. All fixed the same day.
 
@@ -116,6 +144,8 @@ Three findings: one fix had a gap, and two guarded adding a backup but not resto
 - Nothing the app can make is refused: thousands of random texts, scripts, and screenplays, edited again and again, all pass. (This found two bugs in reading scripts, also fixed.)
 - A file built to be slow to check is refused or read in good time.
 - The damaged-file runs of the first review pass again.
+
+</details>
 
 <details>
 <summary><strong>Merging backups review, 2026-11-29</strong> (5 fixed)</summary>

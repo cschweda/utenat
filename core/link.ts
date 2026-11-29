@@ -10,7 +10,7 @@ export interface Carrier {
   end(): void
 }
 
-export type LinkFault = 'ended' | 'gone' | 'unsafe' | 'stopped' | 'too-large' | 'unavailable' | 'code' | 'busy'
+export type LinkFault = 'ended' | 'cut' | 'gone' | 'unsafe' | 'stopped' | 'too-large' | 'unavailable' | 'code' | 'busy'
 export class LinkError extends Error {
   fault: LinkFault
   constructor(fault: LinkFault) {
@@ -92,7 +92,7 @@ export class Met {
   #in: Seal
   #limits: LinkLimits
   #yes?: Promise<void>
-  #agreed = false
+  #agreed?: Promise<void>
 
   constructor(carrier: Carrier, number: string, out: Seal, inn: Seal, limits: LinkLimits) {
     this.#carrier = carrier
@@ -117,9 +117,11 @@ export class Met {
   }
 
   /** The person here said the numbers match. Resolves when the person there has too. */
-  async agree(): Promise<void> {
-    if (this.#agreed) return
-    this.#agreed = true
+  agree(): Promise<void> {
+    return this.#agreed ??= this.#agree()
+  }
+
+  async #agree(): Promise<void> {
     try {
       await this.#carrier.send(await this.#out.seal(YES))
       await this.#yes
@@ -218,6 +220,8 @@ export class Met {
  * somebody in between has one guess at the number, not as many as they like.
  */
 export async function meet(carrier: Carrier, first: boolean, limits: LinkLimits): Promise<Met> {
+  // Whether anyone has joined: a link cut after that is not a code that ran out.
+  let joined = !first
   try {
     const pair = await subtle().generateKey({ name: 'ECDH', namedCurve: 'P-256' }, false, ['deriveBits']) as CryptoKeyPair
     const mine = join(new Uint8Array(await subtle().exportKey('raw', pair.publicKey)), globalThis.crypto.getRandomValues(new Uint8Array(NONCE)))
@@ -227,6 +231,7 @@ export async function meet(carrier: Carrier, first: boolean, limits: LinkLimits)
       promise = await sha256(VERSION, mine)
       await carrier.send(promise)
       theirs = own(await carrier.take())
+      joined = true
       if (theirs.length !== HELLO) throw new LinkError('unsafe')
       await carrier.send(mine)
     }
@@ -258,6 +263,6 @@ export async function meet(carrier: Carrier, first: boolean, limits: LinkLimits)
   }
   catch (e) {
     carrier.end()
-    throw e
+    throw joined && e instanceof LinkError && e.fault === 'ended' ? new LinkError('cut') : e
   }
 }

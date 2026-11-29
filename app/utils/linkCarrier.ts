@@ -5,7 +5,35 @@ import type { Carrier } from '~~/core/link'
 // How a link's pieces travel: plain requests to the relay on this site (relay/relay.ts).
 const TYPE = 'application/octet-stream'
 
-async function post(path: string, body: BodyInit, link: string | undefined, signal: AbortSignal): Promise<Response> {
+/** An answer, read whole: none is larger than a piece and its seal. */
+interface Answer { status: number, type: string | null, body: Uint8Array<ArrayBuffer> }
+const MOST = utenat.link.pieceBytes + 17
+
+/** Reads a body, and no further than it may go: a hostile relay can send without end. */
+async function read(r: Response): Promise<Uint8Array<ArrayBuffer>> {
+  const reader = r.body?.getReader()
+  const parts: Uint8Array[] = []
+  let n = 0
+  while (reader) {
+    const { done, value } = await reader.read()
+    if (done) break
+    n += value.length
+    if (n > MOST) {
+      reader.cancel().catch(() => {})
+      throw new LinkError('unsafe')
+    }
+    parts.push(value)
+  }
+  const all = new Uint8Array(n)
+  let at = 0
+  for (const p of parts) {
+    all.set(p, at)
+    at += p.length
+  }
+  return all
+}
+
+async function post(path: string, body: BodyInit, link: string | undefined, signal: AbortSignal): Promise<Answer> {
   // One signal for both reasons to stop; AbortSignal.any is too new for some phones.
   const c = new AbortController()
   const stop = () => c.abort()
@@ -13,9 +41,12 @@ async function post(path: string, body: BodyInit, link: string | undefined, sign
   signal.addEventListener('abort', stop)
   if (signal.aborted) stop()
   try {
-    return await fetch(`/link/${path}`, { method: 'POST', body, signal: c.signal, headers: { 'Content-Type': TYPE, ...(link ? { 'X-Link': link } : {}) }, cache: 'no-store', credentials: 'omit', redirect: 'error', referrerPolicy: 'same-origin' })
+    const r = await fetch(`/link/${path}`, { method: 'POST', body, signal: c.signal, headers: { 'Content-Type': TYPE, ...(link ? { 'X-Link': link } : {}) }, cache: 'no-store', credentials: 'omit', redirect: 'error', referrerPolicy: 'same-origin' })
+    // The time limit and Stop hold until all of it is here.
+    return { status: r.status, type: r.headers.get('Content-Type'), body: await read(r) }
   }
-  catch {
+  catch (e) {
+    if (e instanceof LinkError) throw e
     throw new LinkError(signal.aborted ? 'stopped' : link ? 'gone' : 'unavailable')
   }
   finally {
@@ -44,15 +75,15 @@ function carrier(link: string): Carrier {
     async take() {
       for (;;) {
         if (over) throw new LinkError('stopped')
+        const asked = Date.now()
         const r = await post('take', '', link, stop.signal)
-        if (r.status === 204) continue
+        if (r.status === 204) {
+          // It waits before saying there is nothing; one that does not is not asked again at once.
+          if (Date.now() - asked < 1000) await new Promise(done => setTimeout(done, 1000))
+          continue
+        }
         if (r.status !== 200) refuse(r.status)
-        try {
-          return new Uint8Array(await r.arrayBuffer())
-        }
-        catch {
-          throw new LinkError(stop.signal.aborted ? 'stopped' : 'gone')
-        }
+        return r.body
       }
     },
     end() {
@@ -66,11 +97,17 @@ function carrier(link: string): Carrier {
 }
 
 /** What the relay said, if it is the relay: anything else on the address means there is none. */
-async function said(r: Response): Promise<Record<string, unknown>> {
+async function said(r: Answer): Promise<Record<string, unknown>> {
   if (r.status === 429) throw new LinkError('busy')
-  if (r.status === 404 && r.headers.get('Content-Type') === TYPE) throw new LinkError('code')
-  if (r.status !== 200 || r.headers.get('Content-Type') !== 'application/json') throw new LinkError('unavailable')
-  const j = await r.json().catch(() => undefined) as Record<string, unknown> | undefined
+  if (r.status === 404 && r.type === TYPE) throw new LinkError('code')
+  if (r.status !== 200 || r.type !== 'application/json') throw new LinkError('unavailable')
+  let j: Record<string, unknown> | undefined
+  try {
+    j = JSON.parse(new TextDecoder().decode(r.body))
+  }
+  catch {
+    throw new LinkError('unavailable')
+  }
   if (!j || typeof j.link !== 'string' || !/^[\w-]{22}\.[\w-]{43}$/.test(j.link)) throw new LinkError('unavailable')
   return j
 }

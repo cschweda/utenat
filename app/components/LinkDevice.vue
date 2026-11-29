@@ -12,7 +12,7 @@ import type { Added, Backup } from '~/storage/backup'
 const emit = defineEmits<{ added: [message: string] }>()
 const { effects, left } = addedWords
 
-type State = 'idle' | 'asking' | 'code' | 'typing' | 'joining' | 'compare' | 'waiting' | 'passing' | 'review'
+type State = 'idle' | 'asking' | 'code' | 'typing' | 'joining' | 'compare' | 'waiting' | 'passing' | 'review' | 'adding'
 const state = ref<State>('idle')
 const code = ref('')
 const typed = ref('')
@@ -22,6 +22,10 @@ const problem = ref('')
 const progress = ref<Progress>()
 const trial = shallowRef<Added>()
 const delivered = ref<'asking' | 'yes' | 'unknown'>('asking')
+/** The screen can change under a hand about to press: the answers wait until it can be read. */
+const armed = ref(false)
+/** The other device has had long enough to say it has everything. */
+const waited = ref(false)
 const box = ref<HTMLElement>()
 
 // Not reactive: keys and rows stay plain objects.
@@ -37,7 +41,7 @@ let awake: WakeLockSentinel | undefined
 async function go(s: State) {
   state.value = s
   await nextTick()
-  box.value?.focus()
+  ;(box.value?.querySelector<HTMLElement>('h3') ?? box.value)?.focus()
 }
 
 const SAFE = 'Nothing was changed on this device.'
@@ -48,6 +52,7 @@ function explain(f: LinkFault | undefined): string {
     case 'unavailable': return 'Linking is not available just now. Everything else works as before, and a backup file does the same job.'
     case 'unsafe': return `What arrived was not what the other device sent, so the link was ended. ${SAFE}`
     case 'too-large': return `There is more than a link can carry. Use a backup file instead. ${SAFE}`
+    case 'cut': return 'Something joined with your code, and then the link was cut before there was a number to compare. If that was not you, someone may be interfering: use a backup file instead. Nothing was sent.'
     case 'ended':
       if (state.value === 'code') return 'The code ran out. Show a new one whenever you are ready.'
       return `The other device ended the link, or it ran out of time. ${SAFE}`
@@ -77,6 +82,7 @@ async function over(message: string, bad = false) {
 async function fail(e: unknown, mine: number) {
   if (mine !== turn) return
   const f = e instanceof LinkError ? e.fault : undefined
+  if (!f && !(e instanceof BackupError)) return over(`Something went wrong on this device, such as too little space or memory. ${SAFE}`, true)
   debugLog('backup', `Link ended (${f ?? (e as Error)?.name})`)
   if (f === 'code' || (f === 'busy' && !first)) {
     problem.value = explain(f)
@@ -143,14 +149,19 @@ async function compare(mine: number) {
   met = m
   number.value = m.number
   m.othersYes.catch(e => fail(e, mine))
+  armed.value = false
   await go('compare')
+  setTimeout(() => {
+    if (mine === turn) armed.value = true
+  }, 1500)
 }
 function differ() {
-  over('The link was ended. Nothing was sent, and nothing was changed. Try again with a new code; if the numbers differ again, use a backup file instead.')
+  over('The link was ended. This device sent nothing, and nothing was changed on it. If you pressed They match on the other, its work may have gone to someone else. If the numbers differ again, use a backup file instead.')
 }
 async function agree() {
   const mine = turn
-  const m = met!
+  const m = met
+  if (!m || state.value !== 'compare' || !armed.value) return
   navigator.wakeLock?.request('screen').then((l) => {
     if (mine === turn) awake = l
     else l.release().catch(() => {})
@@ -159,6 +170,7 @@ async function agree() {
   try {
     await m.agree()
     if (mine !== turn) return
+    waited.value = false
     await go('passing')
     const db = useDb()
     const bytes = new TextEncoder().encode(JSON.stringify(await makeBackup(db)))
@@ -166,6 +178,9 @@ async function agree() {
     const got = await m.exchange(bytes, p => (mine === turn ? (progress.value = p) : undefined))
     // The other may still be taking its last pieces, so this goes on while the list is shown.
     delivered.value = 'asking'
+    setTimeout(() => {
+      if (mine === turn) waited.value = true
+    }, 20_000)
     m.finish(first).then(() => {
       if (mine !== turn) return
       delivered.value = 'yes'
@@ -174,7 +189,8 @@ async function agree() {
     }, () => {
       if (mine === turn) delivered.value = 'unknown'
     })
-    const b = parseBackup(new TextDecoder('utf-8', { fatal: true }).decode(got))
+    // Bytes that are not text become marks no backup has, and are refused as unreadable.
+    const b = parseBackup(new TextDecoder().decode(got))
     const t = await addBackup(db, b, true)
     if (mine !== turn) return
     awake?.release().catch(() => {})
@@ -184,7 +200,7 @@ async function agree() {
     await go('review')
   }
   catch (e) {
-    await fail(e instanceof TypeError ? new BackupError() : e, mine)
+    await fail(e, mine)
   }
 }
 async function add() {
@@ -192,10 +208,11 @@ async function add() {
   const mine = turn
   if (!b) return
   pending = undefined
+  state.value = 'adding'
   try {
     const a = await addBackup(useDb(), b)
     const what = effects(a)
-    emit('added', `${what.length ? `Added: ${what.join('; ')}. Nothing was removed.` : 'Everything on the other device is here already. Nothing was changed.'}${left(a, 'on the other device')}`)
+    emit('added', `${what.length ? `Added: ${what.join('; ')}. Nothing else was changed.` : 'Everything on the other device is here already. Nothing was changed.'}${left(a, 'on the other device')}`)
   }
   catch (e) {
     debugLog('backup', 'Adding from a link failed', { error: String(e) })
@@ -211,9 +228,18 @@ const percent = computed(() => {
 })
 const size = (n: number) => n < 1e6 ? `${Math.max(1, Math.round(n / 1000)).toLocaleString()} KB` : `${(n / 1e6).toFixed(1)} MB`
 
-onMounted(() => addEventListener('pagehide', clear))
+/** A page that is left may be shown again as it was: without the link, which is over. */
+function leave() {
+  if (state.value === 'idle' || state.value === 'adding') return
+  clear()
+  state.value = 'idle'
+  said.value = ''
+  problem.value = `The link ended when this page was left. ${SAFE}`
+}
+onMounted(() => addEventListener('pagehide', leave))
+onBeforeRouteLeave(() => state.value !== 'adding')
 onBeforeUnmount(() => {
-  removeEventListener('pagehide', clear)
+  removeEventListener('pagehide', leave)
   clear()
 })
 </script>
@@ -228,7 +254,10 @@ onBeforeUnmount(() => {
       <button type="button" class="plain" @click="type">Type a code</button>
     </div>
 
-    <p v-else-if="state === 'asking'" role="status">Getting a code…</p>
+    <template v-else-if="state === 'asking'">
+      <p>Getting a code…</p>
+      <button type="button" class="plain" @click="over('Canceled. Nothing was sent.')">Cancel</button>
+    </template>
 
     <template v-else-if="state === 'code'">
       <p>On your other device, open Backup, press <strong>Type a code</strong>, and type:</p>
@@ -247,12 +276,12 @@ onBeforeUnmount(() => {
     </form>
 
     <template v-else-if="state === 'compare'">
-      <h3>Does your other device show this same number?</h3>
-      <p class="big"><span aria-hidden="true">{{ spaced(number) }}</span><span class="sr-only">{{ digits(number) }}</span></p>
-      <p>Look at both screens. If the other shows a different number, an error, or nothing, they do not match, and someone else may have typed your code.</p>
+      <h3 tabindex="-1" aria-describedby="link-number">Does your other device show this same number?</h3>
+      <p id="link-number" class="big"><span aria-hidden="true">{{ spaced(number) }}</span><span class="sr-only">{{ digits(number) }}</span></p>
+      <p><strong>Look at both screens before pressing anything on either.</strong> If the other shows a different number, an error, or nothing, they do not match, and someone else may have typed your code.</p>
       <div class="row">
-        <button type="button" class="plain" @click="agree">They match</button>
-        <button type="button" class="plain" @click="differ">They do not match</button>
+        <button type="button" class="plain" :disabled="!armed" @click="differ">They do not match</button>
+        <button type="button" class="plain" :disabled="!armed" @click="agree">They match</button>
       </div>
     </template>
 
@@ -271,26 +300,29 @@ onBeforeUnmount(() => {
 
     <template v-else-if="state === 'review' && trial">
       <template v-if="effects(trial).length">
-        <h3>Adding from your other device would bring:</h3>
+        <h3 tabindex="-1">Adding from your other device would bring:</h3>
         <ul class="effects"><li v-for="x in effects(trial)" :key="x">{{ x }}</li></ul>
       </template>
-      <h3 v-else>Everything on your other device is here already.</h3>
+      <h3 v-else tabindex="-1">Everything on your other device is here already.</h3>
       <p v-if="left(trial, 'on the other device')">{{ left(trial, 'on the other device') }}</p>
-      <p>Nothing is removed. A line drilled on both keeps what happened on both.</p>
+      <p>Nothing else is changed or removed. A line drilled on both keeps what happened on both.</p>
       <div class="row">
-        <button v-if="effects(trial).length" type="button" class="primary" :disabled="delivered === 'asking'" @click="add">Add</button>
-        <button type="button" class="plain" :disabled="delivered === 'asking'" @click="over('Done. Nothing was changed on this device.')">{{ effects(trial).length ? 'Do not add' : 'Done' }}</button>
+        <button v-if="effects(trial).length" type="button" class="primary" :disabled="delivered === 'asking' && !waited" @click="add">Add</button>
+        <button type="button" class="plain" @click="over('Done. Nothing was changed on this device.')">{{ effects(trial).length ? 'Do not add' : 'Done' }}</button>
       </div>
-      <p class="small" role="status">{{ delivered === 'yes' ? 'Your other device has received everything from this one.' : delivered === 'unknown' ? 'It is not known whether your other device received everything. If it did not, link them again.' : 'Waiting for your other device to finish receiving…' }}</p>
+      <p class="small" role="status">{{ delivered === 'yes' ? 'Your other device has received everything from this one.' : delivered === 'unknown' ? 'It is not known whether your other device received everything. If it did not, link them again.' : 'Your other device is still receiving. Leaving now may stop it.' }}</p>
     </template>
 
+    <p v-else-if="state === 'adding'">Adding…</p>
+
     <p v-if="problem" id="link-problem" class="note" role="alert">{{ problem }}</p>
-    <p v-if="said" class="note" role="status">{{ said }}</p>
+    <p class="note" role="status">{{ said }}</p>
   </div>
 </template>
 
 <style scoped>
 p, h3 { margin: 0; }
+h3:focus { outline: none; }
 h3 { font-size: 20px; font-weight: 800; }
 .link, .col { display: flex; flex-direction: column; gap: var(--s3); align-items: flex-start; width: 100%; }
 .row { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: center; }

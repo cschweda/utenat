@@ -259,3 +259,31 @@ it('a device that lies about its size is refused', async () => {
     }
   }
 })
+
+it('a link cut after something joined is not taken for a code that ran out', async () => {
+  const w = wire()
+  const p = meet(w.a, true, limits)
+  p.catch(() => {})
+  await w.b.take()
+  // A's key cannot be handed over once the hello has come: cut there.
+  const send = w.a.send
+  w.a.send = async (x) => {
+    w.end()
+    return send(x)
+  }
+  await w.b.send(bytes(81))
+  await expect(p).rejects.toMatchObject({ fault: 'cut' })
+  const v = wire()
+  const q = meet(v.a, true, limits)
+  q.catch(() => {})
+  await new Promise(r => setTimeout(r, 10))
+  v.end()
+  await expect(q).rejects.toMatchObject({ fault: 'ended' })
+})
+
+it('agreeing twice is agreeing once', async () => {
+  const w = wire()
+  const [a, b] = await meetBoth(w)
+  await Promise.all([a.agree(), a.agree(), b.agree()])
+  expect(w.log.length).toBe(5)
+})

@@ -84,7 +84,7 @@ test('a backup is added to what is here, removing nothing; a second time adds no
   await expect(other.locator('.effects')).toHaveText('1 new text')
   await expectNoAxeViolations(other)
   await other.getByRole('button', { name: 'Add from this file' }).click()
-  await expect(other.getByRole('status').filter({ hasText: 'Added: 1 new text' })).toContainText('Nothing was removed.')
+  await expect(other.getByRole('status').filter({ hasText: 'Added: 1 new text' })).toContainText('Nothing else was changed.')
   await other.goto('/')
   for (const t of ['From the file', 'Already here']) await expect(other.getByRole('link', { name: t })).toBeVisible()
   await other.goto('/backup')

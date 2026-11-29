@@ -4,6 +4,10 @@ All notable changes to Utenat are recorded here. The format follows [Keep a Chan
 
 ## [Unreleased]
 
+### Fixed
+
+- **Adding a backup lists everything it adds**: beats, stress marks, settings, and progress were added without being listed, and the page could say everything was here already. An empty note in a file no longer takes the place of one with words in it. (Security record K7–K10.)
+
 ### Added
 
 - **Linking two devices with a code**: built, and switched off (`linkOff: true`) until it has been reviewed and tried. A relay that keeps everything in memory (`relay/`), the cryptography with nothing but WebCrypto (`core/link.ts`), and the screens on Backup. The design is `docs/LINK.md`.
