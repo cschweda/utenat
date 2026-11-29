@@ -6,6 +6,7 @@ All notable changes to Utenat are recorded here. The format follows [Keep a Chan
 
 ### Added
 
+- **Your own texts** (phase 5). **Scripts:** names that begin speeches are found, shown to be corrected, and become speakers; words in brackets become stage directions. **Editing:** Edit this text, from its page; every word you leave keeps its passages, notes, recordings, and progress, and anything an edit would delete is listed before it is saved. **Layout:** blank lines and indentation are kept, and what you typed is kept exactly (a saved .txt is byte for byte what you typed). Texts added before this have no blank lines to show; paste them again with Edit.
 - **Backups are .utenat files.** Older .json ones still open. **Add from this file** brings in what is missing and changes nothing you have; replacing everything now warns what will be deleted and offers to save it first. The theme is in the file; API keys and permissions never are.
 - **Compare** (phase 5, Record and compare). A passage's new mode: say it from memory with the text hidden, then listen with the text scrolling alongside. The line shown is an estimate, put right with Line back and Line on. The recording is kept only until you leave the page, unless you save it as a file.
 - **Save your own texts as files.** One as a plain .txt from its page, or all of them in a .zip from the library or Backup; on Add a text, what you have typed can be saved before it is added. A saved file can be added again with its title and author, and replaces nothing.

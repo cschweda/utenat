@@ -9,6 +9,7 @@
 import Dexie from 'dexie'
 import type { Table } from 'dexie'
 import type { Day, Result } from '../../core/scheduler.ts'
+import type { ScriptOptions } from '../../core/script.ts'
 import type { WorkFile } from '../../core/schema.ts'
 
 export const DB_NAME = 'utenat'
@@ -26,6 +27,13 @@ export interface TextRow {
   author: string
   created: string
   file: WorkFile
+  // Not indexed, so adding them needed no schema version; absent from texts added before.
+  /** Exactly what was typed or uploaded. */
+  raw?: string
+  /** How it is read as a script, if it is one. */
+  script?: ScriptOptions
+  /** The next word id number never used in this text, once it has been edited. */
+  nextId?: number
 }
 
 /** A range to learn. */

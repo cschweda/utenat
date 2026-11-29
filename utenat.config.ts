@@ -899,6 +899,8 @@ const config = {
     proseLineLength: 100,
     /** [safe] The longest text accepted, in characters (about 40 pages). */
     maxLength: 200_000,
+    /** [safe] The most rows drawn in “How it will look”, when adding or editing a text. */
+    previewRows: 400,
   },
 
   // ---------------------------------------------------------------------------------

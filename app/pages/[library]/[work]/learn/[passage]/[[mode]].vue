@@ -446,7 +446,7 @@ const modeLabel = computed(() => modes.find(m => m.id === modeId.value)?.label ?
 
       <main class="text" :aria-busy="!work">
         <h1 class="sr-only">{{ passage?.title }}: {{ modeLabel }}</h1>
-        <p v-if="sourceChanged" class="note">The play's text has been updated since this passage was saved. Check that it still starts and ends where you meant.</p>
+        <p v-if="sourceChanged" class="note">The text has been changed since this passage was saved. Check that it still starts and ends where you meant.</p>
         <p v-if="!work" class="mono">Loading…</p>
         <p v-else-if="comparing && compareHidden" class="covered">The text is hidden. Say it from memory.</p>
         <SceneText v-else-if="!drillMode" :rows="rows" :speaking="comparing ? compareNow : recordingMode ? recordingNow : sayIt.speakingLines.value" :trouble="trouble" :notes="noteCounts" @menu="openMenu" @note="openNotesOn" />

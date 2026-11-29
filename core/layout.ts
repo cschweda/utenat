@@ -167,7 +167,7 @@ export function rangeRows(work: Work, from: number, to: number): Row[] {
     if (row.type === 'verse' && row.printed.kind === 'p' && !row.printed.inStage) {
       const speech = work.speechAt(row.from)
       const last = rows[rows.length - 1]
-      if (last?.type === 'prose' && last.speech === speech) last.lines.push(row.printed)
+      if (last?.type === 'prose' && last.speech === speech && !row.printed.stanza) last.lines.push(row.printed)
       else rows.push({ type: 'prose', speech, lines: [row.printed], from: row.from })
       continue
     }

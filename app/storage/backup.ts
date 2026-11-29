@@ -174,6 +174,13 @@ function checkedTables(b: Backup): Backup['tables'] {
     && typeof r.updated === 'string') as Backup['tables']['scansion']
   tables.settings = (tables.settings as { key?: unknown, value?: unknown }[]).filter(r =>
     typeof r?.key === 'string' && Object.hasOwn(RESTORABLE, r.key) && RESTORABLE[r.key]!(r.value)) as Backup['tables']['settings']
+  // What a text keeps beside its work: only in the shape the app writes.
+  for (const row of tables.texts as Partial<TextRow>[]) {
+    if (typeof row?.raw !== 'string' || row.raw.length > utenat.mine.maxLength) delete row?.raw
+    const sc = row?.script as { names?: unknown, stage?: unknown } | undefined
+    if (sc !== undefined && !(sc && Array.isArray(sc.names) && sc.names.length <= 1000 && sc.names.every(n => typeof n === 'string' && n.length > 0 && n.length <= 80) && typeof sc.stage === 'boolean')) delete row.script
+    if (!Number.isSafeInteger(row?.nextId) || row.nextId! < 0 || row.nextId! > 1e11) delete row?.nextId
+  }
   // A text in the texts table is always your own, whatever the file claims: its work is
   // marked as yours, so nothing can pass it off as a bundled text (and around the
   // consent that guards sending your own texts to an AI provider).
@@ -236,9 +243,28 @@ export async function addBackup(db: UtenatDB, b: Backup): Promise<Added> {
         return false
       }
     })
-    // Your text here may have been edited since: a saved range needs its words to be in it.
+    // Your text here may have been edited, or both copies have been, apart: a saved range
+    // needs its words to be in it, and to be the same words.
+    const wordsOf = (x: TextRow) => {
+      const { id, text } = decodeTokens(x.file)
+      return new Map(id.map((w, i) => [w, text[i]!]))
+    }
     const ids = new Map<string, Set<string>>()
-    for (const x of await db.texts.toArray()) ids.set(`mine/${x.id}`, new Set(decodeTokens(x.file).id))
+    for (const x of await db.texts.toArray()) {
+      const theirs = (t.texts as TextRow[]).find(y => y?.id === x.id)
+      const ours = wordsOf(x)
+      let same = [...ours.keys()]
+      if (theirs && theirs.file?.work?.source?.sha256 !== x.file.work.source.sha256) {
+        try {
+          const other = wordsOf(theirs)
+          same = same.filter(w => other.get(w) === ours.get(w))
+        }
+        catch {
+          same = []
+        }
+      }
+      ids.set(`mine/${x.id}`, new Set(same))
+    }
     const known = (workId: unknown, ...words: unknown[]) => str(workId) && words.every(str)
       && (!workId.startsWith('mine/') || (ids.has(workId) && words.every(w => ids.get(workId)!.has(w as string))))
     out.passages = await add<PassageRow>('passages', t.passages, r => r.id, r => str(r.id) && str(r.title) && str(r.created) && known(r.workId, r.from, r.to))

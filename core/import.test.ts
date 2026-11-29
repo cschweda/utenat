@@ -64,3 +64,38 @@ describe('importing your own text', () => {
     expect(() => importText('x'.repeat(11), opts, { ...S, maxLength: 10 })).toThrow(/too long/)
   })
 })
+
+describe('blank lines and indentation', () => {
+  it('are kept as marks, and the words are the same', () => {
+    const w = make('One\n\n\n  Two\n      Three\n\nFour')
+    expect(w.file.marks.map(([k, a]) => [k, w.text(a, a)])).toEqual([['stanza', 'Two'], ['indent1', 'Two'], ['indent3', 'Three'], ['stanza', 'Four']])
+    expect(w.file.lines.map(l => w.text(l[3], l[4]))).toEqual(['One', 'Two', 'Three', 'Four'])
+  })
+  it('a text indented all over is at the margin', () => expect(make('    One\n    Two').file.marks).toEqual([]))
+  it('a sentence does not run over a paragraph break', () => {
+    const long = `${'and so on '.repeat(12)}without an end`
+    const w = make(`${long}\n\n${long}.`)
+    expect(w.file.units.length).toBe(2)
+  })
+})
+
+describe('a script', () => {
+  const raw = 'ANNA\nYou came.\n(She waits.)\nWell?\n\nBEN (low): I came. [beat] Yes.\n\nANNA. No.'
+  const w = loadWork(importText(raw, { ...opts, script: { names: ['ANNA', 'BEN'], stage: true } }, S))
+  it('has speeches by speaker, whose names are not words', () => {
+    expect(w.file.speeches.map(([s, a, b]) => [w.file.speakers[s]![1], w.text(a, b)])).toEqual([['ANNA', 'You came. Well?'], ['BEN', 'I came. Yes.'], ['ANNA', 'No.']])
+    expect(w.tokens.text).not.toContain('ANNA')
+  })
+  it('never drills a stage direction', () => {
+    const said = w.file.units.map(([a, b]) => w.text(a, b).replace(/\s+/g, ' ').trim())
+    expect(said).toEqual(['You came.', 'Well?', 'I came. Yes.', 'No.'])
+    expect(w.file.stage.map(([, , a, b, inl]) => [w.text(a, b, { keepStage: true }).trim(), inl])).toEqual([['(She waits.)', 0], ['(low)', 1], ['[beat]', 1]])
+  })
+  it('gives a new speech to a name that speaks twice running', () => {
+    const t = importText('ANNA: One.\nANNA: Two.', { ...opts, script: { names: ['ANNA'], stage: true } }, S)
+    expect([t.speakers.length, t.speeches.length]).toEqual([1, 2])
+  })
+  it('refuses one with nothing to say', () => {
+    expect(() => importText('ANNA\n(She goes.)', { ...opts, script: { names: ['ANNA'], stage: true } }, S)).toThrow(/Nothing in the text is spoken/)
+  })
+})

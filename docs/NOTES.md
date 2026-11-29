@@ -22,6 +22,7 @@ Decisions made and questions still open, so a new session can pick up where the 
 - Shared verse lines keep Folger's separate numbers, linked by prev and next (approved 2026-11-28).
 - Version stamp for source files: the header's edition number plus the file's SHA-256.
 - Folger's zip also contains code (XSL, CSS, images); only the `.xml` files are kept.
+- 2026-11-29: backups become .utenat files, with Add from this file and a warned replacement; My texts keep what was typed (`raw`), script options, and the next unused word id beside the work, none indexed, so no schema version; editing replaces the stored text, keeps the ids of words that stay, and never reuses an id. Approved by Chris.
 - 2026-11-28: Donne and Milton come forward to phase 1, milestone 9, as text without glosses, to test the model beyond Shakespeare.
 
 - Nuxt UI is kept for the parts where its accessibility work pays: menus, the line sheet, dialogs, selects. Buttons, rules, and the text column are small Meter components of our own, because the mockups are bespoke and restyling Nuxt UI's buttons would fight it.
@@ -74,8 +75,6 @@ Decisions made and questions still open, so a new session can pick up where the 
 - 
 ## Later
 
-- My texts: keep blank lines as stanza or paragraph breaks, and runs of spaces as indentation (milestone 7 drops both: layout, not wording).
-- My texts: several speakers in a pasted script (phase 5); editing a text after import (phase 5, as a new version).
 
 - Glosses and paraphrase for Donne and Milton (phase 8).
 - Lemmas from TEI Simple as a sidecar file for the phase 2 gloss.

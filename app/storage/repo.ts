@@ -3,6 +3,9 @@
 // persistent storage asked for on the first save) hold everywhere.
 
 import { fresh, isMemorized, review, today, troubleStep } from '../../core/scheduler.ts'
+import { planEdit } from '../../core/edit.ts'
+import type { Saved } from '../../core/edit.ts'
+import { loadWork } from '../../core/work.ts'
 import type { Day, Result, ReviewState } from '../../core/scheduler.ts'
 import type { StoredRange } from '../../core/ranges.ts'
 import utenat from '../../utenat.config.ts'
@@ -127,6 +130,57 @@ export async function listTexts(db: UtenatDB): Promise<Omit<TextRow, 'file'>[]> 
 /** Your texts with their content, oldest first. */
 export async function allTexts(db: UtenatDB): Promise<TextRow[]> {
   return (await db.texts.toArray()).sort((a, b) => a.created.localeCompare(b.created))
+}
+
+/** What is saved about one of your texts, as core/edit.ts reads it. */
+export async function savedAbout(db: UtenatDB, workId: string): Promise<Saved> {
+  const passages = await db.passages.where('workId').equals(workId).toArray()
+  const ids = passages.map(p => p.id)
+  const [beats, notes, confusions, recordings, reviews, scansion] = await Promise.all([
+    db.beats.where('passageId').anyOf(ids).sortBy('order'),
+    db.notes.where('workId').equals(workId).toArray(),
+    db.confusions.where('workId').equals(workId).toArray(),
+    db.recordings.where('passageId').anyOf(ids).toArray(),
+    db.reviews.where('workId').equals(workId).toArray(),
+    db.scansion.where('workId').equals(workId).toArray(),
+  ])
+  return { passages, beats, notes, confusions, recordings, reviews, scansion }
+}
+
+export class TextChangedError extends Error {}
+
+/**
+ * Saves an edited text and moves what was made from it along, in one transaction: all of
+ * it or none of it. Refused if the text is not the one the edit began from (it was edited
+ * in another tab, or deleted).
+ */
+export async function editText(db: UtenatDB, before: string, row: TextRow): Promise<void> {
+  const workId = `mine/${row.id}`
+  await db.transaction('rw', [db.texts, db.passages, db.beats, db.reviews, db.results, db.notes, db.scansion, db.recordings, db.confusions], async () => {
+    const was = await db.texts.get(row.id)
+    if (!was || was.file.work.source.sha256 !== before) throw new TextChangedError()
+    const plan = planEdit(loadWork(was.file), loadWork(row.file), await savedAbout(db, workId))
+    const version = row.file.work.source.sha256
+    for (const t of ['passages', 'notes', 'confusions'] as const) {
+      await db.table(t).bulkDelete(plan.lost[t])
+      // A range that lost words keeps its old version, so its page says to check it.
+      for (const m of plan.moved[t]) await db.table(t).update(m.id, { from: m.from, to: m.to, ...(m.whole ? { sourceVersion: version } : {}) })
+    }
+    for (const p of plan.parts) await db.passages.update(p.id, { speaker: p.speaker })
+    await db.beats.where('passageId').anyOf(plan.lost.passages).delete()
+    await db.beats.bulkDelete(plan.lost.beats)
+    for (const m of plan.moved.beats) await db.beats.update(m.id, { from: m.from, to: m.to })
+    await db.recordings.bulkDelete(plan.lost.recordings)
+    await db.scansion.bulkDelete(plan.scansionLost)
+    await db.reviews.bulkDelete(plan.reset.map(k => [workId, k] as [string, string]))
+    for (const k of plan.rekeyed) {
+      const r = await db.reviews.get([workId, k.from])
+      await db.reviews.delete([workId, k.from])
+      if (r) await db.reviews.put({ ...r, unitKey: k.to })
+      await db.results.where('[workId+unitKey]').equals([workId, k.from]).modify({ unitKey: k.to })
+    }
+    await db.texts.put(row)
+  })
 }
 
 /** Deletes a text and everything made from it: passages, beats, review state, results. */
