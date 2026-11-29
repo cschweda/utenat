@@ -41,18 +41,10 @@ const labelOf = (u: DrillItem) => {
 }
 watch([status, k], () => emit('current', status.value === 'recording' && props.units[k.value] ? linesOf(props.units[k.value]!) : []))
 
-/** The type to record in: what this browser supports (Chrome: webm/opus; Safari: mp4/aac). */
-function mimeType(): string | undefined {
-  for (const t of ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac']) {
-    if (typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported?.(t)) return t
-  }
-  return undefined
-}
-
 function beginClip() {
   if (!stream) return
   const unit = props.units[k.value]!
-  const type = mimeType()
+  const type = recordingType()
   const rec = new MediaRecorder(stream, type ? { mimeType: type } : undefined)
   recorder = rec
   parts = []
@@ -74,26 +66,15 @@ function beginClip() {
 async function start(from = 0, one = false) {
   if (status.value !== 'idle') return
   problem.value = ''
-  if (!navigator.mediaDevices?.getUserMedia || typeof MediaRecorder === 'undefined') {
-    problem.value = 'This browser cannot record. Try a recent Chrome, Edge, Firefox, or Safari.'
-    debugLog('error', 'Recording not supported in this browser')
-    return
-  }
   status.value = 'starting'
   const gen = ++generation
-  let got: MediaStream
-  try {
-    got = await navigator.mediaDevices.getUserMedia({ audio: true })
-  }
-  catch (e) {
+  const mic = await openMicrophone()
+  if ('problem' in mic) {
     if (gen === generation) status.value = 'idle'
-    const name = (e as Error).name
-    problem.value = name === 'NotAllowedError'
-      ? 'The browser was not allowed to use the microphone. Allow it for utenat.com in the browser\'s site settings, then try again.'
-      : name === 'NotFoundError' ? 'No microphone was found.' : `The microphone could not be used (${name}).`
-    debugLog('error', `Recording: microphone refused (${name})`, { message: (e as Error).message })
+    problem.value = mic.problem
     return
   }
+  const got = mic.stream
   // The panel was closed, or Stop pressed, while the browser was asking: release the microphone.
   if (gen !== generation) {
     got.getTracks().forEach(t => t.stop())

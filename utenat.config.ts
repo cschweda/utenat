@@ -867,6 +867,8 @@ const config = {
   recordings: {
     /** [safe] The longest single clip, in seconds; recording that line stops there. */
     maxSeconds: 120,
+    /** [safe] The longest recitation in Compare, in seconds; recording stops there. It is kept only until the page is left. */
+    maxReciteSeconds: 1200,
     /** [safe] The largest clip a backup may restore, in bytes. */
     maxBytes: 20_000_000,
   },

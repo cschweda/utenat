@@ -6,6 +6,7 @@ All notable changes to Utenat are recorded here. The format follows [Keep a Chan
 
 ### Added
 
+- **Compare** (phase 5, Record and compare). A passage's new mode: say it from memory with the text hidden, then listen with the text scrolling alongside. The line shown is an estimate, put right with Line back and Line on. The recording is kept only until you leave the page, unless you save it as a file.
 - **Save your own texts as files.** One as a plain .txt from its page, or all of them in a .zip from the library or Backup; on Add a text, what you have typed can be saved before it is added. A saved file can be added again with its title and author, and replaces nothing.
 - Fixed: on phones a text of your own was labelled "Act 1, Scene 1".
 - **Schmidt's *Shakespeare-Lexicon*** (third edition, 1902), from Perseus: all 20,099 entries. In Shakespeare, select words and press Look up, or choose "Look up a word" from a line's menu. Entries are downloaded two letters at a time, only when asked for. A reference or character missing from Perseus's text is shown as "[?]". `lexiconOff` takes the lexicon off the site.

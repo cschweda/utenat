@@ -27,6 +27,7 @@ const modes = [
   { id: 'build', label: 'Build' },
   { id: 'listen', label: 'Listen' },
   { id: 'record', label: 'Record' },
+  { id: 'compare', label: 'Compare' },
 ] as const
 const modeId = computed(() => String(route.params.mode ?? ''))
 const validMode = computed(() => modes.some(m => m.id === modeId.value))
@@ -34,7 +35,16 @@ const validMode = computed(() => modes.some(m => m.id === modeId.value))
 const listening = computed(() => modeId.value === 'listen')
 // Record makes your own recording of the passage: a reading mode, not a drill.
 const recordingMode = computed(() => modeId.value === 'record')
-const drillMode = computed<DrillMode | undefined>(() => (modeId.value === '' || listening.value || recordingMode.value ? undefined : modeId.value as DrillMode))
+// Compare records you saying it from memory, then plays it back with the text: not a drill.
+const comparing = computed(() => modeId.value === 'compare')
+const compareHidden = ref(true)
+const compareLines = ref<number[]>([])
+const compareNow = computed(() => new Set(compareLines.value))
+watch(modeId, () => {
+  compareHidden.value = true
+  compareLines.value = []
+})
+const drillMode = computed<DrillMode | undefined>(() => (modeId.value === '' || listening.value || recordingMode.value || comparing.value ? undefined : modeId.value as DrillMode))
 const modeHref = (id: string) => `${base.value}/learn/${passageId.value}${id ? `/${id}` : ''}${route.query.beat ? `?beat=${route.query.beat}` : ''}`
 
 // ---- Load the work and the passage --------------------------------------------------
@@ -438,7 +448,8 @@ const modeLabel = computed(() => modes.find(m => m.id === modeId.value)?.label ?
         <h1 class="sr-only">{{ passage?.title }}: {{ modeLabel }}</h1>
         <p v-if="sourceChanged" class="note">The play's text has been updated since this passage was saved. Check that it still starts and ends where you meant.</p>
         <p v-if="!work" class="mono">Loading…</p>
-        <SceneText v-else-if="!drillMode" :rows="rows" :speaking="recordingMode ? recordingNow : sayIt.speakingLines.value" :trouble="trouble" :notes="noteCounts" @menu="openMenu" @note="openNotesOn" />
+        <p v-else-if="comparing && compareHidden" class="covered">The text is hidden. Say it from memory.</p>
+        <SceneText v-else-if="!drillMode" :rows="rows" :speaking="comparing ? compareNow : recordingMode ? recordingNow : sayIt.speakingLines.value" :trouble="trouble" :notes="noteCounts" @menu="openMenu" @note="openNotesOn" />
         <template v-else-if="state">
           <p v-if="nothingDue" class="note">{{ nothingDue }}</p>
           <DrillText :work="work" :rows="rows" :state="state" :mode="drillMode" :level="level" :item-of="itemOf" :trouble="trouble" />
@@ -452,6 +463,7 @@ const modeLabel = computed(() => modes.find(m => m.id === modeId.value)?.label ?
       <aside class="panel desk-only" :aria-label="drillMode ? 'Drill' : 'Say it and beats'">
         <template v-if="work">
         <RecordPanel v-if="recordingMode && work && passage" :work="work" :units="recordUnits" :passage-id="passage.id" :recordings="recordings" @changed="reloadRecordings" @current="(l: number[]) => (recordLines = l)" />
+        <ComparePanel v-else-if="comparing && work && passage && !phone" :work="work" :units="recordUnits" :title="passage.title" @hidden="h => (compareHidden = h)" @current="(l: number[]) => (compareLines = l)" />
         <ListenPanel v-else-if="listening && work && scope" :library="libraryId" :chunks="listenChunks" :clips="clipFor" @voice="voiceOpen = true" />
         <template v-else-if="!drillMode">
           <SayItPanel :library="libraryId" target="Plays this passage" @play="playPassage" @voice="voiceOpen = true" />
@@ -473,6 +485,7 @@ const modeLabel = computed(() => modes.find(m => m.id === modeId.value)?.label ?
     <!-- Phone: the drill controls in the lower third, then the mode bar -->
     <div v-if="work && !notFound" class="phone-only phone-bottom">
       <RecordPanel v-if="recordingMode && work && passage" phone :work="work" :units="recordUnits" :passage-id="passage.id" :recordings="recordings" @changed="reloadRecordings" @current="(l: number[]) => (recordLines = l)" />
+      <ComparePanel v-else-if="comparing && work && passage && phone" phone :work="work" :units="recordUnits" :title="passage.title" @hidden="h => (compareHidden = h)" @current="(l: number[]) => (compareLines = l)" />
       <ListenPanel v-else-if="listening && work && scope" phone :library="libraryId" :chunks="listenChunks" :clips="clipFor" @voice="voiceOpen = true" />
       <SayItStrip v-else-if="!drillMode" :library="libraryId" @play="playPassage" @voice="voiceOpen = true" />
       <DrillPanel v-else-if="state" phone :state="state" :position="position" :total="counted.length" :summary="summary" :memorized="memorized" :next-stage="nextStageLabel" @line="line" @check="check" @next="next" @missed="missed" @again="begin" @next-stage="nextStage" />
@@ -528,6 +541,8 @@ const modeLabel = computed(() => modes.find(m => m.id === modeId.value)?.label ?
 .link { background: none; border: 0; padding: 0; color: var(--mu); text-decoration: underline; text-underline-offset: 3px; cursor: pointer; font: inherit; font-size: 13px; min-height: var(--target); }
 .link:hover { color: var(--fg); }
 .note { border: var(--rule-w) solid var(--ol); padding: var(--s3) var(--s4); margin: 0 0 var(--s6); font-size: 15px; }
+
+.covered { margin: 0; padding: var(--s8) 0; color: var(--mu); font-size: 20px; }
 .missing { padding: var(--s10); }
 .missing a { color: var(--fg); }
 .beats { border-top: var(--rule-w) solid var(--ru); padding-top: var(--s6); }

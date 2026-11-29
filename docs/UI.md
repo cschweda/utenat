@@ -169,6 +169,10 @@ In the Modern meaning dialog, under the answer: **Ask about these words**, a tex
 
 The passage's sixth mode. The panel: a mono label (`My voice · n of m lines recorded`), a short explanation, and the 96px accent button **Record your reading**. While recording: the current line highlighted in the text as Say it does, `Recording line k of m` (live region), the big button becomes **Next line** (Space) or **Done** on the last line, and **Stop** (Escape). Below, the lines as a list: label and first words, the clip's length, ▶ to play it, ● to record that line again alone. **Delete all recordings** asks for a second press. Microphone errors are shown in plain words (not allowed, none found) and logged.
 
+### Compare (Record and compare)
+
+The passage's eighth mode. The text is hidden until a recitation is recorded. The panel: the 96px accent button **Record from memory**, then **Stop** (Escape) with the time, then **Listen** / **Pause** / **Go on**. While it plays, the line being heard is highlighted and scrolled to. The place is estimated from the lengths of the lines; **Line back** and **Line on** (← and →) say which line is really being heard, and the estimate continues from there. **From the start**, **Record again**, **Save the audio**. Kept only in the page: never stored, in a backup, or uploaded. Nothing is scored.
+
 ### Stress marks
 
 With **Stress marks over verse** on (the Text settings, or Settings), each word of a verse line carries its marks above it as ruby text: ˘ weak, / strong, mono 13px in `--mu`, the verse's line height raised to make room. Prose has none. A verse line's menu offers **Edit stress marks**: a dialog listing the line's words, each syllable a 36px square button (filled when strong, `aria-pressed`), with Save and, once edited, **Back to the suggestion**. The marks are labelled approximate wherever they are offered.
