@@ -1,9 +1,22 @@
-/** The type to record in: what this browser supports (Chrome: webm/opus; Safari: mp4/aac). */
-export function recordingType(): string | undefined {
-  for (const t of ['audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac']) {
-    if (typeof MediaRecorder !== 'undefined' && MediaRecorder.isTypeSupported?.(t)) return t
+import utenat from '~~/utenat.config'
+
+// AAC first: it plays everywhere, and WebM does not on older iPhones. It is named in full:
+// asked only for audio/mp4, Chrome puts Opus in it.
+const TYPES = ['audio/mp4;codecs=mp4a.40.2', 'audio/webm;codecs=opus', 'audio/webm', 'audio/mp4', 'audio/aac']
+
+/** A recorder of speech, in the first kind this browser can make. */
+export function makeRecorder(stream: MediaStream): MediaRecorder {
+  const audioBitsPerSecond = utenat.recordings.bitsPerSecond
+  for (const mimeType of TYPES) {
+    if (!MediaRecorder.isTypeSupported?.(mimeType)) continue
+    try {
+      return new MediaRecorder(stream, { mimeType, audioBitsPerSecond })
+    }
+    catch {
+      // Said to be supported, and not: the next.
+    }
   }
-  return undefined
+  return new MediaRecorder(stream, { audioBitsPerSecond })
 }
 
 /** The microphone, or in plain words why not. What is heard stays on this device. */
@@ -13,7 +26,7 @@ export async function openMicrophone(): Promise<{ stream: MediaStream } | { prob
     return { problem: 'This browser cannot record. Try a recent Chrome, Edge, Firefox, or Safari.' }
   }
   try {
-    return { stream: await navigator.mediaDevices.getUserMedia({ audio: true }) }
+    return { stream: await navigator.mediaDevices.getUserMedia({ audio: { channelCount: 1 } }) }
   }
   catch (e) {
     const name = (e as Error).name

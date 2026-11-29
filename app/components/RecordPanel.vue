@@ -25,7 +25,8 @@ const confirmDelete = ref(false)
 let stream: MediaStream | undefined
 let recorder: MediaRecorder | undefined
 let parts: Blob[] = []
-let started = 0
+/** Notes when the clip being recorded is stopped. */
+let stopping = () => {}
 let limit: ReturnType<typeof setTimeout> | undefined
 
 const idOf = (i: number) => props.work.tokens.id[i]!
@@ -44,19 +45,26 @@ watch([status, k], () => emit('current', status.value === 'recording' && props.u
 function beginClip() {
   if (!stream) return
   const unit = props.units[k.value]!
-  const type = recordingType()
-  const rec = new MediaRecorder(stream, type ? { mimeType: type } : undefined)
+  const rec = makeRecorder(stream)
   recorder = rec
   parts = []
-  started = performance.now()
+  // This clip's own: by the time it has stopped, the next line's has begun.
+  const started = performance.now()
+  let stopped = 0
+  stopping = () => (stopped = performance.now())
   rec.ondataavailable = e => e.data.size && parts.push(e.data)
   const mine = parts
   rec.onstop = async () => {
-    const audio = new Blob(mine.length ? mine : parts, { type: rec.mimeType || type || 'audio/webm' })
+    const audio = new Blob(mine.length ? mine : parts, { type: rec.mimeType || 'audio/webm' })
     if (audio.size) {
-      await saveRecording(useDb(), { passageId: props.passageId, from: idOf(unit.from), to: idOf(unit.to), audio, mime: audio.type, ms: Math.round(performance.now() - started) })
+      await saveRecording(useDb(), { passageId: props.passageId, from: idOf(unit.from), to: idOf(unit.to), audio, mime: audio.type, ms: Math.round((stopped || performance.now()) - started) })
       emit('changed')
     }
+  }
+  rec.onerror = () => {
+    problem.value = 'This line could not be recorded.'
+    debugLog('error', 'Recording failed', { type: rec.mimeType })
+    finish()
   }
   rec.start()
   clearTimeout(limit)
@@ -87,11 +95,16 @@ async function start(from = 0, one = false) {
   beginClip()
 }
 
+function stopClip() {
+  if (recorder?.state !== 'recording') return
+  stopping()
+  recorder.stop()
+}
 /** Next line: keeps this line's clip, and starts the next (or finishes). */
 function next() {
   if (status.value !== 'recording') return
   clearTimeout(limit)
-  recorder?.state === 'recording' && recorder.stop()
+  stopClip()
   if (only.value || k.value + 1 >= props.units.length) return finish()
   k.value++
   beginClip()
@@ -100,7 +113,7 @@ function next() {
 function finish() {
   generation++
   clearTimeout(limit)
-  if (recorder?.state === 'recording') recorder.stop()
+  stopClip()
   stream?.getTracks().forEach(t => t.stop())
   stream = undefined
   status.value = 'idle'

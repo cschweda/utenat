@@ -17,7 +17,7 @@ export interface ScriptOptions {
 export type SourceLine =
   /** `text` is spoken, but for `stage`: ranges of characters of it, [from, to). */
   | { type: 'line', text: string, lead: number, gap: boolean, stage: [number, number][], speaker?: string, /** The first line after a name. */ opens?: boolean }
-  | { type: 'stage', text: string, label: boolean }
+  | { type: 'stage', text: string, label: boolean, /** A scene begins here. */ scene?: true }
 
 const CAPS = String.raw`(?:(?:MRS?|MS|DR|ST|PROF|REV|SGT|CAPT|LT)\. )?\p{Lu}[\p{Lu}\p{M}\p{N}'’&/\- ]{0,40}?`
 const PAREN = String.raw`(?:\s*(\([^()]*\)|\[[^\[\]]*\]))?`
@@ -29,6 +29,8 @@ const MIXED = new RegExp(String.raw`^(\p{Lu}[\p{L}\p{M}'’.\-]*(?: [\p{L}\p{M}'
 /** What may follow a name: words in brackets, then the end of the line, or a mark and what is said. */
 const AFTER = new RegExp(`^${PAREN}(?:[.:]?$|[.:]\\s)`, 'u')
 const HEADING = /^(?:ACT|SCENE|PROLOGUE|EPILOGUE|INTERMISSION|CURTAIN|BLACKOUT|THE END|END OF|FADE|CUT TO|DISSOLVE|INT\.|EXT\.|INT\/EXT)(?=$|[\s.:,])/
+/** The headings that begin a scene. */
+export const SCENE_HEADING = /^(?:ACT|SCENE|PROLOGUE|EPILOGUE|INT\.|EXT\.|INT\/EXT)(?=$|[\s.:,])/
 const ROMAN = /^[IVXLCDM]+\.?$/
 const possible = (name: string) => name.length <= 40 && name.split(' ').length <= 5 && (name.match(/\p{L}/gu)?.length ?? 0) >= 2 && !ROMAN.test(name) && !HEADING.test(name)
 
@@ -97,7 +99,7 @@ export function readLines(raw: string, script?: ScriptOptions): SourceLine[] {
         if (!text) continue
       }
       else if (HEADING.test(text)) {
-        out.push({ type: 'stage', text, label: true })
+        out.push({ type: 'stage', text, label: true, ...(SCENE_HEADING.test(text) ? { scene: true as const } : {}) })
         gap = false
         continue
       }

@@ -54,6 +54,17 @@ test('a passage can be recorded a line at a time, and is then its voice', async 
     }
   }))
   expect(count).toBe(2)
+  // Speech, not music: a clip of under a second is a few thousand bytes, of a kind that plays everywhere.
+  const clips = await page.evaluate(() => new Promise<{ size: number, mime: string, ms: number }[]>((resolve) => {
+    const q = indexedDB.open('utenat')
+    q.onsuccess = () => {
+      const r = q.result.transaction('recordings').objectStore('recordings').getAll()
+      r.onsuccess = () => resolve(r.result.map((x: { audio: Blob, mime: string, ms: number }) => ({ size: x.audio.size, mime: x.mime, ms: x.ms })))
+    }
+  }))
+  for (const c of clips) expect(c.ms).toBeGreaterThan(500)
+  for (const c of clips) expect(c.size / c.ms).toBeLessThan(8)
+  if (await page.evaluate(() => MediaRecorder.isTypeSupported('audio/mp4;codecs=mp4a.40.2'))) for (const c of clips) expect(c.mime).toContain('mp4a')
 
   // Say it plays your clips, not the device voice.
   await page.goto(url)

@@ -59,9 +59,9 @@ export function fountainTitle(raw: string): { title: string, author: string } {
 export function readFountain(raw: string): SourceLine[] {
   const all = split(raw)
   const out: SourceLine[] = []
-  const stage = (text: string, label = false) => {
+  const stage = (text: string, label = false, scene = false) => {
     const t = plain(text.trim())
-    if (t) out.push({ type: 'stage', text: t, label })
+    if (t) out.push({ type: 'stage', text: t, label, ...(scene ? { scene: true as const } : {}) })
   }
   let speaker: string | undefined
   let opens = false
@@ -96,8 +96,8 @@ export function readFountain(raw: string): SourceLine[] {
     }
     if (t.startsWith('!')) stage(t.slice(1))
     else if (/^={3,}$/.test(t) || t.startsWith('#') || /^=(?!=)/.test(t)) continue
-    else if (/^\.(?![.\s])/.test(t)) stage(unnumbered(t.slice(1)), true)
-    else if (SCENE.test(t)) stage(unnumbered(t), true)
+    else if (/^\.(?![.\s])/.test(t)) stage(unnumbered(t.slice(1)), true, true)
+    else if (SCENE.test(t)) stage(unnumbered(t), true, true)
     else if (t.startsWith('>')) stage(t.endsWith('<') ? t.slice(1, -1) : t.slice(1), !t.endsWith('<'))
     else if (t.endsWith('TO:') && !/\p{Ll}/u.test(t)) stage(t, true)
     else {

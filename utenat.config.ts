@@ -872,6 +872,8 @@ const config = {
   recordings: {
     /** [safe] The longest single clip, in seconds; recording that line stops there. */
     maxSeconds: 120,
+    /** [safe] How large recordings of speech are, in bits a second: 32000 is about 14 MB an hour. */
+    bitsPerSecond: 32_000,
     /** [safe] The longest recitation in Compare, in seconds; recording stops there. It is kept only until the page is left. */
     maxReciteSeconds: 1200,
     /** [safe] The largest clip a backup may restore, in bytes. */

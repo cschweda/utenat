@@ -111,8 +111,17 @@ export function importText(raw: string, opts: ImportOptions, s: ImportSettings):
   }
   const margin = Math.min(...source.map(l => (l.type === 'line' ? l.lead : Infinity)))
   let said: string | undefined
+  // Scenes: each begins at its heading. Headings with nothing said between them, such as
+  // "ACT ONE" and "SCENE 1", begin one scene, named by both.
+  const scenes: { title: string[], from: number, lines: number }[] = [{ title: [], from: 0, lines: 0 }]
   for (const l of source) {
     if (l.type === 'stage') {
+      if (l.scene && scenes.at(-1)!.lines) scenes.push({ title: [], from: kind.length, lines: 0 })
+      if (l.scene) {
+        scenes.at(-1)!.title.push(l.text)
+        // Whoever was speaking begins again after it.
+        said = undefined
+      }
       const [a, b] = push(l.text, true)
       stage.push([`SD ${stage.length + 1}`, l.label ? 'label' : 'stage', a, b, 0])
       continue
@@ -129,6 +138,7 @@ export function importText(raw: string, opts: ImportOptions, s: ImportSettings):
     }
     push(l.text.slice(at), false)
     const to = kind.length - 1
+    scenes.at(-1)!.lines++
     const ln = lines.length + 1
     lines.push([String(ln), ln, l.text.length > s.proseLineLength ? 'p' : 'v', from, to, 0, 0, 0])
     const name = l.speaker ?? ''
@@ -169,6 +179,9 @@ export function importText(raw: string, opts: ImportOptions, s: ImportSettings):
   }
   flush()
 
+  // A heading at the very end begins nothing.
+  while (scenes.length > 1 && !scenes.at(-1)!.lines) scenes.pop()
+  const several = scenes.length > 1
   const last = kind.length - 1
   const ids = opts.ids?.(kind, text) ?? kind.map((_, i) => (i + 1) * 10)
   return {
@@ -185,7 +198,8 @@ export function importText(raw: string, opts: ImportOptions, s: ImportSettings):
     speakers,
     // Ids are stored as differences: 10 each in a new text, whatever they must be in an edited one.
     tok: { k: kind.join(''), id: ids.map((n, i) => n - (ids[i - 1] ?? 0)), t: text.filter((_, i) => kind[i] !== 's') },
-    sections: [['1', 1, 1, 0, last]],
+    sections: scenes.map((s, i) => [String(i + 1), 1, i + 1, s.from, (scenes[i + 1]?.from ?? kind.length) - 1]),
+    ...(several ? { sectionTitles: scenes.map((s, i) => s.title.join(' · ') || (i ? `Scene ${i + 1}` : 'Opening')) } : {}),
     lines,
     speeches,
     stage,

@@ -45,14 +45,16 @@ const sceneName = computed(() => (work.value && section.value ? sectionName(work
 /** Poems carry a title per section, shown above the text. Plays and your own texts do not. */
 const poemTitle = computed(() => (work.value?.file.sectionTitles ? sceneName.value : ''))
 /** "scene", "book", "poem", or "part" for your own text. */
-const noun = computed(() => meta.value?.sectionNoun ?? 'scene')
+/** A text of your own with scenes of its own. */
+const mineScenes = computed(() => !!meta.value?.mine && (work.value?.file.sections.length ?? 0) > 1)
+const noun = computed(() => (mineScenes.value ? 'scene' : meta.value?.sectionNoun ?? 'scene'))
 const cap = (s: string) => s.charAt(0).toUpperCase() + s.slice(1)
 const railLabel = computed(() => {
   if (meta.value?.mine) return 'Your text'
   if (work.value?.file.sectionTitles) return cap(noun.value)
   return section.value && !/^\d+\.\d+$/.test(section.value[0]) ? 'Part' : 'Act · Scene'
 })
-const listLabel = computed(() => (work.value?.file.sectionTitles ? (noun.value === 'book' ? 'The poem, by book' : 'The poems') : 'The play, by scene'))
+const listLabel = computed(() => (mineScenes.value ? 'The scenes' : work.value?.file.sectionTitles ? (noun.value === 'book' ? 'The poem, by book' : 'The poems') : 'The play, by scene'))
 // Your own text shows its initials in the numeral's place (docs/UI.md).
 const initials = (t: string) => t.split(/\s+/).filter(Boolean).slice(0, 2).map(w => w[0]!.toUpperCase()).join('')
 const numeral = computed(() => meta.value?.mine ? initials(meta.value.title) : work.value && section.value ? sectionNumeral(work.value, sectionIdx.value) : '')
@@ -464,12 +466,12 @@ const menuItems = computed(() => {
           <div class="label">{{ meta.author || 'Your text' }}</div>
           <p class="mono">{{ work.file.lines.length }} lines</p>
         </div>
-        <div v-if="work && !meta?.mine">
+        <div v-if="work && (!meta?.mine || mineScenes)">
           <div class="label">{{ listLabel }}</div>
           <SectionList v-if="work.file.sectionTitles" :work="work" :current="sectionIdx" :base="base" />
           <SceneGrid v-else :sections="work.file.sections" :current="sectionIdx" :base="base" />
         </div>
-        <NuxtLink v-if="rehearse" :to="rehearse" class="rehearse">Rehearse {{ meta?.mine ? 'this' : `this ${noun}` }} →</NuxtLink>
+        <NuxtLink v-if="rehearse" :to="rehearse" class="rehearse">Rehearse {{ meta?.mine && !mineScenes ? 'this' : `this ${noun}` }} →</NuxtLink>
         <div v-if="sectionMeter">
           <div class="label">Meter</div>
           <p class="meter-sum">{{ sectionMeter.text }}</p>
@@ -583,7 +585,7 @@ const menuItems = computed(() => {
             <button type="button" class="sheet-save" @click="textFiles.one(workSlug)">Save as a file</button>
             <p class="mono saved-as" role="status">{{ textFiles.said.value }}</p>
           </template>
-          <template v-if="!meta?.mine">
+          <template v-if="!meta?.mine || mineScenes">
             <div class="label">{{ listLabel }}</div>
             <SectionList v-if="work?.file.sectionTitles" :work="work" :current="sectionIdx" :base="base" @go="scenesOpen = false" />
             <SceneGrid v-else-if="work" :sections="work.file.sections" :current="sectionIdx" :base="base" @click="scenesOpen = false" />
@@ -600,7 +602,7 @@ const menuItems = computed(() => {
               <FamousPassages :work="work" :base="base" :slug="workSlug" :library="libraryId" @go="scenesOpen = false" />
             </template>
           </template>
-          <NuxtLink v-if="rehearse" :to="rehearse" class="sheet-settings" @click="scenesOpen = false">Rehearse {{ meta?.mine ? 'this' : `this ${noun}` }} →</NuxtLink>
+          <NuxtLink v-if="rehearse" :to="rehearse" class="sheet-settings" @click="scenesOpen = false">Rehearse {{ meta?.mine && !mineScenes ? 'this' : `this ${noun}` }} →</NuxtLink>
           <div class="label sheet-gap">Text</div>
           <TextSettings />
           <div v-if="sectionMeter">

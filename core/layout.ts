@@ -242,6 +242,7 @@ export function lineLabel(work: Work, line: number): string {
   if (!l) return ''
   const s = work.file.sections.findIndex(x => l[3] >= x[3] && l[4] <= x[4])
   const sec = work.file.sections[s]
+  // Your own text's lines are numbered through, whatever its scenes.
   if (!sec || /^[\d.]+$/.test(sec[0]) || !work.file.sectionTitles) return l[0]
   return `${work.file.sectionTitles[s]} ${lineAnchor(l[0])}`
 }

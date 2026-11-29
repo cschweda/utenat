@@ -33,6 +33,8 @@ const part = computed(() => {
   return parts.value.some(x => x.key === p) ? p : parts.value.length === 1 ? parts.value[0]!.key : ''
 })
 const name = computed(() => (work.value && section.value ? sectionName(work.value, idx.value) : ''))
+/** A text of your own that has no scenes. */
+const whole = computed(() => !!meta.value?.mine && (work.value?.file.sections.length ?? 0) < 2)
 const notFound = computed(() => failed.value || missing.value || (!!work.value && (!section.value || !parts.value.length)))
 useHead(() => ({ title: `Rehearse · ${meta.value?.title ?? ''} · ${utenat.site.name}` }))
 function choose(key: string) {
@@ -112,14 +114,14 @@ const sceneLink = computed(() => (section.value ? `${base.value}/${sectionSlug(s
 
 <template>
   <div class="app" :style="styleVars">
-    <TopBar :location="notFound ? 'Not found' : meta ? `${meta.title} / ${meta.mine ? '' : `${section?.[0] ?? ''} / `}Rehearse` : ''" />
+    <TopBar :location="notFound ? 'Not found' : meta ? `${meta.title} / ${whole ? '' : `${meta.mine ? name : section?.[0] ?? ''} / `}Rehearse` : ''" />
     <main v-if="notFound" class="missing">
       <h1 class="label">Not found</h1>
       <p>There is no scene to rehearse here. <NuxtLink :to="base">Back to {{ meta?.title ?? 'the library' }}</NuxtLink>.</p>
     </main>
     <div v-else class="cols">
       <main ref="textEl" class="text" :aria-busy="!work">
-        <h1 class="title">{{ meta?.title }} <span class="mono">{{ meta?.mine ? '' : name }}</span></h1>
+        <h1 class="title">{{ meta?.title }} <span class="mono">{{ whole ? '' : name }}</span></h1>
         <NuxtLink :to="sceneLink" class="back">← Back to the text</NuxtLink>
         <p v-if="!work" class="mono">Loading…</p>
         <template v-else-if="part">

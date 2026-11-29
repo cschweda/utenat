@@ -117,3 +117,33 @@ describe('any character at all (security review, 29 November 2026)', () => {
     expect(tokenizeLine('One\u2003\u3000two').map(t => t.text)).toEqual(['One', ' ', 'two'])
   })
 })
+
+describe('scenes in a script', () => {
+  const script = { names: ['ANNA', 'BEN'], stage: true }
+  const at = (raw: string, o = {}) => loadWork(importText(raw, { ...opts, script, ...o }, S))
+  const raw = 'ANNA: Before.\nACT ONE\nSCENE 1\nANNA: One.\n(She waits.)\nSCENE 2\nBEN: Two.\nCURTAIN\nACT TWO'
+  const w = at(raw)
+  it('begin at their headings; headings with nothing said between are one', () => {
+    expect(w.file.sectionTitles).toEqual(['Opening', 'ACT ONE · SCENE 1', 'SCENE 2'])
+    expect(w.file.sections.map(s => [s[0], w.text(s[3], s[4])])).toEqual([['1', 'Before.'], ['2', 'One.'], ['3', 'Two.']])
+  })
+  it('cover every word once, in order', () => {
+    expect(w.file.sections.map(s => s[3])).toEqual([0, ...w.file.sections.slice(0, -1).map(s => s[4] + 1)])
+    expect(w.file.sections.at(-1)![4]).toBe(w.tokens.id.length - 1)
+  })
+  it('no speech, unit, or line crosses from one into the next', () => {
+    for (const [a, b] of [...w.file.speeches.map(s => [s[1], s[2]]), ...w.file.units, ...w.file.lines.map(l => [l[3], l[4]])]) expect(w.file.sections.some(s => s[3] <= a! && b! <= s[4])).toBe(true)
+  })
+  it('a script with none is one whole, as before, and so is a text that is not a script', () => {
+    for (const x of [at('ANNA: One.'), make('ACT ONE\nSCENE 1\nwords'), at('ACT ONE\nANNA: One.')]) expect([x.file.sections.map(s => s[0]), x.file.sectionTitles]).toEqual([['1'], undefined])
+  })
+  it('the ids of a script saved before are the same', () => {
+    const old = at(raw)
+    expect(at(raw, { ids: () => old.tokens.id.map(i => Number(i.slice(1))) }).tokens.id).toEqual(old.tokens.id)
+    expect(old.tokens.id.map(i => Number(i.slice(1)))).toEqual(old.tokens.id.map((_, i) => (i + 1) * 10))
+  })
+  it('a Fountain screenplay has the scenes its headings begin; a transition begins none', () => {
+    const f = loadWork(importText('INT. KITCHEN - DAY\n\nANNA\nOne.\n\nCUT TO:\n\nEXT. YARD\n\nBEN\nTwo.', { ...opts, script: { names: [], stage: true, fountain: true } }, S))
+    expect(f.file.sectionTitles).toEqual(['INT. KITCHEN - DAY', 'EXT. YARD'])
+  })
+})

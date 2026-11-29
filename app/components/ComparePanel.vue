@@ -76,15 +76,14 @@ async function start() {
     return
   }
   stream = mic.stream
-  const type = recordingType()
-  const rec = new MediaRecorder(stream, type ? { mimeType: type } : undefined)
+  const rec = makeRecorder(stream)
   const parts: Blob[] = []
   rec.ondataavailable = e => e.data.size && parts.push(e.data)
   rec.onstop = () => {
     // Stopped by leaving the page: nothing is kept.
     if (recorder !== rec) return
     length.value = performance.now() - started
-    const blob = new Blob(parts, { type: rec.mimeType || type || 'audio/webm' })
+    const blob = new Blob(parts, { type: rec.mimeType || 'audio/webm' })
     letGo()
     if (!blob.size) {
       status.value = 'ready'
@@ -101,6 +100,10 @@ async function start() {
     a.onended = () => (playing.value = false)
     audio = a
     status.value = 'done'
+  }
+  rec.onerror = () => {
+    debugLog('error', 'Recording failed', { type: rec.mimeType })
+    stop()
   }
   recorder = rec
   seconds.value = 0

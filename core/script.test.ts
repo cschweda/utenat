@@ -31,7 +31,7 @@ describe('reading a script', () => {
   it('knows stage directions, alone and inside a line', () => {
     expect(readLines('ANNA (low): Yes [a beat] no.\n(She goes.)\nSCENE 2', S)).toEqual([
       { type: 'line', text: '(low) Yes [a beat] no.', lead: 0, gap: false, stage: [[0, 5], [10, 18]], speaker: 'ANNA', opens: true },
-      { type: 'stage', text: '(She goes.)', label: false }, { type: 'stage', text: 'SCENE 2', label: true },
+      { type: 'stage', text: '(She goes.)', label: false }, { type: 'stage', text: 'SCENE 2', label: true, scene: true },
     ])
     expect(readLines('(She goes.)', { ...S, stage: false })[0]!.type).toBe('line')
   })
