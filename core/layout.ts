@@ -216,6 +216,8 @@ export function sectionName(work: Work, i: number): string {
   if (!s) return ''
   const title = work.file.sectionTitles?.[i]
   if (title) return title
+  // A text of your own is one whole, with no acts or scenes.
+  if (work.file.work.kind === 'text') return 'The whole text'
   return sectionNameOf(s)
 }
 

@@ -124,6 +124,11 @@ export async function listTexts(db: UtenatDB): Promise<Omit<TextRow, 'file'>[]> 
   return rows.map(({ file: _file, ...rest }) => rest).sort((a, b) => b.created.localeCompare(a.created))
 }
 
+/** Your texts with their content, oldest first. */
+export async function allTexts(db: UtenatDB): Promise<TextRow[]> {
+  return (await db.texts.toArray()).sort((a, b) => a.created.localeCompare(b.created))
+}
+
 /** Deletes a text and everything made from it: passages, beats, review state, results. */
 export async function deleteText(db: UtenatDB, id: string): Promise<void> {
   const workId = `mine/${id}`

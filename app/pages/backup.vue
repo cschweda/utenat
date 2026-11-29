@@ -5,6 +5,7 @@ import type { Backup } from '~/storage/backup'
 
 useHead({ title: `Backup · ${utenat.site.name}` })
 
+const textFiles = useTextExport()
 const done = ref('')
 const problem = ref('')
 // Not reactive: a backup's rows must reach IndexedDB as plain objects.
@@ -16,16 +17,12 @@ async function download() {
   problem.value = ''
   const db = useDb()
   const b = await makeBackup(db)
-  const url = URL.createObjectURL(new Blob([JSON.stringify(b)], { type: 'application/json' }))
-  const a = document.createElement('a')
-  a.href = url
-  a.download = backupFileName()
-  a.click()
-  URL.revokeObjectURL(url)
+  const name = backupFileName()
+  downloadFile(name, JSON.stringify(b), 'application/json')
   await markBackedUp(db)
   const s = summarize(b)
   debugLog('backup', 'Backup downloaded', { texts: s.texts, passages: s.passages, results: s.results })
-  done.value = `Saved ${a.download}: ${s.texts} ${s.texts === 1 ? 'text' : 'texts'}, ${s.passages} ${s.passages === 1 ? 'passage' : 'passages'}, ${s.results} drill results.`
+  done.value = `Saved ${name}: ${s.texts} ${s.texts === 1 ? 'text' : 'texts'}, ${s.passages} ${s.passages === 1 ? 'passage' : 'passages'}, ${s.results} drill results.`
 }
 
 async function choose(e: Event) {
@@ -90,7 +87,14 @@ const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyl
         <button type="button" class="primary" @click="download">Download a backup</button>
       </Shelf>
 
-      <Shelf id="restore" n="02" title="Restore" byline="Replaces everything in this browser">
+      <Shelf id="texts" n="02" title="Your texts" byline="As plain files anyone can open">
+        <p>Saves the texts you added, each as a plain text file, together in one .zip. Open them in any program, print them, or add one again with Add a text, which replaces nothing.</p>
+        <p>They hold the words only. Your passages, notes, recordings, and progress are in a backup, above.</p>
+        <button type="button" class="primary" @click="textFiles.all()">Save my texts as files</button>
+        <p :role="textFiles.failed.value ? 'alert' : 'status'" class="done">{{ textFiles.said.value }}</p>
+      </Shelf>
+
+      <Shelf id="restore" n="03" title="Restore" byline="Replaces everything in this browser">
         <p>Replaces everything in this browser with what the backup holds.</p>
         <label class="field">
           <span class="label">A backup file</span>

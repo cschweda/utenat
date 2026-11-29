@@ -1,6 +1,7 @@
 <script setup lang="ts">
 import utenat from '~~/utenat.config'
 import { importText, ImportError } from '../../../core/import.ts'
+import { fromFileName, textFileName } from '../../../core/export.ts'
 import { saveText, shortId } from '~/storage/repo'
 
 useHead({ title: `Add a text · ${utenat.site.name}` })
@@ -30,8 +31,19 @@ async function onFile(e: Event) {
     return
   }
   body.value = await file.text()
-  if (!title.value) title.value = file.name.replace(/\.[^.]+$/, '').replace(/[-_]+/g, ' ')
+  const named = fromFileName(file.name)
+  if (!title.value) {
+    title.value = named.title
+    if (!author.value) author.value = named.author
+  }
   fileNote.value = `Loaded ${file.name}. Check it below before adding it.`
+}
+
+/** What is typed here, exactly, before it is added: blank lines and spacing too. */
+function saveDraft() {
+  const name = textFileName(title.value, author.value)
+  downloadFile(name, body.value, 'text/plain;charset=utf-8')
+  fileNote.value = `Saved ${name} to this device.`
 }
 
 /** A version for the text, recorded on passages made from it: a hash of what was added. */
@@ -91,6 +103,7 @@ async function add() {
         <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
         <div class="row">
           <button type="submit" class="add" :disabled="saving">Add to My texts →</button>
+          <button v-if="body.trim()" type="button" class="save" @click="saveDraft">Save as a file (.txt)</button>
           <NuxtLink to="/" class="cancel">Cancel</NuxtLink>
         </div>
       </form>
@@ -116,6 +129,7 @@ input[type="file"] { min-height: var(--target); color: var(--fg); font: inherit;
 .row { display: flex; gap: var(--s4); align-items: center; flex-wrap: wrap; }
 .add { min-height: 56px; padding: 0 24px; background: var(--ac); color: var(--ai); border: var(--rule-w) solid var(--ac-outline); font: inherit; font-size: 18px; font-weight: 800; cursor: pointer; }
 .add:disabled { opacity: .6; }
+.save { min-height: var(--target); padding: 0 var(--s4); background: transparent; color: var(--fg); border: var(--rule-w) solid var(--fg); font: inherit; font-weight: 700; cursor: pointer; }
 .cancel { color: var(--fg); min-height: var(--target); display: inline-flex; align-items: center; }
 @media (max-width: 600px) { .page { padding: var(--s6) var(--s4); } }
 </style>

@@ -1,4 +1,5 @@
 import { expect, test, type Page } from '@playwright/test'
+import { readFileSync } from 'node:fs'
 import { expectNoAxeViolations } from './axe'
 
 test.use({ reducedMotion: 'reduce' })
@@ -83,4 +84,61 @@ test('asks for a title and refuses an empty text', async ({ page }) => {
   await page.getByRole('textbox', { name: 'Title' }).fill('Empty')
   await page.getByRole('button', { name: 'Add to My texts →' }).click()
   await expect(page.getByRole('alert')).toHaveText('The text is empty.')
+})
+
+async function saved(page: Page, press: () => Promise<void>) {
+  const wait = page.waitForEvent('download')
+  await press()
+  const d = await wait
+  return { name: d.suggestedFilename(), bytes: readFileSync((await d.path())!) }
+}
+
+test('a text can be saved as a file from its page, and added again from that file the same', async ({ page }) => {
+  await addText(page)
+  if ((page.viewportSize()?.width ?? 1440) < 900) await page.locator('.topbar, header').getByRole('button').filter({ visible: true }).first().click()
+  const button = page.getByRole('button', { name: 'Save as a file (.txt)' }).filter({ visible: true })
+  // It is one whole: no acts or scenes are claimed for it.
+  await expect(page.locator('body')).not.toContainText('Act 1, Scene 1')
+  const f = await saved(page, () => button.click())
+  expect(f.name).toBe('A monologue (A. Writer).txt')
+  expect(f.bytes.toString('utf8')).toBe(`${MONOLOGUE}\n`)
+  await expect(page.getByRole('status').filter({ hasText: 'Saved A monologue (A. Writer).txt.', visible: true })).toBeVisible()
+  await expectNoAxeViolations(page)
+  await page.goto('/mine/new')
+  await page.locator('input[type="file"]').setInputFiles({ name: f.name, mimeType: 'text/plain', buffer: f.bytes })
+  await expect(page.getByRole('textbox', { name: 'Title' })).toHaveValue('A monologue')
+  await expect(page.getByRole('textbox', { name: 'Author' })).toHaveValue('A. Writer')
+  await page.getByRole('button', { name: 'Add to My texts →' }).click()
+  await expect(page.getByText('and watch the light go out of the yard.')).toBeVisible()
+})
+
+test('every text can be saved together, from the library and from Backup, without sending anything', async ({ page, baseURL }) => {
+  await page.goto('/')
+  await expect(page.getByRole('button', { name: 'Save all as files (.zip)' })).toHaveCount(0)
+  await page.goto('/backup')
+  await page.getByRole('button', { name: 'Save my texts as files' }).click()
+  await expect(page.getByText('You have no texts of your own yet.')).toBeVisible()
+  await addText(page, 'One', 'First text.')
+  await addText(page, 'One', 'Second text.')
+  const outgoing: string[] = []
+  page.on('request', r => (!r.url().startsWith(baseURL!) && !r.url().startsWith('blob:') || r.method() !== 'GET') && outgoing.push(r.url()))
+  for (const [path, name] of [['/', 'Save all as files (.zip)'], ['/backup', 'Save my texts as files']] as const) {
+    await page.goto(path)
+    const f = await saved(page, () => page.getByRole('button', { name }).click())
+    expect(f.name).toMatch(/^utenat-texts-\d{4}-\d{2}-\d{2}\.zip$/)
+    const raw = f.bytes.toString('utf8')
+    for (const part of ['One (A. Writer).txt', 'One (A. Writer) (2).txt', 'First text.\n', 'Second text.\n']) expect(raw).toContain(part)
+    await expect(page.getByText(/^Saved utenat-texts-.*: 2 texts\.$/)).toBeVisible()
+    await expectNoAxeViolations(page)
+  }
+  expect(outgoing).toEqual([])
+})
+
+test('what is typed can be saved before it is added, blank lines and all', async ({ page }) => {
+  await page.goto('/mine/new')
+  await expect(page.getByRole('button', { name: 'Save as a file (.txt)' })).toHaveCount(0)
+  await page.getByRole('textbox', { name: 'Title' }).fill('Draft')
+  await page.getByRole('textbox', { name: 'The text' }).fill('One\n\n   Two')
+  const f = await saved(page, () => page.getByRole('button', { name: 'Save as a file (.txt)' }).click())
+  expect([f.name, f.bytes.toString('utf8')]).toEqual(['Draft.txt', 'One\n\n   Two'])
 })

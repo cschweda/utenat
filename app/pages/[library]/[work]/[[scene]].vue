@@ -306,6 +306,9 @@ async function removeText() {
   await navigateTo('/')
 }
 
+// ---- Saving your own text as a file --------------------------------------------------
+const textFiles = useTextExport()
+
 // ---- Say it -------------------------------------------------------------------------
 const sayIt = useSayIt(libraryId)
 const voiceOpen = ref(false)
@@ -479,6 +482,8 @@ const menuItems = computed(() => {
           <FamousPassages :work="work" :base="base" :slug="workSlug" :library="libraryId" />
         </div>
         <div v-if="meta?.mine" class="danger">
+          <button type="button" class="link" @click="textFiles.one(workSlug)">Save as a file (.txt)</button>
+          <p class="mono saved-as" role="status">{{ textFiles.said.value }}</p>
           <button type="button" class="link" @click="removeText">{{ confirmDelete ? 'Press again to delete this text and everything learned from it' : 'Delete this text' }}</button>
         </div>
         <div>
@@ -566,6 +571,10 @@ const menuItems = computed(() => {
     <UDrawer v-model:open="scenesOpen" :title="`${cap(noun)}s`" :description="`Choose a ${noun}, or change the text size.`">
       <template #content>
         <div class="sheet">
+          <template v-if="meta?.mine">
+            <button type="button" class="sheet-save" @click="textFiles.one(workSlug)">Save as a file (.txt)</button>
+            <p class="mono saved-as" role="status">{{ textFiles.said.value }}</p>
+          </template>
           <template v-if="!meta?.mine">
             <div class="label">{{ listLabel }}</div>
             <SectionList v-if="work?.file.sectionTitles" :work="work" :current="sectionIdx" :base="base" @go="scenesOpen = false" />
@@ -603,6 +612,8 @@ const menuItems = computed(() => {
 /* A fixed width: the rail's lists fill in after the work loads, and must not push the text across. */
 .rail { flex: 0 0 var(--rail-w); width: var(--rail-w); min-width: 0; padding: var(--s10) var(--s8); border-right: var(--rule-w) solid var(--ru); display: flex; flex-direction: column; gap: var(--s8); }
 .sheet-settings { display: inline-flex; align-items: center; min-height: var(--target); margin-top: var(--s4); color: var(--fg); }
+.sheet-save { display: block; min-height: var(--target); padding: 0; background: none; border: 0; color: var(--fg); text-decoration: underline; font: inherit; cursor: pointer; }
+.saved-as { margin: 0; overflow-wrap: anywhere; }
 /* A poem's title, above its first line. */
 .poem-title { margin: 0 0 var(--s6); font-size: calc(30px * var(--text-scale)); font-weight: 800; letter-spacing: -.02em; line-height: 1.15; }
 .text { flex: 1 1 auto; min-width: 0; padding: var(--s10); max-width: 64rem; }

@@ -149,6 +149,10 @@ On touch, a drag down the line numbers highlights whole lines at any time; a tap
 
 With **Notes on the words** on (the Text settings, off by default), a word or phrase with an editor's note has a dotted underline. Pressing it, or Enter or Space on it, opens the note in a dialog (a sheet on the phone): the words, the gloss, the longer note if there is one, and the credit. A line's or speech's menu offers **Notes on this line**. Dragging to select never opens a note. Where the editor died after 1955, the notice about other countries shows with the note and under the text. Never shown in the drills.
 
+### Saving your own texts
+
+Each of My texts offers **Save as a file (.txt)** (the rail; the scenes sheet on the phone), the library's My texts shelf **Save all as files (.zip)** once there is one, Backup **Save my texts as files**, and Add a text **Save as a file (.txt)** for what is typed. A status line names the file. Files are UTF-8, named "Title (Author).txt". A text already added has no blank lines or indentation to save (dropped when it was added); a draft has them.
+
 ### Lexicon
 
 In Shakespeare, the selection bar offers **Look up** and a line's menu **Look up a word**: a dialog (a sheet on the phone) with the words as buttons; pressing one shows its entries in Schmidt's *Shakespeare-Lexicon*, with the credit. One word alone is looked up at once. "[?]" marks what is missing from the source, and the credit says so. Nothing is offered when the lexicon is off.

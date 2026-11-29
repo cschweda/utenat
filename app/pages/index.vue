@@ -43,6 +43,8 @@ const caption = (key: string) => {
   return n === 0 ? 'Nothing saved yet' : `${n} ${n === 1 ? 'passage' : 'passages'} saved`
 }
 
+const textFiles = useTextExport()
+
 useHead({ title: 'Library · Utenat' })
 </script>
 
@@ -85,7 +87,11 @@ useHead({ title: 'Library · Utenat' })
           </li>
         </ol>
         <p v-else-if="texts" class="empty">Anything you want to learn by heart: a monologue, a poem, a speech. It stays in this browser.</p>
-        <NuxtLink to="/mine/new" class="addlink">Add a text →</NuxtLink>
+        <p class="mine-actions">
+          <NuxtLink to="/mine/new" class="addlink">Add a text →</NuxtLink>
+          <button v-if="texts?.length" type="button" class="addlink" @click="textFiles.all()">Save all as files (.zip)</button>
+        </p>
+        <p class="saved" role="status">{{ textFiles.said.value }}</p>
         </div>
       </section>
       <BackupNudge />
@@ -133,10 +139,12 @@ useHead({ title: 'Library · Utenat' })
 .title { font-size: var(--fs-verse); font-weight: 800; font-stretch: 85%; letter-spacing: -.01em; line-height: 1.1; }
 .saved { grid-column: 2; font-family: var(--mono); font-size: var(--fs-label); color: var(--mu); min-height: 1.3em; }
 .empty { margin: var(--s3) 0; color: var(--mu); font-size: 15px; }
+.mine-actions { display: flex; flex-wrap: wrap; gap: 0 var(--s4); margin: 0; }
 .addlink {
   display: inline-flex; align-items: center; min-height: var(--target); margin-top: var(--s4); padding: 0 var(--s4);
   border: var(--rule-w) solid var(--fg); color: var(--fg); text-decoration: none; font-weight: 700;
 }
+button.addlink { background: transparent; font: inherit; font-weight: 700; cursor: pointer; }
 .addlink:hover { background: var(--pn); }
 .tools { margin: 0; }
 .tools a { color: var(--fg); display: inline-flex; align-items: center; min-height: var(--target); }
