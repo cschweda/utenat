@@ -1,7 +1,7 @@
 <script setup lang="ts">
 import utenat from '~~/utenat.config'
 import { addBackup, backupFileName, BackupError, makeBackup, markBackedUp, parseBackup, restoreBackup, summarize, themeOf } from '~/storage/backup'
-import type { Backup } from '~/storage/backup'
+import type { Added, Backup } from '~/storage/backup'
 
 useHead({ title: `Backup · ${utenat.site.name}` })
 
@@ -28,16 +28,60 @@ async function download() {
   done.value = `Saved ${name}: ${s.texts} ${s.texts === 1 ? 'text' : 'texts'}, ${s.passages} ${s.passages === 1 ? 'passage' : 'passages'}, ${s.results} drill results.`
 }
 
+// ---- Share: the phone's own sheet (AirDrop, Files, Mail) ---------------------------------
+/** Whether this device can share a file of this kind; Android's Chrome cannot, and downloads. */
+const canShare = ref(false)
+onMounted(() => {
+  try {
+    canShare.value = matchMedia('(pointer: coarse)').matches && !!navigator.canShare?.({ files: [new File(['{}'], 'a.utenat', { type: 'application/json' })] })
+  }
+  catch {
+    canShare.value = false
+  }
+})
+/** Made already: a browser may want a second press if making it took too long after the first. */
+let ready: { file: File, said: string } | undefined
+async function share() {
+  problem.value = ''
+  const db = useDb()
+  if (!ready) {
+    const b = await makeBackup(db, new Date(), { theme: colorMode.preference })
+    ready = { file: new File([JSON.stringify(b)], backupFileName(), { type: 'application/json' }), said: holds(summarize(b)) }
+  }
+  try {
+    await navigator.share({ files: [ready.file] })
+    await markBackedUp(db)
+    done.value = `Shared ${ready.file.name}: ${ready.said}.`
+    ready = undefined
+  }
+  catch (e) {
+    const name = (e as Error).name
+    if (name === 'NotAllowedError') {
+      done.value = 'The backup is ready. Press Share once more.'
+      return
+    }
+    ready = undefined
+    // Closed without sharing: nothing was saved, so nothing is said to have been.
+    done.value = ''
+    if (name === 'AbortError') return
+    problem.value = 'It could not be shared. Use Download a backup instead.'
+    debugLog('backup', `Share failed (${name})`)
+  }
+}
+
 async function choose(e: Event) {
   problem.value = ''
   done.value = ''
   warning.value = false
   savedFirst.value = ''
   pending.value = undefined
+  trial.value = undefined
   const file = (e.target as HTMLInputElement).files?.[0]
   if (!file) return
   try {
-    pending.value = parseBackup(await file.text())
+    const b = parseBackup(await file.text())
+    trial.value = await addBackup(useDb(), b, true)
+    pending.value = b
   }
   catch (err) {
     problem.value = err instanceof BackupError ? err.message : 'That file could not be read.'
@@ -48,15 +92,32 @@ async function choose(e: Event) {
 const count = (n: number, one: string) => `${n.toLocaleString()} ${one}${n === 1 ? '' : 's'}`
 const holds = (s: ReturnType<typeof summarize>) => `${count(s.texts, 'text')}, ${count(s.passages, 'passage')}, ${count(s.notes, 'note')}, ${count(s.recordings, 'recording')}, ${count(s.questions, 'saved question')}, and ${count(s.results, 'drill result')}`
 
-/** Adds what the file has and this browser does not; changes nothing that is here. */
+/** What adding the file would do, worked out before it is done. */
+const trial = shallowRef<Added>()
+function effects(a: Added): string[] {
+  const out: string[] = []
+  const say = (n: number, text: string) => n && out.push(text)
+  say(a.texts, count(a.texts, 'new text'))
+  say(a.passages, count(a.passages, 'new passage'))
+  say(a.notes, count(a.notes, 'new note'))
+  say(a.recordings, count(a.recordings, 'new recording'))
+  say(a.questions, count(a.questions, 'new saved question'))
+  say(a.results, count(a.results, 'drill result'))
+  say(a.newer.progress, `progress brought up to date on ${count(a.newer.progress, 'line')}`)
+  say(a.newer.notes, `newer text for ${count(a.newer.notes, 'note')}`)
+  say(a.newer.marks, `newer stress marks for ${count(a.newer.marks, 'line')}`)
+  say(a.newer.recordings, `newer recordings of ${count(a.newer.recordings, 'line')}`)
+  return out
+}
+const left = (a: Added) => `${a.differ ? ` ${count(a.differ, 'text')} of yours ${a.differ === 1 ? 'is' : 'are'} different here and in the file: the one here stays.` : ''}${a.skipped ? ` ${count(a.skipped, 'item')} left out: damaged, or about words that are not in your copy of the text.` : ''}`
+/** Adds what the file has and this browser does not, and what is newer in it; removes nothing. */
 async function add() {
   if (!pending.value) return
   problem.value = ''
   try {
     const a = await addBackup(useDb(), pending.value)
-    const n = a.texts + a.passages + a.notes + a.recordings + a.questions + a.results
-    const what = n ? `Added ${holds({ ...a, exported: '' })}. Nothing you had was changed.` : 'Everything in that file is here already. Nothing was changed.'
-    finish(a.skipped ? `${what} ${count(a.skipped, 'item')} could not be added: damaged, or about words that are not in your copy of the text.` : what)
+    const what = effects(a)
+    finish(`${what.length ? `Added: ${what.join('; ')}. Nothing was removed.` : 'Everything in that file is here already. Nothing was changed.'}${left(a)}`)
   }
   catch (err) {
     console.error('Adding a backup failed:', (err as Error)?.name)
@@ -125,7 +186,11 @@ const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyl
       <Shelf id="save" n="01" title="Save a backup" byline="Downloaded to this device; nothing uploaded">
         <p>Downloads one .utenat file to this device: your texts, passages, beats, progress, notes, recordings, saved questions, stress marks, and settings. Nothing is uploaded.</p>
         <p>API keys are never in it, nor permission to use online voices or to send your own texts to an AI.</p>
-        <button type="button" class="primary" @click="download">Download a backup</button>
+        <div class="saves">
+          <button v-if="canShare" type="button" class="primary" @click="share">Share a backup</button>
+          <button type="button" :class="canShare ? 'plain' : 'primary'" @click="download">Download a backup</button>
+        </div>
+        <p v-if="canShare">Share sends it with your phone’s own menu: AirDrop, Files, Mail, or Messages. It goes only where you send it.</p>
       </Shelf>
 
       <Shelf id="texts" n="02" title="Your texts" byline="As plain files anyone can open">
@@ -144,7 +209,13 @@ const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyl
         <div v-if="summary" class="pending">
           <p>This backup, from {{ when(summary.exported) }}, holds {{ holds(summary) }}.</p>
           <button type="button" class="primary" @click="add">Add from this file</button>
-          <p>Brings in whatever is missing here. Nothing you have is changed: where both have something, yours stays.</p>
+          <template v-if="trial">
+            <p v-if="effects(trial).length">This will add:</p>
+            <ul v-if="effects(trial).length" class="effects"><li v-for="x in effects(trial)" :key="x">{{ x }}</li></ul>
+            <p v-else>Everything in it is here already.</p>
+            <p v-if="left(trial)">{{ left(trial) }}</p>
+          </template>
+          <p>Nothing is removed. A line drilled on both devices keeps what happened on both.</p>
           <button v-if="!warning" type="button" class="plain" @click="warn">Replace everything instead…</button>
           <div v-else ref="warnBox" class="warn" role="group" aria-labelledby="warn-h" tabindex="-1">
             <h3 id="warn-h">Replace everything in this browser?</h3>
@@ -175,6 +246,8 @@ input[type="file"] { min-height: var(--target); color: var(--fg); font: inherit;
 .pending { display: flex; flex-direction: column; gap: var(--s3); align-items: flex-start; border: var(--rule-w) solid var(--ol); padding: var(--s4); }
 .warn { display: flex; flex-direction: column; gap: var(--s3); align-items: flex-start; width: 100%; border: 2px solid var(--fg); padding: var(--s4); }
 .warn h3 { margin: 0; font-size: 20px; font-weight: 800; }
+.saves { display: flex; flex-wrap: wrap; gap: var(--s3); align-items: center; }
+.effects { margin: 0; padding-left: 1.2em; }
 .plain { min-height: var(--target); padding: 0 var(--s4); background: transparent; color: var(--fg); border: var(--rule-w) solid var(--fg); font: inherit; font-weight: 700; text-align: left; cursor: pointer; }
 .plain.danger { border-width: 2px; }
 .done { margin: 0; font-weight: 600; }

@@ -278,7 +278,7 @@ export async function notesFor(db: UtenatDB, workId: string): Promise<NoteRow[]>
 export async function troubleByUnit(db: UtenatDB, workId: string): Promise<Map<string, number>> {
   const rows = await db.results.where('[workId+unitKey]').between([workId, Dexie.minKey], [workId, Dexie.maxKey]).toArray()
   const by = new Map<string, Result[]>()
-  for (const r of rows.sort((a, b) => (a.id ?? 0) - (b.id ?? 0))) {
+  for (const r of rows.sort((a, b) => a.at.localeCompare(b.at) || (a.id ?? 0) - (b.id ?? 0))) {
     const list = by.get(r.unitKey) ?? []
     list.push(r.result)
     by.set(r.unitKey, list)
@@ -331,7 +331,7 @@ export async function recordResult(
 
 /** The trouble-spot step (0 to 5) for one unit, from its most recent results. */
 export async function troubleFor(db: UtenatDB, workId: string, unitKey: string): Promise<number> {
-  const rows = await db.results.where('[workId+unitKey]').equals([workId, unitKey]).sortBy('id')
+  const rows = await db.results.where('[workId+unitKey]').equals([workId, unitKey]).sortBy('at')
   return troubleStep(rows.map(r => r.result), settings)
 }
 

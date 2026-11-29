@@ -157,9 +157,13 @@ With **Notes on the words** on (the Text settings, off by default), a word or ph
 
 One form (`TextForm`), at `/mine/new` and `/mine/edit/<id>`. Under the text, a fieldset **Speakers**: "This is a script" (checked when the text looks like one), the names found as checkboxes with how many speeches each begins, **Another speaker**, and whether brackets are stage directions. **How it will look** draws the result (open for a script). When editing, **What this changes** lists what would be deleted or must be checked; if anything would be deleted, Save asks to be pressed again, and its label says so. An edit is refused if the text changed in another tab.
 
+### Sharing a backup
+
+On a touch screen whose browser can share the file, **Share a backup** is the accent button and Download is beside it. Closing the sheet without sharing counts as no backup made. A browser that wants a second press (the file took too long to make) is told "The backup is ready. Press Share once more."
+
 ### Opening a backup
 
-Backup's third shelf. Choosing a file (any type; the contents are checked) shows what it holds, then **Add from this file** (the accent: adds what is missing, changes nothing) and **Replace everything instead…**, which opens a warning in place, takes focus, counts what would be deleted, and offers **First, save what is here now**, **Cancel**, and **Delete what is here and replace it**. API keys are untouched by both.
+Backup's third shelf. Choosing a file (any type; the contents are checked) shows what it holds, then what adding it would do (worked out by a trial run), then **Add from this file** (the accent: adds what is missing, puts progress on a line drilled on both devices together (`core/merge.ts`), takes the newer note, stress marks, or recording, removes nothing) and **Replace everything instead…**, which opens a warning in place, takes focus, counts what would be deleted, and offers **First, save what is here now**, **Cancel**, and **Delete what is here and replace it**. API keys are untouched by both.
 
 ### Saving your own texts
 

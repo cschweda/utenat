@@ -73,16 +73,18 @@ const write = async (page: Page, title: string) => {
   await expect(page).toHaveURL(/\/mine\/[a-z0-9]{8}$/)
 }
 
-test('a backup is added to what is here, changing nothing; a second time adds nothing', async ({ page }) => {
+test('a backup is added to what is here, removing nothing; a second time adds nothing', async ({ page }) => {
   await write(page, 'From the file')
   const file = await backup(page)
   const other = await (await page.context().browser()!.newContext({ baseURL: new URL(page.url()).origin, viewport: page.viewportSize(), reducedMotion: 'reduce' })).newPage()
   await write(other, 'Already here')
   await other.goto('/backup')
   await choose(other, file, 'old-name.json')
+  // What it will do is said before it is done.
+  await expect(other.locator('.effects')).toHaveText('1 new text')
   await expectNoAxeViolations(other)
   await other.getByRole('button', { name: 'Add from this file' }).click()
-  await expect(other.getByRole('status').filter({ hasText: 'Added 1 text, 0 passages' })).toContainText('Nothing you had was changed.')
+  await expect(other.getByRole('status').filter({ hasText: 'Added: 1 new text' })).toContainText('Nothing was removed.')
   await other.goto('/')
   for (const t of ['From the file', 'Already here']) await expect(other.getByRole('link', { name: t })).toBeVisible()
   await other.goto('/backup')
@@ -131,4 +133,110 @@ test('the theme is in the file, an API key is not, and the key here survives a r
   await expect(other.locator('html')).toHaveAttribute('data-theme', 'light')
   expect(await other.evaluate(() => localStorage.getItem('utenat-api-key-anthropic'))).toBe('sk-mine')
   await other.close()
+})
+
+test.describe('sharing', () => {
+  const fake = (page: Page, how: 'ok' | 'AbortError' | 'NotAllowedError' | 'DataError' | 'no') => page.addInitScript((how) => {
+    const w = window as unknown as { __shared: { name: string, text: string }[], __how: string }
+    w.__shared = []
+    w.__how = how
+    Object.assign(navigator, {
+      canShare: () => how !== 'no',
+      share: async (d: { files: File[] }) => {
+        const was = w.__how
+        if (was !== 'ok') {
+          if (was === 'NotAllowedError') w.__how = 'ok'
+          throw new DOMException('', was)
+        }
+        w.__shared.push({ name: d.files[0]!.name, text: await d.files[0]!.text() })
+      },
+    })
+    const real = window.matchMedia.bind(window)
+    window.matchMedia = q => (q.includes('pointer: coarse') ? { ...real(q), matches: true } as MediaQueryList : real(q))
+  }, how)
+  const shared = (page: Page) => page.evaluate(() => (window as unknown as { __shared: { name: string, text: string }[] }).__shared)
+  const button = (page: Page) => page.getByRole('button', { name: 'Share a backup' })
+
+  test('on a phone the backup goes to the phone’s own menu, and counts as made', async ({ page }) => {
+    await fake(page, 'ok')
+    await write(page, 'A draft')
+    await page.goto('/backup')
+    await expectNoAxeViolations(page)
+    await button(page).click()
+    await expect(page.getByRole('status').filter({ hasText: 'Shared utenat-backup-' })).toContainText('1 text')
+    const [f] = await shared(page)
+    expect(f!.name).toMatch(/^utenat-backup-.*\.utenat$/)
+    expect(JSON.parse(f!.text).app).toBe('utenat')
+    await page.goto('/')
+    await expect(page.getByRole('complementary', { name: 'Backup' })).toHaveCount(0)
+  })
+  test('closed without sharing, it does not count', async ({ page }) => {
+    await fake(page, 'AbortError')
+    await write(page, 'A draft')
+    await page.goto('/backup')
+    await button(page).click()
+    await expect(page.getByRole('alert')).toHaveCount(0)
+    await page.goto('/')
+    await expect(page.getByRole('complementary', { name: 'Backup' })).toContainText('not in a backup yet')
+  })
+  test('when the browser wants a second press it is asked for, and works', async ({ page }) => {
+    await fake(page, 'NotAllowedError')
+    await page.goto('/backup')
+    await button(page).click()
+    await expect(page.getByText('The backup is ready. Press Share once more.')).toBeVisible()
+    await button(page).click()
+    await expect(page.getByText(/^Shared utenat-backup-/)).toBeVisible()
+    expect((await shared(page)).length).toBe(1)
+  })
+  test('when it fails it says to download instead', async ({ page }) => {
+    await fake(page, 'DataError')
+    await page.goto('/backup')
+    await button(page).click()
+    await expect(page.getByRole('alert')).toContainText('Use Download a backup instead.')
+  })
+  test('where files of this kind cannot be shared there is no button', async ({ page }) => {
+    await fake(page, 'no')
+    await page.goto('/backup')
+    await expect(page.getByRole('button', { name: 'Download a backup' })).toBeVisible()
+    await expect(button(page)).toHaveCount(0)
+  })
+})
+
+test('a line drilled on both devices keeps what happened on both', async ({ page }) => {
+  await learnLine(page)
+  const recite = async (p: Page, keys: string[]) => {
+    const url = p.url().replace(/\/recite$/, '')
+    await p.goto(`${url}/recite`)
+    await p.locator('.cursor').waitFor()
+    for (const k of keys) await p.keyboard.press(k)
+    await expect(p.locator('.caption').filter({ visible: true })).toContainText('Done:')
+  }
+  const passage = page.url()
+  const first = await backup(page)
+  const other = await (await page.context().browser()!.newContext({ baseURL: new URL(page.url()).origin, viewport: page.viewportSize(), reducedMotion: 'reduce' })).newPage()
+  await other.goto('/backup')
+  await choose(other, first)
+  await other.getByRole('button', { name: 'Add from this file' }).click()
+  await expect(other.getByText(/^Added: 1 new passage/)).toBeVisible()
+  await page.goto(passage)
+  await recite(page, ['Space', 'Space'])
+  await other.goto(new URL(passage).pathname)
+  await recite(other, ['m'])
+  const mine = await backup(page)
+  await other.goto('/backup')
+  await choose(other, mine)
+  await expect(other.locator('.effects')).toContainText('1 drill result')
+  await other.getByRole('button', { name: 'Add from this file' }).click()
+  await expect(other.getByText(/^Added: /)).toBeVisible()
+  const rows = await other.evaluate(() => new Promise<{ results: number, box: number }>((done) => {
+    const q = indexedDB.open('utenat')
+    q.onsuccess = () => {
+      const t = q.result.transaction(['results', 'reviews'])
+      const a = t.objectStore('results').count()
+      const b = t.objectStore('reviews').getAll()
+      t.oncomplete = () => done({ results: a.result, box: b.result[0].box })
+    }
+  }))
+  expect(rows).toEqual({ results: 2, box: 1 })
+  await other.context().close()
 })

@@ -6,6 +6,9 @@ All notable changes to Utenat are recorded here. The format follows [Keep a Chan
 
 ### Added
 
+- **Share a backup**, on phones and tablets that can: AirDrop, Files, Mail, or Messages, from the phone's own menu.
+- **Add from this file works back and forth** between a phone and a computer. A line drilled on both keeps what happened on both, put together in the order it happened; of a note, stress marks, or a recording, the newer is kept. What it will do is listed before you press. Nothing is removed.
+- Fixed: after adding a backup, trouble spots could count attempts in the wrong order.
 - Fixed: in Record, every line but the last showed a length of 0:00. The sound was always whole; lengths already stored stay wrong until a line is recorded again.
 - **Scenes in your own scripts** (phase 7, first step). Headings (ACT, SCENE, INT., EXT., and Fountain's) begin scenes, each a page of its own, listed, and rehearsed one at a time. A script already added gets its scenes when it is next saved with Edit; nothing learned from it changes.
 - Recordings are about a quarter of the size, in a kind that plays on every device where the browser can make it. Recordings already made stay as they are.

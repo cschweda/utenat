@@ -3,6 +3,8 @@
 
 import utenat from '../../utenat.config.ts'
 import { decodeTokens } from '../../core/text.ts'
+import { mergeProgress } from '../../core/merge.ts'
+import { unitKey } from '../../core/ranges.ts'
 import { loadWork } from '../../core/work.ts'
 import type { BeatRow, ConfusionRow, NoteRow, PassageRow, RecordingRow, ResultRow, ReviewRow, ScansionRow, SettingRow, TextRow, UtenatDB } from './db.ts'
 
@@ -209,26 +211,49 @@ export async function restoreBackup(db: UtenatDB, b: Backup): Promise<void> {
   await markBackedUp(db, Number.isNaN(at.getTime()) ? new Date() : at)
 }
 
-export interface Added { texts: number, passages: number, notes: number, recordings: number, questions: number, results: number, /** Rows left out because they are malformed, or about words this browser does not have. */ skipped: number }
+export interface Added {
+  texts: number, passages: number, notes: number, recordings: number, questions: number, results: number
+  /** What is here and in the file, and newer in the file. */
+  newer: { progress: number, notes: number, marks: number, recordings: number }
+  /** Your own texts that are here and in the file in different versions: the one here stays. */
+  differ: number
+  /** Rows left out because they are malformed, or about words this browser does not have. */
+  skipped: number
+}
 
 /**
- * Adds what the backup has and this browser does not, in one transaction. Nothing here is
- * changed or removed: where both have something, what is here stays.
+ * Adds what the backup has and this browser does not, and takes what is newer in it, in one
+ * transaction. Nothing here is removed. A line drilled on both devices has both histories
+ * (core/merge.ts); of a note, a line's stress marks, or a recording, the newer is kept; of
+ * everything else, what is here. `dry` says what would be done, and does none of it.
  */
-export async function addBackup(db: UtenatDB, b: Backup): Promise<Added> {
+export async function addBackup(db: UtenatDB, b: Backup, dry = false): Promise<Added> {
   const t = checkedTables(b)
-  const out: Added = { texts: 0, passages: 0, notes: 0, recordings: 0, questions: 0, results: 0, skipped: 0 }
+  const out: Added = { texts: 0, passages: 0, notes: 0, recordings: 0, questions: 0, results: 0, newer: { progress: 0, notes: 0, marks: 0, recordings: 0 }, differ: 0, skipped: 0 }
+  const DRY = new Error('dry run')
   const str = (v: unknown): v is string => typeof v === 'string' && v.length <= 400
   await db.transaction('rw', TABLES.map(x => db.table(x)), async () => {
-    /** Adds the rows whose key is not here; `ok` says which are sound. */
-    const add = async <R>(table: string, rows: unknown[], key: (r: R) => unknown, ok: (r: R) => boolean): Promise<number> => {
+    /** A moment that can be one: not in the future, whatever a file or a wrong clock says. */
+    const when = (v: unknown) => {
+      const ms = typeof v === 'string' ? Date.parse(v) : NaN
+      return ms <= Date.now() + 86_400_000 ? ms : NaN
+    }
+    /** Adds the rows whose key is not here, and takes those newer than what is; `ok` says which are sound. */
+    const add = async <R>(table: string, rows: unknown[], key: (r: R) => unknown, ok: (r: R) => boolean, newer?: { count: 'notes' | 'marks', at: (r: R) => unknown }): Promise<number> => {
       let n = 0
       for (const raw of rows) {
         const r = raw as R
         if (!r || typeof r !== 'object' || !ok(r)) out.skipped++
-        else if (!(await db.table(table).get(key(r) as never))) {
-          await db.table(table).add(r)
-          n++
+        else {
+          const here = await db.table(table).get(key(r) as never) as R | undefined
+          if (!here) {
+            await db.table(table).add(r)
+            n++
+          }
+          else if (newer && when(newer.at(r)) > when(newer.at(here))) {
+            await db.table(table).put(r)
+            out.newer[newer.count]++
+          }
         }
       }
       return n
@@ -250,16 +275,25 @@ export async function addBackup(db: UtenatDB, b: Backup): Promise<Added> {
       return new Map(id.map((w, i) => [w, text[i]!]))
     }
     const ids = new Map<string, Set<string>>()
+    /** For a text that differs: the lines that are word for word the same in both. */
+    const units = new Map<string, Set<string>>()
     for (const x of await db.texts.toArray()) {
       const theirs = (t.texts as TextRow[]).find(y => y?.id === x.id)
       const ours = wordsOf(x)
       let same = [...ours.keys()]
       if (theirs && theirs.file?.work?.source?.sha256 !== x.file.work.source.sha256) {
+        units.set(`mine/${x.id}`, new Set())
         try {
+          const [w, v] = [loadWork(x.file), loadWork(theirs.file)]
+          const of = (k: typeof w) => new Map(k.file.units.map(([a, z], u) => [unitKey(k, u), k.text(a, z)]))
+          const [mineNow, other2] = [of(w), of(v)]
+          units.set(`mine/${x.id}`, new Set([...mineNow.keys()].filter(k => mineNow.get(k) === other2.get(k))))
+          out.differ++
           const other = wordsOf(theirs)
           same = same.filter(w => other.get(w) === ours.get(w))
         }
         catch {
+          // Not a text that can be read: nothing tied to it is taken.
           same = []
         }
       }
@@ -271,27 +305,71 @@ export async function addBackup(db: UtenatDB, b: Backup): Promise<Added> {
     const passages = new Map((await db.passages.toArray()).map(p => [p.id, p]))
     const inPassage = (id: string, ...words: unknown[]) => passages.has(id) && known(passages.get(id)!.workId, ...words)
     await add<BeatRow>('beats', t.beats, r => r.id, r => str(r.id) && str(r.name) && inPassage(r.passageId, r.from, r.to ?? r.from))
-    await add<ReviewRow>('reviews', t.reviews, r => [r.workId, r.unitKey], r => str(r.unitKey) && str(r.due) && Number.isFinite(r.box) && known(r.workId, ...r.unitKey.split('-').filter(w => /^[wpc]\d+$/.test(w))))
-    const said = (r: ResultRow) => [r.workId, r.unitKey, r.passageId, r.mode, r.result, r.at].join('|')
-    const here = new Set((await db.results.toArray()).map(said))
-    for (const { id: _id, ...r } of t.results as ResultRow[]) {
-      if (![r.workId, r.unitKey, r.passageId, r.mode, r.result, r.day, r.at].every(str) || !known(r.workId)) out.skipped++
-      else if (!here.has(said(r))) {
-        here.add(said(r))
-        await db.results.add(r)
-        out.results++
-      }
+    // ---- Progress: the results first told apart by device, then the two put together ----
+    const unitOk = (workId: string, unit: string) => known(workId, ...unit.split('-').filter(w => /^[wpc]\d+$/.test(w))) && (!units.has(workId) || units.get(workId)!.has(unit))
+    const day = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
+    const said = (r: ResultRow) => [r.workId, r.unitKey, r.passageId, r.mode, r.result, r.day, r.at].join('|')
+    const unitOf = (r: { workId: string, unitKey: string }) => `${r.workId}|${r.unitKey}`
+    const byUnit = (rows: ResultRow[]) => {
+      const m = new Map<string, ResultRow[]>()
+      for (const r of rows) m.set(unitOf(r), [...(m.get(unitOf(r)) ?? []), r])
+      return m
     }
-    out.notes = await add<NoteRow>('notes', t.notes, r => r.id, r => known(r.workId, r.from, r.to))
-    await add<ScansionRow>('scansion', t.scansion, r => r.key, r => known(r.workId, r.key.slice(r.workId.length + 1)))
-    out.questions = await add<ConfusionRow>('confusions', t.confusions, r => r.id, r => known(r.workId, r.from, r.to))
-    // One clip a line: a line already recorded here keeps its clip.
-    const clips = new Set((await db.recordings.toArray()).map(r => `${r.passageId}|${r.from}`))
-    const rec = (t.recordings as RecordingRow[]).filter((r) => {
-      const k = `${r.passageId}|${r.from}`
-      return !clips.has(k) && clips.add(k)
+    const ourRows = await db.results.toArray()
+    const theirRows = (t.results as ResultRow[]).filter((r) => {
+      const ok = !!r && typeof r === 'object' && [r.workId, r.unitKey, r.passageId, r.mode, r.at].every(str) && ['clean', 'prompted', 'missed'].includes(r.result)
+        && day(r.day) && !Number.isNaN(when(r.at)) && unitOk(r.workId, r.unitKey)
+      if (!ok) out.skipped++
+      return ok
     })
-    out.recordings = await add<RecordingRow>('recordings', rec, r => r.id, r => inPassage(r.passageId, r.from, r.to))
+    const [ours, theirs] = [byUnit(ourRows), byUnit(theirRows)]
+    for (const r of t.reviews as ReviewRow[]) {
+      const ok = !!r && typeof r === 'object' && str(r.workId) && str(r.unitKey) && str(r.sourceVersion) && day(r.due) && (r.last === null || day(r.last))
+        && Number.isInteger(r.box) && r.box >= 1 && r.box <= utenat.drills.reviewIntervalsDays.length && unitOk(r.workId, r.unitKey)
+      if (!ok) {
+        out.skipped++
+        continue
+      }
+      const here = await db.reviews.get([r.workId, r.unitKey])
+      if (!here) {
+        await db.reviews.add(r)
+        continue
+      }
+      const m = mergeProgress(here, ours.get(unitOf(r)) ?? [], r, theirs.get(unitOf(r)) ?? [], utenat.drills)
+      if (m.box === here.box && m.due === here.due && m.last === here.last) continue
+      await db.reviews.put({ ...here, box: m.box, due: m.due, last: m.last })
+      out.newer.progress++
+    }
+    const done = new Set(ourRows.map(said))
+    for (const { id: _id, ...r } of theirRows) {
+      if (done.has(said(r))) continue
+      done.add(said(r))
+      await db.results.add(r)
+      out.results++
+    }
+    out.notes = await add<NoteRow>('notes', t.notes, r => r.id, r => known(r.workId, r.from, r.to), { count: 'notes', at: r => r.updated })
+    await add<ScansionRow>('scansion', t.scansion, r => r.key, r => known(r.workId, r.key.slice(r.workId.length + 1)), { count: 'marks', at: r => r.updated })
+    out.questions = await add<ConfusionRow>('confusions', t.confusions, r => r.id, r => known(r.workId, r.from, r.to))
+    // One clip a line: the newer.
+    const clipKey = (r: RecordingRow) => `${r.passageId}|${r.from}`
+    const clips = new Map((await db.recordings.toArray()).map(r => [clipKey(r), r]))
+    for (const r of t.recordings as RecordingRow[]) {
+      const here = clips.get(clipKey(r))
+      if (!inPassage(r.passageId, r.from, r.to) || Number.isNaN(when(r.created))) {
+        out.skipped++
+        continue
+      }
+      if (here && !(when(r.created) > when(here.created))) continue
+      if (here) await db.recordings.delete(here.id)
+      else if (await db.recordings.get(r.id)) continue
+      await db.recordings.put(r)
+      clips.set(clipKey(r), r)
+      if (here) out.newer.recordings++
+      else out.recordings++
+    }
+    if (dry) throw DRY
+  }).catch((e) => {
+    if (e !== DRY && (e as { inner?: unknown })?.inner !== DRY) throw e
   })
   return out
 }
