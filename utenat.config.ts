@@ -48,7 +48,7 @@ const config = {
    * next deploy, every entry of it. As with the others, it does not remove the entries from the
    * public repository (libraries/lexicon/LICENSE.md says what its source publishes about rights).
    */
-  lexiconOff: true as boolean,
+  lexiconOff: false as boolean,
 
   // ---------------------------------------------------------------------------------
   // The site: what browsers, phones, and search engines are told.

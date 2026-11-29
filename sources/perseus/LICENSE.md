@@ -10,4 +10,4 @@ Alexander Schmidt, *Shakespeare Lexicon*, Berlin: Georg Reimer, 1902. Digital ed
 - The lexicon's own page, its entry pages, and the start of its XML header carry no license statement. Other Perseus texts do.
 - Perseus's general copyright page says material is for personal use, and that commercial use or publication without authorization is prohibited.
 
-Until that is settled, the entries are not committed or published here. `schmidt-1902.keys.json` is a list of entry names used to fetch them; the committed copy is incomplete. If the digital edition is under CC BY-SA 3.0 US, that license applies to what is taken from it. Utenat's own MIT license does not cover this folder.
+The converted entries are published all the same, under CC BY-SA 3.0 US, with credit to Perseus and an off switch (`libraries/lexicon/LICENSE.md`); the maker of Utenat decided this on 28 November 2026, after writing to Perseus and without waiting for an answer. The entries as fetched are not in this repository. `schmidt-1902.keys.json` is a list of entry names used to fetch them; the committed copy is incomplete. Utenat's own MIT license does not cover this folder.

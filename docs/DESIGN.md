@@ -275,7 +275,7 @@ What was checked on 27 November 2026, and what is still open:
 
 - **Folger text: checked.** The Folger's copyright policy licenses the Shakespeare texts under CC BY-NC 3.0. Sharing, remixing, and building on them is allowed. A converted version must credit Folger Digital Texts, link to the license, and say that the text was changed. Commercial use is not allowed, so the app stays free, with no ads and no paid tier. The Folger's site software and HTML are excluded from the license and are not used.
 - **Folger file contents: open.** Download Macbeth and confirm word ids, headwords, line numbers, verse and prose, shared lines, and stage directions.
-- **Lexicon: license open.** The text is Perseus:text:1999.03.0079. Text 2008.01.0643, cited here before, is a Greek text, so its share-alike license is no evidence about the *Lexicon*; see `SOURCES.md`, section 8. Still to confirm: the license, and how well its headwords match the Folger files. Needed for phase 2.
+- **Lexicon: published**, with an off switch (`lexiconOff`). The text is Perseus:text:1999.03.0079. Text 2008.01.0643, cited here before, is a Greek text, so its share-alike license is no evidence about the *Lexicon*; see `SOURCES.md`, section 8. Its terms and how far its headwords match are there.
 - **Scansion tool: partly checked.** Prosodic is an open-source metrical parser in Python whose own examples use Shakespeare. It is licensed GPL-3.0, so it runs as a separate build step and none of its code goes into the app. Confirm how it handles elisions and words it does not know. Needed for phase 2.
 
 The teaser is already live at utenat.com and will need its wording changed to match this direction.

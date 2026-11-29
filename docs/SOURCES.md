@@ -278,8 +278,10 @@ These sources carry no word ids, so the converter mints them once, in steps of 1
 ## 8. Schmidt's Lexicon (phase 2)
 
 - **Text:** Alexander Schmidt, *Shakespeare Lexicon* (Berlin: Reimer, 1902), Perseus:text:1999.03.0079. The printed book is in the public domain in the United States.
-- **License of the digital edition: open.** The evidence, for and against, is in `sources/perseus/LICENSE.md`. Entries are not committed or published until it is settled.
-- **Fetch:** bulk downloads fail (the collection archive is missing; the full-text download stops early), so `scripts/fetch-schmidt.ts` fetches entry by entry, one request every 1.5 seconds. Perseus's robots.txt does not exclude these pages. 20,099 entry names were found.
+- **License of the digital edition: not stated on its own pages.** Published under CC BY-SA 3.0 US, following Perseus's downloads page, at the decision of the maker of Utenat, without waiting for Perseus's answer. The evidence for and against is in `libraries/lexicon/LICENSE.md`. `lexiconOff` takes it off the site.
+- **Fetch:** bulk downloads fail (the collection archive is missing; the full-text download stops early), so `scripts/fetch-schmidt.ts` fetches entry by entry, one request every 1.5 seconds. Perseus's robots.txt does not exclude these pages. 20,099 entry names were found. All were fetched and converted, none refused (`scripts/lexicon.ts`).
+- **Flaws in Perseus's text.** In about 2,000 entries it repeats the citation before where the print has a new line number (4,575 places), and 60 characters are unreadable. Both are shown as "[?]". Other citations may be wrong.
+- **Headwords.** 99.3% of the words of the 42 works find an entry. The rest are mostly names and foreign words. A word's form is matched by rule (`core/lexicon.ts`), so an entry for another word can be offered too.
 
 ## 9. All of Shakespeare (phase 4)
 

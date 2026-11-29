@@ -58,7 +58,7 @@ const count = computed(() => found.value.reduce((n, f) => n + f.entries.length, 
             </section>
           </template>
         </div>
-        <p class="mono">Alexander Schmidt, <cite>Shakespeare-Lexicon</cite> (third edition, 1902), from the <a href="https://www.perseus.tufts.edu/hopper/text?doc=Perseus:text:1999.03.0079" target="_blank" rel="noopener noreferrer">Perseus Digital Library</a>, Tufts University, <a href="https://creativecommons.org/licenses/by-sa/3.0/us/" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0 US</a>; converted for Utenat. “a.” or “--” stands for the word itself; line numbers are those of an older edition. A word can have entries that do not apply here.</p>
+        <p class="mono">Alexander Schmidt, <cite>Shakespeare-Lexicon</cite> (third edition, 1902), from the <a href="https://www.perseus.tufts.edu/hopper/text?doc=Perseus:text:1999.03.0079" target="_blank" rel="noopener noreferrer">Perseus Digital Library</a>, Tufts University, <a href="https://creativecommons.org/licenses/by-sa/3.0/us/" target="_blank" rel="noopener noreferrer">CC BY-SA 3.0 US</a>; converted for Utenat. “a.” or “--” stands for the word itself; line numbers are those of an older edition. “[?]” marks a reference or character missing from the Perseus text; some other references there may be wrong. A word can have entries that do not apply here.</p>
       </div>
     </template>
   </component>

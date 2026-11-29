@@ -6,6 +6,7 @@ All notable changes to Utenat are recorded here. The format follows [Keep a Chan
 
 ### Added
 
+- **Schmidt's *Shakespeare-Lexicon*** (third edition, 1902), from Perseus: all 20,099 entries. In Shakespeare, select words and press Look up, or choose "Look up a word" from a line's menu. Entries are downloaded two letters at a time, only when asked for. A reference or character missing from Perseus's text is shown as "[?]". `lexiconOff` takes the lexicon off the site.
 - **Highlight with a finger.** On a phone or tablet, drag down the line numbers to highlight whole lines, or press Highlight and drag across the words (or tap the first and the last). Everything that works on a selection works on it: Learn this, Listen again, Note, Meter.
 - Fixed: in prose, two line numbers on one row lay on top of each other, and the first could not be pressed.
 - **Notes on Shakespeare** (phase 4), from the Yale Shakespeare (1917-1927), for 23 works: turn on "Notes on the words" in the text settings, and press an underlined word. Each note is tied to the words it explains and credited. Hidden in the drills. Any play's notes can be switched off.

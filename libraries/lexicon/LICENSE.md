@@ -12,4 +12,4 @@ Alexander Schmidt, *Shakespeare-Lexicon*, third edition, revised and enlarged by
 
 Utenat follows the downloads page: the entries here are offered under CC BY-SA 3.0 US, with credit to Perseus, for no charge. Perseus was written to on 28 November 2026; the maker of Utenat decided to publish without waiting for an answer. `lexiconOff` in `utenat.config.ts` takes the lexicon off the site.
 
-**Changed.** Converted from XML to JSON. Entries are split into their numbered senses; citations Perseus gives twice are given once; the markup is removed.
+**Changed.** Converted from XML to JSON. Entries are split into their numbered senses; citations Perseus gives twice are given once; the markup is removed. Where Perseus repeats the citation before in place of a line number in the print, or marks a character it could not read, the entry has "[?]".

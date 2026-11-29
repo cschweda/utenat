@@ -16,6 +16,26 @@ const KNOWN = new Set(['cit', 'quote', 'bibl', 'emph', 'hi', 'foreign', 'pb', 'o
 
 const text = (s: string) => s.replace(/&lt;/g, '<').replace(/&gt;/g, '>').replace(/&quot;/g, '"').replace(/&apos;/g, '\'').replace(/&#x([0-9a-f]+);/gi, (_, h: string) => String.fromCodePoint(parseInt(h, 16))).replace(/&#(\d+);/g, (_, d: string) => String.fromCodePoint(Number(d))).replace(/&amp;/g, '&').replace(/\s+/g, ' ').trim()
 
+/**
+ * Where Perseus gives the citation before over again, after other words of the same sense, it
+ * has written it over the line number in the print ("Tp. I, 1, 7" for "37"). The number is
+ * lost, so the citation, which is wrong there, becomes [?].
+ */
+export function markLost(sense: string): string {
+  const bibls = [...sense.matchAll(/<bibl [^>]*>([^<]*)<\/bibl>/g)]
+  let out = ''
+  let at = 0
+  bibls.forEach((b, i) => {
+    const before = bibls[i - 1]
+    const between = before ? sense.slice(before.index + before[0].length, b.index).replace(/<[^>]+>/g, '') : ''
+    // A lettered or numbered sense between them may well cite the same place again.
+    const lost = before && before[1] === b[1] && !/(?:^|\s|\()[a-z0-9]{1,2}\)/.test(between)
+    out += sense.slice(at, b.index) + (lost ? '[?]' : b[0])
+    at = b.index + b[0].length
+  })
+  return out + sense.slice(at)
+}
+
 export function convertEntry(xml: string): LexEntry {
   const body = /<entryFree[^>]*>([\s\S]*)<\/entryFree>/.exec(xml)?.[1]
   if (body === undefined) throw new Error('No entry')
@@ -25,7 +45,7 @@ export function convertEntry(xml: string): LexEntry {
   // Perseus gives the entry's citations twice over: a second copy right after the first is dropped.
   const once = body.replace(/(<bibl [^>]*>([^<]*)<\/bibl>(?:<\/cit>)?\.?)(?:\s*<bibl [^>]*>\2<\/bibl>)+/g, '$1')
   for (const part of once.split(/<lb ?\/>/)) {
-    const t = text(part.replace(/<pb[^>]*>/g, '').replace(/<[^>]+>/g, ''))
+    const t = text(markLost(part).replace(/<pb[^>]*>/g, '').replace(/<[^>]+>/g, '')).replaceAll('<*>', '[?]')
     if (!t) continue
     // A part that only carries on the one before (a line break in the print) joins it.
     if (senses.length && !/^(?:\(?[a-z0-9]{1,2}\)|[A-Z]?[a-z]*\.? ?\d\))/.test(t)) senses[senses.length - 1] += ` ${t}`
