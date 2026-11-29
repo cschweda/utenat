@@ -67,6 +67,25 @@ location = ${utenat.deploy.healthPath} {
     try_files /health.json =503;
 }
 
+# The relay for linking two devices (docs/LINK.md). Nothing that passes is written to disk
+# or logged: bodies are handed straight on, answers are never put in a temporary file.
+location /link/ {
+    proxy_pass http://127.0.0.1:${utenat.link.port};
+    proxy_http_version 1.1;
+    proxy_set_header Host $host;
+    proxy_set_header Connection "";
+    proxy_set_header X-Real-IP $remote_addr;
+    proxy_request_buffering off;
+    proxy_buffering off;
+    proxy_max_temp_file_size 0;
+    proxy_next_upstream off;
+    proxy_read_timeout 40s;
+    client_max_body_size ${Math.ceil(utenat.link.pieceBytes / 1024) + 4}k;
+    client_body_buffer_size ${Math.ceil(utenat.link.pieceBytes / 1024) + 4}k;
+    access_log off;
+    error_log /dev/null crit;
+}
+
 # Everything else: real files first, then 200.html, the client-rendered shell, so a
 # deep link such as /shakespeare/macbeth/1.7 survives a reload.
 location / {

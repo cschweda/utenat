@@ -121,7 +121,7 @@ export default defineNuxtConfig({
     tsConfig: { compilerOptions: { allowImportingTsExtensions: true } },
     // Type-check the tests, scripts, and configs as Node code.
     nodeTsConfig: {
-      include: ['../tests/**/*.ts', '../scripts/**/*.ts', '../core/**/*.ts', '../*.config.ts'],
+      include: ['../tests/**/*.ts', '../scripts/**/*.ts', '../core/**/*.ts', '../relay/**/*.ts', '../*.config.ts'],
       // Node runs these .ts files directly, so imports name the .ts file.
       compilerOptions: { types: ['node'], allowImportingTsExtensions: true },
     },

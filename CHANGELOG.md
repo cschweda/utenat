@@ -6,6 +6,7 @@ All notable changes to Utenat are recorded here. The format follows [Keep a Chan
 
 ### Added
 
+- **Linking two devices with a code**: built, and switched off (`linkOff: true`) until it has been reviewed and tried. A relay that keeps everything in memory (`relay/`), the cryptography with nothing but WebCrypto (`core/link.ts`), and the screens on Backup. The design is `docs/LINK.md`.
 - Fixed: in Record, each clip after the first was stored with the line before it in front, and played both. Nothing was lost: clips already made are put right, exactly, when their passage is next opened or rehearsed.
 - Fixed (second security review): restoring a backup checks it as strictly as adding one, and progress from a tampered file cannot put a line off.
 - Fixed: a script with a word processor's line break after a name could not be saved, and a Fountain line of nothing but "*" became an empty line.

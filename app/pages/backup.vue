@@ -89,27 +89,11 @@ async function choose(e: Event) {
   }
 }
 
-const count = (n: number, one: string) => `${n.toLocaleString()} ${one}${n === 1 ? '' : 's'}`
+const { count, effects, left } = addedWords
 const holds = (s: ReturnType<typeof summarize>) => `${count(s.texts, 'text')}, ${count(s.passages, 'passage')}, ${count(s.notes, 'note')}, ${count(s.recordings, 'recording')}, ${count(s.questions, 'saved question')}, and ${count(s.results, 'drill result')}`
 
 /** What adding the file would do, worked out before it is done. */
 const trial = shallowRef<Added>()
-function effects(a: Added): string[] {
-  const out: string[] = []
-  const say = (n: number, text: string) => n && out.push(text)
-  say(a.texts, count(a.texts, 'new text'))
-  say(a.passages, count(a.passages, 'new passage'))
-  say(a.notes, count(a.notes, 'new note'))
-  say(a.recordings, count(a.recordings, 'new recording'))
-  say(a.questions, count(a.questions, 'new saved question'))
-  say(a.results, count(a.results, 'drill result'))
-  say(a.newer.progress, `progress brought up to date on ${count(a.newer.progress, 'line')}`)
-  say(a.newer.notes, `newer text for ${count(a.newer.notes, 'note')}`)
-  say(a.newer.marks, `newer stress marks for ${count(a.newer.marks, 'line')}`)
-  say(a.newer.recordings, `newer recordings of ${count(a.newer.recordings, 'line')}`)
-  return out
-}
-const left = (a: Added) => `${a.differ ? ` ${count(a.differ, 'text')} of yours ${a.differ === 1 ? 'is' : 'are'} different here and in the file: the one here stays.` : ''}${a.skipped ? ` ${count(a.skipped, 'item')} left out: damaged, or about words that are not in your copy of the text.` : ''}`
 /** Adds what the file has and this browser does not, and what is newer in it; removes nothing. */
 async function add() {
   if (!pending.value) return
@@ -200,7 +184,11 @@ const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyl
         <p :role="textFiles.failed.value ? 'alert' : 'status'" class="done">{{ textFiles.said.value }}</p>
       </Shelf>
 
-      <Shelf id="restore" n="03" title="Open a backup" byline="Add to what is here, or start fresh">
+      <Shelf v-if="!utenat.linkOff" id="link" n="03" title="Link a device" byline="Two of your own devices, both open now">
+        <LinkDevice @added="finish" />
+      </Shelf>
+
+      <Shelf id="restore" :n="utenat.linkOff ? '03' : '04'" title="Open a backup" byline="Add to what is here, or start fresh">
         <label class="field">
           <span class="label">A backup file (.utenat, or an older .json)</span>
           <!-- No "accept": phones gray out file types they do not know. The contents are checked instead. -->

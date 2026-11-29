@@ -50,6 +50,43 @@ const config = {
    */
   lexiconOff: false as boolean,
 
+  /**
+   * [care] The off switch for linking two devices (docs/LINK.md): true takes it off the Backup
+   * page at the next deploy. Stopping the relay's daemon in Forge ends it at once. Off until it
+   * has been reviewed; when it goes on, the privacy promises on the pages change the same day.
+   */
+  linkOff: true as boolean,
+
+  // ---------------------------------------------------------------------------------
+  // Linking two devices with a code (docs/LINK.md). The relay (relay/server.ts) keeps
+  // everything in memory. A change here needs its daemon restarted in Forge.
+  // ---------------------------------------------------------------------------------
+  link: {
+    /** [care] The relay's port, on 127.0.0.1 only. Change it with nginx (`pnpm nginx-conf`). */
+    port: 4190,
+    /** [safe] How long a code can be typed, in seconds. */
+    codeSeconds: 300,
+    /** [safe] The longest a link may last once joined, in seconds. */
+    linkSeconds: 1800,
+    /** [safe] A joined link ends when either device has not been heard from for this long. */
+    silentSeconds: 90,
+    /** [care] How long a request may wait for the other device. Must be under nginx's 40 seconds. */
+    waitSeconds: 25,
+    /** [fixed] The largest piece of a backup, in bytes; both devices and the relay agree on it. */
+    pieceBytes: 262_144,
+    /** [safe] The most one device may send the other, in bytes. */
+    maxBytes: 300_000_000,
+    /** [safe] Links open at once. */
+    maxLinks: 200,
+    /** [safe] The most the relay holds in memory at once, for every link, in bytes. */
+    maxHeldBytes: 64_000_000,
+    /** [safe] New links, and wrong codes, allowed from one address in ten minutes. */
+    newPerAddress: 20,
+    wrongPerAddress: 10,
+    /** [safe] Wrong codes from everyone in a minute, past which none is accepted until the next. */
+    wrongPerMinute: 100,
+  },
+
   // ---------------------------------------------------------------------------------
   // The site: what browsers, phones, and search engines are told.
   // ---------------------------------------------------------------------------------

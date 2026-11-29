@@ -1,0 +1,287 @@
+// The relay for linking two devices (docs/LINK.md): hands sealed pieces from one to the other.
+// It keeps everything in memory, cannot read what passes, and logs nothing about anyone.
+
+import { createHash, randomBytes, randomInt, timingSafeEqual } from 'node:crypto'
+import { createServer } from 'node:http'
+import type { IncomingMessage, Server, ServerResponse } from 'node:http'
+
+export interface RelayOptions {
+  origin: string
+  codeSeconds: number
+  linkSeconds: number
+  silentSeconds: number
+  waitSeconds: number
+  pieceBytes: number
+  maxBytes: number
+  maxLinks: number
+  maxHeldBytes: number
+  newPerAddress: number
+  wrongPerAddress: number
+  wrongPerMinute: number
+  /** For the tests. */
+  now?: () => number
+  code?: () => string
+}
+
+/** What sealing adds to a piece: a kind byte and GCM's tag. */
+const SEAL = 17
+/** The most a device may leave for one that has not joined: a SHA-256. */
+const PROMISE = 32
+/** Pieces waiting for a device that has not taken them. */
+const QUEUE = 2
+const TYPE = 'application/octet-stream'
+const TEN_MINUTES = 600_000
+
+interface Side {
+  token: Buffer
+  /** Pieces for this device. */
+  queue: Buffer[]
+  /** Bytes sent to this device so far. */
+  sent: number
+  seen: number
+  taking: boolean
+  /** A piece for this device is being sent. */
+  sending: boolean
+  /** Wakes whoever waits on the queue: told of a piece, of room, or of the end. */
+  wake: Set<() => void>
+}
+interface Link { id: string, code: string, made: number, joined: number, ended: boolean, sides: Side[] }
+
+/** An address, to a whole IPv6 network, and only as a hash with a salt made at start. */
+function addressKey(address: string, salt: Buffer): string {
+  let a = address.toLowerCase().replace(/^::ffff:(?=\d+\.)/, '')
+  if (a.includes(':')) {
+    const [head, tail] = a.split('::') as [string, string | undefined]
+    const h = head ? head.split(':') : []
+    const t = tail ? tail.split(':') : []
+    const all = tail === undefined ? h : [...h, ...Array<string>(Math.max(0, 8 - h.length - t.length)).fill('0'), ...t]
+    a = all.slice(0, 4).map(x => x.replace(/^0+(?=.)/, '')).join(':')
+  }
+  return createHash('sha256').update(salt).update(a).digest('base64')
+}
+
+export function makeRelay(o: RelayOptions): { server: Server, sweep: () => void, held: () => number, open: () => number } {
+  const now = o.now ?? Date.now
+  const salt = randomBytes(32)
+  const byCode = new Map<string, Link>()
+  const byId = new Map<string, Link>()
+  let held = 0
+  let news = new Map<string, number>()
+  let wrongs = new Map<string, number>()
+  let countedFrom = now()
+  let wrongMinute = now()
+  let wrongAll = 0
+
+  const makeSide = (): Side => ({ token: randomBytes(32), queue: [], sent: 0, seen: now(), taking: false, sending: false, wake: new Set() })
+  const wake = (s: Side) => {
+    for (const w of [...s.wake]) w()
+  }
+  function end(l: Link) {
+    if (l.ended) return
+    l.ended = true
+    byCode.delete(l.code)
+    byId.delete(l.id)
+    for (const s of l.sides) {
+      for (const p of s.queue) held -= p.length
+      s.queue = []
+      wake(s)
+    }
+  }
+  function sweep() {
+    const t = now()
+    for (const l of [...byId.values()]) {
+      const over = !l.joined ? t - l.made > o.codeSeconds * 1000 : t - l.joined > o.linkSeconds * 1000
+      // A device with a request waiting has not gone quiet.
+      const silent = !!l.joined && l.sides.some(s => !s.taking && t - s.seen > o.silentSeconds * 1000)
+      if (over || silent) end(l)
+    }
+    if (t - countedFrom > TEN_MINUTES) {
+      news = new Map()
+      wrongs = new Map()
+      countedFrom = t
+    }
+    if (t - wrongMinute > 60_000) {
+      wrongAll = 0
+      wrongMinute = t
+    }
+  }
+
+  function answer(res: ServerResponse, status: number, body?: Buffer | string, held = false) {
+    if (res.destroyed || res.headersSent) return false
+    // A refusal can come before the body was read; the connection is not used again.
+    if (status >= 400) res.setHeader('Connection', 'close')
+    res.setHeader('Content-Type', typeof body === 'string' ? 'application/json' : TYPE)
+    res.setHeader('Content-Length', body ? Buffer.byteLength(body) : 0)
+    res.writeHead(status)
+    res.end(body)
+    return !held
+  }
+
+  /** The link and device a request's header names: "id.token", both made by this program. */
+  function who(req: IncomingMessage): { link: Link, me: Side, other: Side } | undefined {
+    const m = /^([\w-]{22})\.([\w-]{43})$/.exec(String(req.headers['x-link'] ?? ''))
+    const link = m && byId.get(m[1]!)
+    if (!link) return
+    const token = Buffer.from(m[2]!, 'base64url')
+    // Both compared every time, so the time taken says nothing.
+    const hits = link.sides.map(s => token.length === 32 && timingSafeEqual(s.token, token))
+    const i = hits.indexOf(true)
+    if (i < 0) return
+    return { link, me: link.sides[i]!, other: link.sides[1 - i]! }
+  }
+
+  /** Reads exactly the length the request declares, which is at most `max`. */
+  function read(req: IncomingMessage, length: number): Promise<Buffer | undefined> {
+    return new Promise((done) => {
+      const parts: Buffer[] = []
+      let n = 0
+      req.on('data', (d: Buffer) => {
+        n += d.length
+        if (n <= length) parts.push(d)
+      })
+      req.on('end', () => done(n === length ? Buffer.concat(parts) : undefined))
+      req.on('close', () => done(undefined))
+      req.on('error', () => done(undefined))
+    })
+  }
+
+  /** Waits for `ready`, for the link's end, for the time limit, or for the device to hang up. */
+  function until(ready: () => boolean, side: Side, link: Link, res: ServerResponse): Promise<void> {
+    if (ready() || link.ended || res.destroyed) return Promise.resolve()
+    return new Promise((done) => {
+      const finish = () => {
+        clearTimeout(timer)
+        side.wake.delete(check)
+        res.off('close', finish)
+        done()
+      }
+      const check = () => {
+        if (ready() || link.ended) finish()
+      }
+      const timer = setTimeout(finish, o.waitSeconds * 1000)
+      side.wake.add(check)
+      res.on('close', finish)
+    })
+  }
+
+  const credential = (l: Link, s: Side) => `${l.id}.${s.token.toString('base64url')}`
+
+  async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
+    const path = req.url
+    if (req.method !== 'POST' || req.headers.origin !== o.origin || req.headers['content-type'] !== TYPE) return void answer(res, 403)
+    const said = String(req.headers['content-length'] ?? '')
+    const length = /^\d{1,9}$/.test(said) ? Number(said) : -1
+    if (length < 0 || req.headers['transfer-encoding'] || length > o.pieceBytes + SEAL) return void answer(res, 413)
+    if (path !== '/link/send' && length > 6) return void answer(res, 413)
+    sweep()
+
+    if (path === '/link/new') {
+      const key = addressKey(String(req.headers['x-real-ip'] ?? req.socket.remoteAddress ?? ''), salt)
+      const n = news.get(key) ?? 0
+      if (n >= o.newPerAddress || (n === 0 && news.size >= 100_000)) return void answer(res, 429)
+      if (byId.size >= o.maxLinks) return void answer(res, 503)
+      news.set(key, n + 1)
+      let code = ''
+      for (let k = 0; k < 20 && (!code || byCode.has(code)); k++) code = o.code?.() ?? String(randomInt(1_000_000)).padStart(6, '0')
+      if (byCode.has(code)) return void answer(res, 503)
+      const link: Link = { id: randomBytes(16).toString('base64url'), code, made: now(), joined: 0, ended: false, sides: [makeSide(), makeSide()] }
+      byCode.set(code, link)
+      byId.set(link.id, link)
+      return void answer(res, 200, JSON.stringify({ code, link: credential(link, link.sides[0]!), seconds: o.codeSeconds }))
+    }
+
+    if (path === '/link/join') {
+      const key = addressKey(String(req.headers['x-real-ip'] ?? req.socket.remoteAddress ?? ''), salt)
+      const tooMany = () => (wrongs.get(key) ?? 0) >= o.wrongPerAddress || wrongAll >= o.wrongPerMinute || (!wrongs.has(key) && wrongs.size >= 100_000)
+      if (tooMany()) return void answer(res, 429)
+      const body = await read(req, length)
+      // Again: many guesses may have been in flight together.
+      if (tooMany()) return void answer(res, 429)
+      const code = body?.toString('latin1') ?? ''
+      const link = /^\d{6}$/.test(code) ? byCode.get(code) : undefined
+      if (!link || link.joined || link.ended) {
+        wrongs.set(key, (wrongs.get(key) ?? 0) + 1)
+        wrongAll++
+        return void answer(res, 404)
+      }
+      link.joined = now()
+      for (const s of link.sides) s.seen = now()
+      return void answer(res, 200, JSON.stringify({ link: credential(link, link.sides[1]!) }))
+    }
+
+    const w = who(req)
+    if (path !== '/link/send' && path !== '/link/take' && path !== '/link/end') return void answer(res, 404)
+    if (!w) return void answer(res, 410)
+    const { link, me } = w
+    me.seen = now()
+
+    if (path === '/link/end') {
+      end(link)
+      return void answer(res, 204)
+    }
+
+    if (path === '/link/send') {
+      const other = w.other
+      // Before the code is typed, only the promise the first device makes may wait.
+      if (!link.joined && length > PROMISE) return void answer(res, 413)
+      if (other.sending) return void answer(res, 409)
+      if (other.sent + length > o.maxBytes + o.maxBytes / 100) {
+        end(link)
+        return void answer(res, 410)
+      }
+      if (held + length > o.maxHeldBytes) return void answer(res, 503)
+      other.sending = true
+      held += length
+      let kept = false
+      try {
+        const piece = await read(req, length)
+        if (!piece || !length) return void answer(res, 400)
+        await until(() => other.queue.length < QUEUE, other, link, res)
+        if (link.ended) return void answer(res, 410)
+        // Not taken in: the same piece can be sent again.
+        if (other.queue.length >= QUEUE) return void answer(res, 503)
+        if (res.destroyed) return
+        kept = true
+        other.queue.push(piece)
+        other.sent += length
+        answer(res, 204)
+      }
+      finally {
+        if (!kept) held -= length
+        other.sending = false
+        me.seen = now()
+        wake(other)
+      }
+      return
+    }
+
+    if (me.taking) return void answer(res, 409)
+    me.taking = true
+    try {
+      await until(() => me.queue.length > 0, me, link, res)
+      if (link.ended) return void answer(res, 410)
+      if (res.destroyed) return
+      const piece = me.queue.shift()
+      if (!piece) return void answer(res, 204)
+      wake(me)
+      // Counted until it has been handed over, so slow readers cannot pile it up.
+      res.once('close', () => (held -= piece.length))
+      answer(res, 200, piece)
+    }
+    finally {
+      me.taking = false
+      me.seen = now()
+    }
+  }
+
+  const server = createServer({ maxHeaderSize: 8192, headersTimeout: 10_000, requestTimeout: 60_000, connectionsCheckingInterval: 5000 }, (req, res) => {
+    // Any body left unread is let go; nothing is said about what went wrong.
+    req.on('error', () => {})
+    res.on('error', () => {})
+    handle(req, res).catch(() => answer(res, 500))
+  })
+  server.maxConnections = o.maxLinks * 8
+  // A device that stops reading an answer, or sending a piece, is let go.
+  server.setTimeout((o.waitSeconds + 20) * 1000, s => s.destroy())
+  return { server, sweep, held: () => held, open: () => byId.size }
+}
