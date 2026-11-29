@@ -2,7 +2,9 @@
 // beats, review state, and results. Made and read entirely in the browser.
 
 import utenat from '../../utenat.config.ts'
-import type { RecordingRow, UtenatDB } from './db.ts'
+import { decodeTokens } from '../../core/text.ts'
+import { loadWork } from '../../core/work.ts'
+import type { BeatRow, ConfusionRow, NoteRow, PassageRow, RecordingRow, ResultRow, ReviewRow, ScansionRow, SettingRow, TextRow, UtenatDB } from './db.ts'
 
 export const TABLES = ['settings', 'texts', 'passages', 'beats', 'reviews', 'results', 'notes', 'scansion', 'recordings', 'confusions'] as const
 /** Tables a backup of an earlier format may lack: restored as empty. */
@@ -35,14 +37,29 @@ export interface Backup {
 export class BackupError extends Error {}
 
 const LAST_BACKUP = 'lastBackup'
+/** In the file among the settings, but never in the database's: the browser keeps it. */
+const THEME = 'theme'
+const isTheme = (v: unknown): v is string => typeof v === 'string' && Object.hasOwn(utenat.theme.chrome, v)
+/** The theme a backup holds, if it holds one. */
+export function themeOf(b: Backup): string | undefined {
+  const v = (b.tables.settings as { key?: unknown, value?: unknown }[]).find(r => r?.key === THEME)?.value
+  return isTheme(v) ? v : undefined
+}
 
-export async function makeBackup(db: UtenatDB, now = new Date()): Promise<Backup> {
+export interface BrowserState {
+  /** The theme, which is kept outside the database. */
+  theme?: string
+}
+
+export async function makeBackup(db: UtenatDB, now = new Date(), browser: BrowserState = {}): Promise<Backup> {
   const tables = {} as Record<TableName, unknown[]>
   await db.transaction('r', TABLES.map(t => db.table(t)), async () => {
     for (const t of TABLES) tables[t] = await db.table(t).toArray()
   })
   // The time of this backup is itself not part of it.
   tables.settings = tables.settings.filter(r => (r as { key: string }).key !== LAST_BACKUP)
+  tables.settings = tables.settings.filter(r => (r as { key: string }).key !== THEME)
+  if (isTheme(browser.theme)) tables.settings.push({ key: THEME, value: browser.theme })
   // Recordings travel as base64 text in the file.
   tables.recordings = await Promise.all((tables.recordings as RecordingRow[]).map(async r => ({ ...r, audio: await blobToBase64(r.audio) })))
   return { app: 'utenat', format: utenat.backup.formatVersion, schema: db.verno, exported: now.toISOString(), tables }
@@ -54,10 +71,10 @@ export async function markBackedUp(db: UtenatDB, now = new Date()): Promise<void
   await db.settings.put({ key: LAST_BACKUP, value: { at: now.toISOString(), results } })
 }
 
-/** The file name for a backup: utenat-backup-2026-12-01.json. */
+/** The file name for a backup: utenat-backup-2026-12-01.utenat (JSON inside; older backups end in .json). */
 export function backupFileName(now = new Date()): string {
   const pad = (n: number) => String(n).padStart(2, '0')
-  return `utenat-backup-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.json`
+  return `utenat-backup-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.utenat`
 }
 
 /** Reads and checks a backup file's contents. Throws a BackupError with a plain message if it is not one. */
@@ -87,11 +104,6 @@ export function summarize(b: Backup): { texts: number, passages: number, notes: 
   return { texts: b.tables.texts.length, passages: b.tables.passages.length, notes: b.tables.notes?.length ?? 0, recordings: b.tables.recordings?.length ?? 0, questions: b.tables.confusions?.length ?? 0, results: b.tables.results.length, exported: b.exported }
 }
 
-/**
- * Replaces everything in this browser with the backup, in one transaction: all of it or
- * none of it. Rows are written as plain copies: IndexedDB cannot store a Vue reactive
- * proxy, which a backup held in a component's state would be.
- */
 const isBool = (v: unknown) => typeof v === 'boolean'
 const inRange = (r: { min: number, max: number }) => (v: unknown) => typeof v === 'number' && Number.isFinite(v) && v >= r.min && v <= r.max
 const isStringMap = (v: unknown) => !!v && typeof v === 'object' && !Array.isArray(v)
@@ -130,7 +142,8 @@ export const RESTORABLE: Record<string, (v: unknown) => boolean> = {
   meaningUsage: v => isUsage(v),
 }
 
-export async function restoreBackup(db: UtenatDB, b: Backup): Promise<void> {
+/** A backup's rows, checked, with anything malformed or not allowed left out. */
+function checkedTables(b: Backup): Backup['tables'] {
   const tables = JSON.parse(JSON.stringify(b.tables)) as Backup['tables']
   // Notes are kept only when well formed: word ids, a known shape, a length limit.
   const wordId = (v: unknown) => typeof v === 'string' && /^[wpc]\d{1,12}$/.test(v)
@@ -167,6 +180,16 @@ export async function restoreBackup(db: UtenatDB, b: Backup): Promise<void> {
   for (const row of tables.texts as { id: string, file?: { work?: Record<string, unknown> } }[]) {
     if (row.file?.work) Object.assign(row.file.work, { id: `mine/${row.id}`, library: 'mine', kind: 'text' })
   }
+  return tables
+}
+
+/**
+ * Replaces everything in this browser with the backup, in one transaction: all of it or
+ * none of it. Rows are written as plain copies: IndexedDB cannot store a Vue reactive
+ * proxy, which a backup held in a component's state would be.
+ */
+export async function restoreBackup(db: UtenatDB, b: Backup): Promise<void> {
+  const tables = checkedTables(b)
   await db.transaction('rw', TABLES.map(t => db.table(t)), async () => {
     for (const t of TABLES) {
       await db.table(t).clear()
@@ -177,6 +200,74 @@ export async function restoreBackup(db: UtenatDB, b: Backup): Promise<void> {
   // after the tables are already replaced (security audit 2026-11-28, R3).
   const at = new Date(b.exported)
   await markBackedUp(db, Number.isNaN(at.getTime()) ? new Date() : at)
+}
+
+export interface Added { texts: number, passages: number, notes: number, recordings: number, questions: number, results: number, /** Rows left out because they are malformed, or about words this browser does not have. */ skipped: number }
+
+/**
+ * Adds what the backup has and this browser does not, in one transaction. Nothing here is
+ * changed or removed: where both have something, what is here stays.
+ */
+export async function addBackup(db: UtenatDB, b: Backup): Promise<Added> {
+  const t = checkedTables(b)
+  const out: Added = { texts: 0, passages: 0, notes: 0, recordings: 0, questions: 0, results: 0, skipped: 0 }
+  const str = (v: unknown): v is string => typeof v === 'string' && v.length <= 400
+  await db.transaction('rw', TABLES.map(x => db.table(x)), async () => {
+    /** Adds the rows whose key is not here; `ok` says which are sound. */
+    const add = async <R>(table: string, rows: unknown[], key: (r: R) => unknown, ok: (r: R) => boolean): Promise<number> => {
+      let n = 0
+      for (const raw of rows) {
+        const r = raw as R
+        if (!r || typeof r !== 'object' || !ok(r)) out.skipped++
+        else if (!(await db.table(table).get(key(r) as never))) {
+          await db.table(table).add(r)
+          n++
+        }
+      }
+      return n
+    }
+    await add<SettingRow>('settings', t.settings, r => r.key, () => true)
+    out.texts = await add<TextRow>('texts', t.texts, r => r.id, (r) => {
+      if (!/^[a-z0-9]{1,32}$/i.test(String(r.id)) || !str(r.title) || !str(r.author) || !str(r.created)) return false
+      try {
+        return loadWork(r.file).file.lines.length > 0
+      }
+      catch {
+        return false
+      }
+    })
+    // Your text here may have been edited since: a saved range needs its words to be in it.
+    const ids = new Map<string, Set<string>>()
+    for (const x of await db.texts.toArray()) ids.set(`mine/${x.id}`, new Set(decodeTokens(x.file).id))
+    const known = (workId: unknown, ...words: unknown[]) => str(workId) && words.every(str)
+      && (!workId.startsWith('mine/') || (ids.has(workId) && words.every(w => ids.get(workId)!.has(w as string))))
+    out.passages = await add<PassageRow>('passages', t.passages, r => r.id, r => str(r.id) && str(r.title) && str(r.created) && known(r.workId, r.from, r.to))
+    const passages = new Map((await db.passages.toArray()).map(p => [p.id, p]))
+    const inPassage = (id: string, ...words: unknown[]) => passages.has(id) && known(passages.get(id)!.workId, ...words)
+    await add<BeatRow>('beats', t.beats, r => r.id, r => str(r.id) && str(r.name) && inPassage(r.passageId, r.from, r.to ?? r.from))
+    await add<ReviewRow>('reviews', t.reviews, r => [r.workId, r.unitKey], r => str(r.unitKey) && str(r.due) && Number.isFinite(r.box) && known(r.workId, ...r.unitKey.split('-').filter(w => /^[wpc]\d+$/.test(w))))
+    const said = (r: ResultRow) => [r.workId, r.unitKey, r.passageId, r.mode, r.result, r.at].join('|')
+    const here = new Set((await db.results.toArray()).map(said))
+    for (const { id: _id, ...r } of t.results as ResultRow[]) {
+      if (![r.workId, r.unitKey, r.passageId, r.mode, r.result, r.day, r.at].every(str) || !known(r.workId)) out.skipped++
+      else if (!here.has(said(r))) {
+        here.add(said(r))
+        await db.results.add(r)
+        out.results++
+      }
+    }
+    out.notes = await add<NoteRow>('notes', t.notes, r => r.id, r => known(r.workId, r.from, r.to))
+    await add<ScansionRow>('scansion', t.scansion, r => r.key, r => known(r.workId, r.key.slice(r.workId.length + 1)))
+    out.questions = await add<ConfusionRow>('confusions', t.confusions, r => r.id, r => known(r.workId, r.from, r.to))
+    // One clip a line: a line already recorded here keeps its clip.
+    const clips = new Set((await db.recordings.toArray()).map(r => `${r.passageId}|${r.from}`))
+    const rec = (t.recordings as RecordingRow[]).filter((r) => {
+      const k = `${r.passageId}|${r.from}`
+      return !clips.has(k) && clips.add(k)
+    })
+    out.recordings = await add<RecordingRow>('recordings', rec, r => r.id, r => inPassage(r.passageId, r.from, r.to))
+  })
+  return out
 }
 
 /** Whether to suggest a backup, and why: enough new results, or enough days since the last one. */

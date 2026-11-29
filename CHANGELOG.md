@@ -6,6 +6,7 @@ All notable changes to Utenat are recorded here. The format follows [Keep a Chan
 
 ### Added
 
+- **Backups are .utenat files.** Older .json ones still open. **Add from this file** brings in what is missing and changes nothing you have; replacing everything now warns what will be deleted and offers to save it first. The theme is in the file; API keys and permissions never are.
 - **Compare** (phase 5, Record and compare). A passage's new mode: say it from memory with the text hidden, then listen with the text scrolling alongside. The line shown is an estimate, put right with Line back and Line on. The recording is kept only until you leave the page, unless you save it as a file.
 - **Save your own texts as files.** One as a plain .txt from its page, or all of them in a .zip from the library or Backup; on Add a text, what you have typed can be saved before it is added. A saved file can be added again with its title and author, and replaces nothing.
 - Fixed: on phones a text of your own was labelled "Act 1, Scene 1".

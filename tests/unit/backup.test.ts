@@ -4,7 +4,7 @@ import { afterEach, beforeEach, describe, expect, it } from 'vitest'
 import { importText } from '../../core/import.ts'
 import { toStored, unitKey } from '../../core/ranges.ts'
 import { loadWork, unitsWithin } from '../../core/work.ts'
-import { backupDue, backupFileName, BackupError, makeBackup, markBackedUp, parseBackup, restoreBackup, summarize } from '../../app/storage/backup.ts'
+import { addBackup, backupDue, backupFileName, BackupError, makeBackup, markBackedUp, parseBackup, restoreBackup, summarize, themeOf } from '../../app/storage/backup.ts'
 import { UtenatDB } from '../../app/storage/db.ts'
 import { addBeat, recordResult, savePassage, saveText, setSetting } from '../../app/storage/repo.ts'
 import utenat from '../../utenat.config.ts'
@@ -74,7 +74,7 @@ describe('backups', () => {
   })
 
   it('names the file by date', () => {
-    expect(backupFileName(new Date(2026, 11, 1))).toBe('utenat-backup-2026-12-01.json')
+    expect(backupFileName(new Date(2026, 11, 1))).toBe('utenat-backup-2026-12-01.utenat')
   })
 
   it('suggests a backup after enough new results, and not right after one', async () => {
@@ -229,5 +229,77 @@ describe('saved questions in backups', () => {
     b.format = 4
     delete b.tables.confusions
     expect(parseBackup(JSON.stringify(b)).tables.confusions).toEqual([])
+  })
+})
+
+describe('adding from a backup', () => {
+  const dump = async (d: UtenatDB) => Object.fromEntries(await Promise.all(d.tables.map(async t => [t.name, await t.toArray()] as const)))
+  const copy = async (d: UtenatDB) => parseBackup(JSON.stringify(await makeBackup(d)))
+
+  it('brings everything into an empty browser, and nothing the second time', async () => {
+    await fill(db)
+    const b = await copy(db)
+    expect(await addBackup(other, b)).toMatchObject({ texts: 1, passages: 1, results: 1, skipped: 0 })
+    for (const t of ['texts', 'passages', 'beats', 'reviews', 'results', 'settings'] as const) expect(await other.table(t).toArray(), t).toEqual(await db.table(t).toArray())
+    const before = await dump(other)
+    expect(await addBackup(other, b)).toEqual({ texts: 0, passages: 0, notes: 0, recordings: 0, questions: 0, results: 0, skipped: 0 })
+    expect(await dump(other)).toEqual(before)
+  })
+
+  it('never changes a row that is here', async () => {
+    await fill(db)
+    const b = await copy(db)
+    await addBackup(other, b)
+    const p = (await other.passages.toArray())[0]!
+    await other.passages.update(p.id, { title: 'Mine now' })
+    await other.texts.update('abcdefgh', { title: 'Renamed' })
+    await setSetting(other, 'textScale', 0.9)
+    const r = (await other.reviews.toArray())[0]!
+    await other.reviews.put({ ...r, box: 4 })
+    const before = await dump(other)
+    await addBackup(other, b)
+    expect(await dump(other)).toEqual(before)
+  })
+
+  it('leaves out what is about words an edited text no longer has, and what is damaged', async () => {
+    const v1 = importText('One two three.', { id: 'mine/abcdefgh', title: 'T', author: '', version: 'v1' }, utenat.mine)
+    await saveText(db, { id: 'abcdefgh', title: 'T', author: '', created: '2026', file: v1 })
+    await db.notes.add({ id: 'n1', workId: 'mine/abcdefgh', from: 'w0000050', to: 'w0000050', sourceVersion: 'v1', text: 'Three', created: '2026', updated: '2026' })
+    await db.notes.add({ id: 'n2', workId: 'mine/abcdefgh', from: 'w0000010', to: 'w0000010', sourceVersion: 'v1', text: 'One', created: '2026', updated: '2026' })
+    await saveText(other, { id: 'abcdefgh', title: 'T', author: '', created: '2026', file: importText('One', { id: 'mine/abcdefgh', title: 'T', author: '', version: 'v2' }, utenat.mine) })
+    const b = await copy(db)
+    ;(b.tables.texts as unknown[]).push({ id: 'zzzzzzzz', title: 'Bad', author: '', created: '2026', file: { work: {} } })
+    expect(await addBackup(other, b)).toMatchObject({ texts: 0, notes: 1, skipped: 2 })
+    expect((await other.notes.toArray()).map(n => n.id)).toEqual(['n2'])
+    expect(await other.texts.count()).toBe(1)
+  })
+
+  it('brings no consent, key, or passed-off text', async () => {
+    const b = await copy(db)
+    ;(b.tables.settings as unknown[]).push({ key: 'allowRemoteVoices', value: true }, { key: 'theme', value: 'light' })
+    const file = importText('A line.', { id: 'shakespeare/hamlet', title: 'T', author: '', version: 'v' }, utenat.mine)
+    Object.assign(file.work, { library: 'shakespeare', kind: 'play' })
+    ;(b.tables.texts as unknown[]).push({ id: 'abcdefgh', title: 'T', author: '', created: '2026', file })
+    await addBackup(other, b)
+    expect(await other.settings.toArray()).toEqual([])
+    expect((await other.texts.get('abcdefgh'))!.file.work).toMatchObject({ id: 'mine/abcdefgh', library: 'mine', kind: 'text' })
+  })
+
+  it('is all or nothing', async () => {
+    await fill(db)
+    const b = await copy(db)
+    other.results.hook('creating', () => { throw new Error('full') })
+    await expect(addBackup(other, b)).rejects.toThrow()
+    expect([await other.texts.count(), await other.passages.count()]).toEqual([0, 0])
+  })
+})
+
+describe('the theme in a backup', () => {
+  it('is carried in the file, only if it is a theme, and never in the database', async () => {
+    const b = await makeBackup(db, new Date(), { theme: 'contrast' })
+    expect(themeOf(b)).toBe('contrast')
+    expect(themeOf(await makeBackup(db, new Date(), { theme: 'x"onload' }))).toBeUndefined()
+    await restoreBackup(other, b)
+    expect(await other.settings.get('theme')).toBeUndefined()
   })
 })

@@ -149,6 +149,10 @@ On touch, a drag down the line numbers highlights whole lines at any time; a tap
 
 With **Notes on the words** on (the Text settings, off by default), a word or phrase with an editor's note has a dotted underline. Pressing it, or Enter or Space on it, opens the note in a dialog (a sheet on the phone): the words, the gloss, the longer note if there is one, and the credit. A line's or speech's menu offers **Notes on this line**. Dragging to select never opens a note. Where the editor died after 1955, the notice about other countries shows with the note and under the text. Never shown in the drills.
 
+### Opening a backup
+
+Backup's third shelf. Choosing a file (any type; the contents are checked) shows what it holds, then **Add from this file** (the accent: adds what is missing, changes nothing) and **Replace everything instead…**, which opens a warning in place, takes focus, counts what would be deleted, and offers **First, save what is here now**, **Cancel**, and **Delete what is here and replace it**. API keys are untouched by both.
+
 ### Saving your own texts
 
 Each of My texts offers **Save as a file (.txt)** (the rail; the scenes sheet on the phone), the library's My texts shelf **Save all as files (.zip)** once there is one, Backup **Save my texts as files**, and Add a text **Save as a file (.txt)** for what is typed. A status line names the file. Files are UTF-8, named "Title (Author).txt". A text already added has no blank lines or indentation to save (dropped when it was added); a draft has them.
