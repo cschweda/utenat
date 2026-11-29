@@ -9,7 +9,7 @@ async function post(path: string, body: BodyInit, link: string | undefined, sign
   // One signal for both reasons to stop; AbortSignal.any is too new for some phones.
   const c = new AbortController()
   const stop = () => c.abort()
-  const timer = setTimeout(stop, (utenat.link.waitSeconds + 40) * 1000)
+  const timer = setTimeout(stop, (utenat.link.waitSeconds + 75) * 1000)
   signal.addEventListener('abort', stop)
   if (signal.aborted) stop()
   try {

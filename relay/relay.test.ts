@@ -6,7 +6,7 @@ import { makeRelay } from './relay.ts'
 import type { RelayOptions } from './relay.ts'
 
 const ORIGIN = 'https://utenat.example'
-const defaults: RelayOptions = { origin: ORIGIN, codeSeconds: 300, linkSeconds: 1800, silentSeconds: 90, waitSeconds: 0.15, pieceBytes: 1000, maxBytes: 10_000, maxLinks: 5, maxHeldBytes: 100_000, newPerAddress: 50, wrongPerAddress: 5, wrongPerMinute: 8 }
+const defaults: RelayOptions = { origin: ORIGIN, codeSeconds: 300, linkSeconds: 1800, silentSeconds: 90, waitSeconds: 0.15, deliverySeconds: 5, pieceBytes: 1000, maxBytes: 10_000, maxLinks: 5, maxHeldBytes: 100_000, newPerAddress: 50, wrongPerAddress: 5, wrongPerMinute: 8, openPerAddress: 50, requestsPerAddress: 100 }
 let close: (() => void) | undefined
 afterEach(() => close?.())
 
@@ -210,6 +210,29 @@ describe('the relay', () => {
     expect((await post('take', '', b)).text).toBe('kept')
   })
 
+  // A device that asks for piece after piece and reads none of them.
+  for (const how of ['ended', 'left'] as const) it(`lets a device hold one delivery at a time, and lets go of it (${how})`, async () => {
+    const big = 4_000_000
+    const { post, pair, relay, port } = await start({ pieceBytes: big, maxBytes: 1e9, maxHeldBytes: 1e9, deliverySeconds: 0.5 })
+    const { a, b } = await pair()
+    const socks = []
+    for (let k = 0; k < 6; k++) {
+      await post('send', Buffer.alloc(big), a)
+      const s = connect(port, '127.0.0.1')
+      s.on('error', () => {})
+      s.pause()
+      s.write(`POST /link/take HTTP/1.1\r\nHost: x\r\nOrigin: ${ORIGIN}\r\nContent-Type: application/octet-stream\r\nContent-Length: 0\r\nX-Link: ${b['x-link']}\r\n\r\n`)
+      socks.push(s)
+      await new Promise(r => setTimeout(r, 30))
+    }
+    // One on its way, and the two that may wait.
+    expect(relay.held()).toBeLessThanOrEqual(3 * big)
+    if (how === 'ended') await post('end', '', a)
+    await new Promise(r => setTimeout(r, how === 'ended' ? 100 : 700))
+    expect(relay.held()).toBeLessThanOrEqual(how === 'ended' ? 0 : 2 * big)
+    for (const s of socks) s.destroy()
+  })
+
   it('limits links, new links from an address, and counts an IPv6 network as one address', async () => {
     const { post } = await start({ maxLinks: 2 })
     expect((await post('new')).status).toBe(200)
@@ -238,6 +261,59 @@ describe('the relay', () => {
     expect((await post('join', code, { 'x-real-ip': '192.0.2.99' })).status).toBe(429)
     pass(61)
     expect((await post('join', code, { 'x-real-ip': '192.0.2.99' })).status).toBe(200)
+  })
+
+  it('limits the links one address has open, made or joined, and forgets them as they end', async () => {
+    const { post } = await start({ openPerAddress: 2, maxLinks: 20 })
+    const from = (ip: string) => ({ 'x-real-ip': ip })
+    const one = (await post('new', '', from('192.0.2.1'))).json()
+    await post('new', '', from('192.0.2.1'))
+    expect((await post('new', '', from('192.0.2.1'))).status).toBe(429)
+    const other = (await post('new', '', from('192.0.2.2'))).json()
+    expect((await post('join', other.code, from('192.0.2.1'))).status).toBe(429)
+    expect((await post('join', one.code, from('192.0.2.1'))).status).toBe(200)
+    await post('end', '', { 'x-link': one.link })
+    expect((await post('join', other.code, from('192.0.2.1'))).status).toBe(200)
+  })
+
+  it('limits the requests one address has waiting, and leaves room for others', async () => {
+    const { post, pair } = await start({ requestsPerAddress: 2, waitSeconds: 0.4 })
+    const one = await pair()
+    const two = await pair()
+    const from = { 'x-real-ip': '192.0.2.1' }
+    const waiting = [post('take', '', { ...one.a, ...from }), post('take', '', { ...one.b, ...from })]
+    await new Promise(r => setTimeout(r, 50))
+    expect((await post('take', '', { ...two.a, ...from })).status).toBe(429)
+    expect((await post('take', '', { ...two.a, 'x-real-ip': '192.0.2.2' })).status).toBe(204)
+    for (const w of waiting) expect((await w).status).toBe(204)
+    expect((await post('take', '', { ...two.a, ...from })).status).toBe(204)
+  })
+
+  it('counts wrong codes by a whole /48, and lets them fade instead of all at once', async () => {
+    const { post, pass } = await start({ wrongPerMinute: 1000 })
+    const wrong = async (ip: string) => (await post('join', 'nocode', { 'x-real-ip': ip })).status
+    for (let k = 0; k < 5; k++) expect(await wrong(`2001:db8:1:${k}::1`)).toBe(404)
+    expect(await wrong('2001:db8:1:99::1')).toBe(429)
+    expect(await wrong('2001:db8:2::1')).toBe(404)
+    pass(125)
+    expect(await wrong('2001:db8:1:99::1')).toBe(404)
+    expect(await wrong('2001:db8:1:99::1')).toBe(429)
+  })
+
+  it('reads the whole of a piece it has no room for before refusing it', async () => {
+    const { post, pair, port } = await start({ maxHeldBytes: 10 })
+    const { a } = await pair()
+    expect((await post('send', Buffer.alloc(900), a)).status).toBe(503)
+    const s = connect(port, '127.0.0.1')
+    let t = ''
+    s.on('data', d => (t += d)).on('error', () => {})
+    s.write(`POST /link/send HTTP/1.1\r\nHost: x\r\nOrigin: ${ORIGIN}\r\nContent-Type: application/octet-stream\r\nContent-Length: 10\r\nX-Link: ${a['x-link']}\r\n\r\n12345`)
+    s.write('')
+    await new Promise(r => setTimeout(r, 40))
+    s.write('67890')
+    await new Promise(r => setTimeout(r, 60))
+    expect(t === '' || /^HTTP\/1\.1 (503|204)/.test(t)).toBe(true)
+    s.destroy()
   })
 
   it('takes rubbish for a code as a wrong code', async () => {

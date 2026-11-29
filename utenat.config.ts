@@ -72,12 +72,14 @@ const config = {
     silentSeconds: 90,
     /** [care] How long a request may wait for the other device. Must be under nginx's 40 seconds. */
     waitSeconds: 25,
+    /** [safe] How long a device may take to receive one piece, in seconds; then the link is lost. */
+    deliverySeconds: 60,
     /** [fixed] The largest piece of a backup, in bytes; both devices and the relay agree on it. */
     pieceBytes: 262_144,
     /** [safe] The most one device may send the other, in bytes. */
     maxBytes: 300_000_000,
     /** [safe] Links open at once. */
-    maxLinks: 200,
+    maxLinks: 50,
     /** [safe] The most the relay holds in memory at once, for every link, in bytes. */
     maxHeldBytes: 64_000_000,
     /** [safe] New links, and wrong codes, allowed from one address in ten minutes. */
@@ -85,6 +87,9 @@ const config = {
     wrongPerAddress: 10,
     /** [safe] Wrong codes from everyone in a minute, past which none is accepted until the next. */
     wrongPerMinute: 100,
+    /** [safe] Links one address may have open, and requests it may have waiting, at once. */
+    openPerAddress: 6,
+    requestsPerAddress: 30,
   },
 
   // ---------------------------------------------------------------------------------

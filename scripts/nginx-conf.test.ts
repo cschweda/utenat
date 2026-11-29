@@ -21,4 +21,9 @@ describe('deploy/nginx/utenat.conf', () => {
   it('serves the health check from the release’s health file, or 503, never the app shell', () => {
     expect(nginxConf()).toContain(`location = ${utenat.deploy.healthPath} {\n    default_type application/json;\n    access_log off;\n    try_files /health.json =503;\n}`)
   })
+
+  it('sends /link/ to the relay before any pattern can take it, keeping nothing on disk and no log', () => {
+    const block = nginxConf().match(/^location \^~ \/link\/ \{[^}]*\}/m)?.[0] ?? ''
+    for (const line of ['proxy_request_buffering off;', 'proxy_buffering off;', 'proxy_max_temp_file_size 0;', 'access_log off;', 'error_log /dev/null crit;', 'client_body_timeout 15s;', `proxy_pass http://127.0.0.1:${utenat.link.port};`]) expect(block).toContain(line)
+  })
 })

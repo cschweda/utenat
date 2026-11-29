@@ -51,7 +51,7 @@ Two files, `relay/relay.ts` and `relay/server.ts`, on Node, with no packages. It
 - **In memory only.** A link is gone when it ends, half an hour after it is joined, when either device has been quiet for 90 seconds, or when the program restarts. A piece is gone when it is taken.
 - **A code works once.** If a stranger guesses it first, the person's own device is told it has been used, the numbers do not match, and nothing has been sent.
 - **Tokens** are 32 random bytes, sent in a header, never in an address, and compared in constant time.
-- **Limits,** all in `utenat.config.ts`: links open at once (200), pieces (256 KB, so that many links at once stay within its memory), everything held at once (64 MB), a link's total (300 MB each way), new links and wrong codes per address, and wrong codes altogether, past which no codes are accepted for a minute. With 200 links open and 100 wrong codes a minute, a guess at random finds somebody's link about once in fifty minutes, and then meets the second number.
+- **Limits,** all in `utenat.config.ts`: links open at once (50, and six from one address), requests one address may have waiting (30), pieces (256 KB, so that many links at once stay within its memory), everything held at once (64 MB), a link's total (300 MB each way), new links and wrong codes per address, and wrong codes altogether, past which no codes are accepted for a minute. With 50 links open and 100 wrong codes a minute, a guess at random finds somebody's link about once in three and a half hours, and then meets the second number.
 - **Origin** must be utenat.com; only `POST` with the app's own content type is read, so another site cannot call it.
 - **No logs of use.** The program logs its starting, stopping, and faults, with no address, code, or size. Addresses are counted in memory for the limits, and forgotten within the hour.
 
@@ -75,7 +75,7 @@ The promise on the home, Security, and README pages changes from "nothing is eve
 
 ## Off switches
 
-- `linkOff: true` in `utenat.config.ts` takes it off the site at the next deploy.
+- `linkOff: true` in `utenat.config.ts` takes it off the site at the next deploy. The relay does not read this: its daemon is stopped separately.
 - Stopping the daemon in Forge ends it at once, for everyone. The screens then say that linking is not available, and everything else works as before. **The static site never depends on the relay.**
 
 ## Tests and review

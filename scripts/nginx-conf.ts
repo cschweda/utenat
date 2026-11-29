@@ -69,7 +69,7 @@ location = ${utenat.deploy.healthPath} {
 
 # The relay for linking two devices (docs/LINK.md). Nothing that passes is written to disk
 # or logged: bodies are handed straight on, answers are never put in a temporary file.
-location /link/ {
+location ^~ /link/ {
     proxy_pass http://127.0.0.1:${utenat.link.port};
     proxy_http_version 1.1;
     proxy_set_header Host $host;
@@ -81,7 +81,9 @@ location /link/ {
     proxy_next_upstream off;
     proxy_read_timeout 40s;
     client_max_body_size ${Math.ceil(utenat.link.pieceBytes / 1024) + 4}k;
-    client_body_buffer_size ${Math.ceil(utenat.link.pieceBytes / 1024) + 4}k;
+    client_body_buffer_size 16k;
+    client_body_timeout 15s;
+    send_timeout 30s;
     access_log off;
     error_log /dev/null crit;
 }
