@@ -87,7 +87,7 @@ const config = {
     wrongPerAddress: 10,
     /** [safe] Wrong codes from everyone in a minute, past which none is accepted until the next. */
     wrongPerMinute: 100,
-    /** [safe] Links one address may have open, and requests it may have waiting, at once. */
+    /** [safe] Links one address may have open, and requests it may have waiting, at once. A whole IPv6 /48 may have twice these, and twice newPerAddress. */
     openPerAddress: 6,
     requestsPerAddress: 30,
   },

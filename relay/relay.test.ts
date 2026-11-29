@@ -316,6 +316,49 @@ describe('the relay', () => {
     s.destroy()
   })
 
+  describe('from many networks inside one /48', () => {
+    const ip = (k: number) => ({ 'x-real-ip': `2001:db8:1:${k.toString(16)}::1` })
+    const elsewhere = { 'x-real-ip': '2001:db8:2::1' }
+
+    it('limits links made', async () => {
+      const { post } = await start({ openPerAddress: 2, maxLinks: 50 })
+      const got = []
+      for (let k = 0; k < 10; k++) got.push((await post('new', '', ip(k))).status)
+      expect(got.filter(x => x === 200).length).toBe(4)
+      expect((await post('new', '', elsewhere)).status).toBe(200)
+    })
+
+    it('limits links joined', async () => {
+      const { post } = await start({ openPerAddress: 2, maxLinks: 50 })
+      const got = []
+      for (let k = 0; k < 10; k++) {
+        const { code } = (await post('new', '', { 'x-real-ip': `192.0.2.${k}` })).json()
+        got.push((await post('join', code, ip(k))).status)
+      }
+      expect(got.filter(x => x === 200).length).toBe(4)
+    })
+
+    it('limits the rate of new links, even when each is ended', async () => {
+      const { post } = await start({ newPerAddress: 2, maxLinks: 50 })
+      const got = []
+      for (let k = 0; k < 10; k++) {
+        const r = await post('new', '', ip(k))
+        got.push(r.status)
+        if (r.status === 200) await post('end', '', { 'x-link': r.json().link, ...ip(k) })
+      }
+      expect(got.filter(x => x === 200).length).toBe(4)
+    })
+
+    it('limits requests waiting', async () => {
+      const { post, pair } = await start({ requestsPerAddress: 1, waitSeconds: 0.4 })
+      const pairs = [await pair(), await pair(), await pair()]
+      const asks = pairs.flatMap(p => [p.a, p.b])
+      const got = await Promise.all(asks.map((h, k) => post('take', '', { ...h, ...ip(k) })))
+      expect(got.filter(x => x.status === 204).length).toBe(2)
+      expect((await post('take', '', { ...pairs[0]!.a, ...ip(99) })).status).toBe(204)
+    })
+  })
+
   it('takes rubbish for a code as a wrong code', async () => {
     const { post } = await start({ wrongPerAddress: 50, wrongPerMinute: 50 })
     for (const c of ['', '12345', 'abcdef', '１２', '__prot', '12 456']) expect((await post('join', c)).status).toBe(404)

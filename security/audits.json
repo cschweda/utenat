@@ -104,6 +104,14 @@
           "issue": "Parts of a piece that cost more than was counted; a refusal that could break a good link; a page that asked without rest; a link cut by somebody in between that looked like a code running out; adding and leaving at once.",
           "fix": "All fixed.",
           "status": "fixed"
+        },
+        {
+          "id": "K13",
+          "severity": "medium",
+          "title": "The relay’s limits could be passed by changing networks inside one IPv6 /48",
+          "issue": "Open links, new links, and waiting requests were counted by the /64. An automated review of the fixes found it.",
+          "fix": "Each is counted by the /48 as well, with twice the allowance.",
+          "status": "fixed"
         }
       ],
       "verified": [

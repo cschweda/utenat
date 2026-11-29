@@ -65,6 +65,9 @@ function addressKey(address: string, salt: Buffer, groups = 4): string {
   return createHash('sha256').update(salt).update(a).digest('base64')
 }
 
+/** A whole /48 may have this many times what one address may: above a household, far below everyone. */
+const WIDE = 2
+
 /** Counts that fade steadily, so there is no moment at which everyone's allowance comes back. */
 class Fading {
   #all = new Map<string, { n: number, t: number }>()
@@ -102,6 +105,7 @@ export function makeRelay(o: RelayOptions): { server: Server, sweep: () => void,
   const byId = new Map<string, Link>()
   let held = 0
   const news = new Fading(o.newPerAddress, TEN_MINUTES, now)
+  const newsWide = new Fading(o.newPerAddress * WIDE, TEN_MINUTES, now)
   const wrongs = new Fading(o.wrongPerAddress, TEN_MINUTES, now)
   const wrongAll = new Fading(o.wrongPerMinute, 60_000, now)
   /** Requests being answered, by address. */
@@ -135,6 +139,7 @@ export function makeRelay(o: RelayOptions): { server: Server, sweep: () => void,
     if (t - forgot > 60_000) {
       forgot = t
       news.forget()
+      newsWide.forget()
       wrongs.forget()
     }
   }
@@ -205,13 +210,18 @@ export function makeRelay(o: RelayOptions): { server: Server, sweep: () => void,
   async function handle(req: IncomingMessage, res: ServerResponse): Promise<void> {
     const from = String(req.headers['x-real-ip'] ?? req.socket.remoteAddress ?? '')
     const key = addressKey(from, salt)
-    const n = busy.get(key) ?? 0
-    if (n >= o.requestsPerAddress) return void answer(res, 429)
-    busy.set(key, n + 1)
+    // The /48 too: one customer can have every /64 in it.
+    const wide = `wide ${addressKey(from, salt, 3)}`
+    const counted = [[key, o.requestsPerAddress], [wide, o.requestsPerAddress * WIDE]] as const
+    if (counted.some(([k, most]) => (busy.get(k) ?? 0) >= most)) return void answer(res, 429)
+    const tooManyOpen = () => openFrom(key) >= o.openPerAddress || openFrom(wide) >= o.openPerAddress * WIDE
+    for (const [k] of counted) busy.set(k, (busy.get(k) ?? 0) + 1)
     res.once('close', () => {
-      const left = busy.get(key)! - 1
-      if (left) busy.set(key, left)
-      else busy.delete(key)
+      for (const [k] of counted) {
+        const left = busy.get(k)! - 1
+        if (left) busy.set(k, left)
+        else busy.delete(k)
+      }
     })
     const path = req.url
     if (req.method !== 'POST' || req.headers.origin !== o.origin || req.headers['content-type'] !== TYPE) return void answer(res, 403)
@@ -222,21 +232,21 @@ export function makeRelay(o: RelayOptions): { server: Server, sweep: () => void,
     sweep()
 
     if (path === '/link/new') {
-      if (news.full(key) || openFrom(key) >= o.openPerAddress) return void answer(res, 429)
+      if (news.full(key) || newsWide.full(wide) || tooManyOpen()) return void answer(res, 429)
       if (byId.size >= o.maxLinks) return void answer(res, 503)
       news.add(key)
+      newsWide.add(wide)
       let code = ''
       for (let k = 0; k < 20 && (!code || byCode.has(code)); k++) code = o.code?.() ?? String(randomInt(1_000_000)).padStart(6, '0')
       if (byCode.has(code)) return void answer(res, 503)
-      const link: Link = { id: randomBytes(16).toString('base64url'), code, made: now(), joined: 0, ended: false, sides: [makeSide(), makeSide()], addresses: [key] }
+      const link: Link = { id: randomBytes(16).toString('base64url'), code, made: now(), joined: 0, ended: false, sides: [makeSide(), makeSide()], addresses: [key, wide] }
       byCode.set(code, link)
       byId.set(link.id, link)
       return void answer(res, 200, JSON.stringify({ code, link: credential(link, link.sides[0]!), seconds: o.codeSeconds }))
     }
 
     if (path === '/link/join') {
-      const wide = addressKey(from, salt, 3)
-      const tooMany = () => wrongs.full(wide) || wrongAll.full('') || openFrom(key) >= o.openPerAddress + 1
+      const tooMany = () => wrongs.full(wide) || wrongAll.full('')
       if (tooMany()) return void answer(res, 429)
       const body = await read(req, length)
       // Again: many guesses may have been in flight together.
@@ -249,8 +259,8 @@ export function makeRelay(o: RelayOptions): { server: Server, sweep: () => void,
         return void answer(res, 404)
       }
       // Joining one's own is counted once; anyone else's counts against the one who joins.
-      if (!link.addresses.includes(key) && openFrom(key) >= o.openPerAddress) return void answer(res, 429)
-      link.addresses.push(key)
+      if (!link.addresses.includes(key) && tooManyOpen()) return void answer(res, 429)
+      link.addresses.push(key, wide)
       link.joined = now()
       for (const s of link.sides) s.seen = now()
       return void answer(res, 200, JSON.stringify({ link: credential(link, link.sides[1]!) }))

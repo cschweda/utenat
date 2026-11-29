@@ -99,7 +99,7 @@ pnpm convert      # rebuild libraries/shakespeare from the Folger XML
 <!-- security-audits:start (written by `pnpm security-readme` from security/audits.json; do not edit by hand) -->
 Every security audit and what was done about each finding is kept in `security/audits.json` and shown on the site's [Security page](https://utenat.com/security).
 
-### Latest: Linking two devices, before it is switched on, 2026-11-29 (11 fixed, 1 mitigated)
+### Latest: Linking two devices, before it is switched on, 2026-11-29 (12 fixed, 1 mitigated)
 
 No way was found past the number both people compare. Found and fixed before linking was ever switched on: a press meant for Cancel could have accepted a stranger, and one device could have used up the relay. Four findings were in adding a backup, which was already on the site.
 
@@ -119,6 +119,7 @@ No way was found past the number both people compare. Found and fixed before lin
 | K10 | low | **Settings named after what every object has passed their checks, or refused the whole backup** Names were looked up as inherited ones too. | Only the app’s own names are. This was on the site. | fixed |
 | K11 | medium | **Wrong codes could lock everyone out from few addresses** They were counted by a small part of an IPv6 network, and all limits came back at once. | Counted by the whole /48, and fading. Somebody with many networks could still block linking for a time; nothing else is affected. | mitigated |
 | K12 | low | **Smaller ones in the relay and the screens** Parts of a piece that cost more than was counted; a refusal that could break a good link; a page that asked without rest; a link cut by somebody in between that looked like a code running out; adding and leaving at once. | All fixed. | fixed |
+| K13 | medium | **The relay’s limits could be passed by changing networks inside one IPv6 /48** Open links, new links, and waiting requests were counted by the /64. An automated review of the fixes found it. | Each is counted by the /48 as well, with twice the allowance. | fixed |
 
 *Checked and held up:*
 
