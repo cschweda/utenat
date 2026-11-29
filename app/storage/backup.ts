@@ -4,6 +4,7 @@
 import utenat from '../../utenat.config.ts'
 import { decodeTokens } from '../../core/text.ts'
 import { mergeProgress } from '../../core/merge.ts'
+import { isReadableText } from '../../core/valid.ts'
 import { addDays, today } from '../../core/scheduler.ts'
 import { shortId } from './repo.ts'
 import { unitKey } from '../../core/ranges.ts'
@@ -154,7 +155,7 @@ const isDay = (v: unknown): v is string => {
 }
 
 /** A backup's rows, checked, with anything malformed or not allowed left out. */
-function checkedTables(b: Backup): Backup['tables'] {
+function checkedTables(b: Backup, far: 'out' | 'in' = 'out'): Backup['tables'] {
   const tables = JSON.parse(JSON.stringify(b.tables)) as Backup['tables']
   // Notes are kept only when well formed: word ids, a known shape, a length limit.
   const wordId = (v: unknown) => typeof v === 'string' && /^[wpc]\d{1,12}$/.test(v)
@@ -188,17 +189,33 @@ function checkedTables(b: Backup): Backup['tables'] {
   // Every other row: the shape the app writes, so that no page meets one it cannot read
   // (security review, 29 November 2026, B4).
   const obj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
-  const strs = (r: Record<string, unknown>, ...keys: string[]) => keys.every(k => typeof r[k] === 'string' && (r[k] as string).length <= 400)
+  const strs = (r: Record<string, unknown>, ...keys: string[]) => keys.every(k => typeof r[k] === 'string' && (r[k] as string).length <= 10_000)
   const keep = (t: TableName, ok: (r: Record<string, unknown>) => boolean) => {
     tables[t] = (tables[t] as unknown[]).filter(r => obj(r) && ok(r)) as never
   }
-  keep('texts', r => strs(r, 'id', 'title', 'author', 'created') && /^[a-z0-9]{1,32}$/i.test(r.id as string) && obj(r.file))
+  keep('texts', r => strs(r, 'id', 'title', 'author', 'created') && /^[a-z0-9]{1,32}$/i.test(r.id as string) && isReadableText(r.file))
   keep('passages', r => strs(r, 'id', 'workId', 'from', 'to', 'sourceVersion', 'title', 'created') && (r.speaker === undefined || Number.isInteger(r.speaker)))
   keep('beats', r => strs(r, 'id', 'passageId', 'name', 'from', 'to') && Number.isFinite(r.order))
   keep('reviews', r => strs(r, 'workId', 'unitKey', 'sourceVersion') && isDay(r.due) && (r.last === null || isDay(r.last))
     && Number.isInteger(r.box) && (r.box as number) >= 1 && (r.box as number) <= 100)
   keep('results', r => strs(r, 'workId', 'unitKey', 'passageId', 'mode', 'at') && !Number.isNaN(Date.parse(r.at as string)) && isDay(r.day)
     && ['clean', 'prompted', 'missed'].includes(r.result as string) && (r.id === undefined || Number.isSafeInteger(r.id)))
+  // Days and boxes within what they can be. When adding, a row beyond them is left out;
+  // when restoring, a review is brought in, since nothing else holds it (B8). A clock set
+  // before Utenat was made is wrong, and rules nothing out.
+  const limit = today() < '2026-11-01' ? '9999-12-31' : addDays(today(), 1)
+  const longest = Math.max(...utenat.drills.reviewIntervalsDays)
+  const most = utenat.drills.reviewIntervalsDays.length
+  keep('results', r => (r.day as string) <= limit && Date.parse(r.at as string) <= Date.parse(limit) + 2 * 86_400_000)
+  const latest = (r: { last: unknown }) => addDays(typeof r.last === 'string' ? r.last : limit, longest)
+  if (far === 'out') keep('reviews', r => (r.box as number) <= most && (r.last === null || (r.last as string) <= limit) && (r.due as string) <= latest(r as { last: unknown }))
+  else {
+    for (const r of tables.reviews as ReviewRow[]) {
+      r.box = Math.min(r.box, most)
+      if (r.last !== null && r.last > limit) r.last = limit
+      if (r.due > latest(r)) r.due = latest(r)
+    }
+  }
   // What a text keeps beside its work: only in the shape the app writes.
   for (const row of tables.texts as Partial<TextRow>[]) {
     if (typeof row?.raw !== 'string' || row.raw.length > utenat.mine.maxLength) delete row?.raw
@@ -221,7 +238,7 @@ function checkedTables(b: Backup): Backup['tables'] {
  * proxy, which a backup held in a component's state would be.
  */
 export async function restoreBackup(db: UtenatDB, b: Backup): Promise<void> {
-  const tables = checkedTables(b)
+  const tables = checkedTables(b, 'in')
   await db.transaction('rw', TABLES.map(t => db.table(t)), async () => {
     for (const t of TABLES) {
       await db.table(t).clear()
@@ -256,7 +273,7 @@ export async function addBackup(db: UtenatDB, b: Backup, dry = false): Promise<A
   // Counted with those left out below. Settings are not: most are left out by design.
   for (const x of TABLES) if (x !== 'settings') out.skipped += b.tables[x].length - t[x].length
   const DRY = new Error('dry run')
-  const str = (v: unknown): v is string => typeof v === 'string' && v.length <= 400
+  const str = (v: unknown): v is string => typeof v === 'string' && v.length <= 10_000
   await db.transaction('rw', TABLES.map(x => db.table(x)), async () => {
     /** A moment that can be one: not in the future, whatever a file or a wrong clock says. */
     const when = (v: unknown) => {
@@ -286,17 +303,14 @@ export async function addBackup(db: UtenatDB, b: Backup, dry = false): Promise<A
     }
     await add<SettingRow>('settings', t.settings, r => r.key, () => true)
     out.texts = await add<TextRow>('texts', t.texts, r => r.id, (r) => {
-      if (!/^[a-z0-9]{1,32}$/i.test(String(r.id)) || !str(r.title) || !str(r.author) || !str(r.created)) return false
-      try {
-        return loadWork(r.file).file.lines.length > 0
-      }
-      catch {
-        return false
-      }
+      if (!/^[a-z0-9]{1,32}$/i.test(String(r.id))) return false
+      return true
     })
     // Your text here may have been edited, or both copies have been, apart: a saved range
     // needs its words to be in it, and to be the same words.
     const wordsOf = (x: TextRow) => {
+      // One stored already that cannot be read has no words, and stops nothing (B7).
+      if (!isReadableText(x.file)) return new Map<string, string>()
       const { id, text } = decodeTokens(x.file)
       return new Map(id.map((w, i) => [w, text[i]!]))
     }
@@ -307,7 +321,7 @@ export async function addBackup(db: UtenatDB, b: Backup, dry = false): Promise<A
       const theirs = (t.texts as TextRow[]).find(y => y?.id === x.id)
       const ours = wordsOf(x)
       let same = [...ours.keys()]
-      if (theirs && theirs.file?.work?.source?.sha256 !== x.file.work.source.sha256) {
+      if (theirs && theirs.file.work.source.sha256 !== x.file?.work?.source?.sha256) {
         units.set(`mine/${x.id}`, new Set())
         try {
           const [w, v] = [loadWork(x.file), loadWork(theirs.file)]
@@ -333,10 +347,6 @@ export async function addBackup(db: UtenatDB, b: Backup, dry = false): Promise<A
     await add<BeatRow>('beats', t.beats, r => r.id, r => str(r.id) && str(r.name) && inPassage(r.passageId, r.from, r.to ?? r.from))
     // ---- Progress: the results first told apart by device, then the two put together ----
     const unitOk = (workId: string, unit: string) => known(workId, ...unit.split('-').filter(w => /^[wpc]\d+$/.test(w))) && (!units.has(workId) || units.get(workId)!.has(unit))
-const tomorrow = addDays(today(), 1)
-    /** A day that can have been: not after tomorrow, for a device ahead of this one. */
-    const past = (v: unknown): v is string => isDay(v) && v <= tomorrow
-    const longest = Math.max(...utenat.drills.reviewIntervalsDays)
     const said = (r: ResultRow) => [r.workId, r.unitKey, r.passageId, r.mode, r.result, r.day, r.at].join('|')
     const unitOf = (r: { workId: string, unitKey: string }) => `${r.workId}|${r.unitKey}`
     const byUnit = (rows: ResultRow[]) => {
@@ -346,16 +356,13 @@ const tomorrow = addDays(today(), 1)
     }
     const ourRows = await db.results.toArray()
     const theirRows = (t.results as ResultRow[]).filter((r) => {
-      const ok = !!r && typeof r === 'object' && [r.workId, r.unitKey, r.passageId, r.mode, r.at].every(str) && ['clean', 'prompted', 'missed'].includes(r.result)
-        && past(r.day) && !Number.isNaN(when(r.at)) && unitOk(r.workId, r.unitKey)
+      const ok = unitOk(r.workId, r.unitKey)
       if (!ok) out.skipped++
       return ok
     })
     const [ours, theirs] = [byUnit(ourRows), byUnit(theirRows)]
     for (const r of t.reviews as ReviewRow[]) {
-      const ok = !!r && typeof r === 'object' && str(r.workId) && str(r.unitKey) && str(r.sourceVersion) && (r.last === null || past(r.last))
-        && isDay(r.due) && r.due <= addDays(r.last ?? tomorrow, longest)
-        && Number.isInteger(r.box) && r.box >= 1 && r.box <= utenat.drills.reviewIntervalsDays.length && unitOk(r.workId, r.unitKey)
+      const ok = unitOk(r.workId, r.unitKey)
       if (!ok) {
         out.skipped++
         continue

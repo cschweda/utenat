@@ -2,6 +2,45 @@
   "_about": "Every security audit of Utenat and what was done about each finding, newest first. The single source for the Security page (/security) and the README's Security section (written by `pnpm security-readme`; a test fails if the README is out of date). Add a new audit at the top; never edit or remove an old one, except to update a finding's status.",
   "audits": [
     {
+      "id": "2026-11-29-merge-review-2",
+      "date": "2026-11-29",
+      "title": "Merging backups, second review",
+      "method": "Automated security review of the fixes from the first; each finding reproduced by a test, then everything the app can make checked against the stricter rules.",
+      "scope": "core/merge.ts, app/storage/backup.ts.",
+      "summary": "Three findings: one fix had a gap, and two guarded adding a backup but not restoring one. Both now use the same checks. All fixed the same day.",
+      "findings": [
+        {
+          "id": "B6",
+          "severity": "medium",
+          "title": "A smaller box in a tampered file could carry a far-off day",
+          "issue": "Where a history did not bear out the progress, the one claiming less was taken whole, so a small box could bring a late day with it and put the line off.",
+          "fix": "Progress here that its history bears out is kept. Otherwise the smaller box, the earlier day, and no later than the box allows.",
+          "status": "fixed"
+        },
+        {
+          "id": "B7",
+          "severity": "medium",
+          "title": "An unreadable text could be restored, and then stop backups being added",
+          "issue": "A text was checked for its outline only, and only when adding.",
+          "fix": "One check of every part of a text, used by both; a text stored already that cannot be read stops nothing.",
+          "status": "fixed"
+        },
+        {
+          "id": "B8",
+          "severity": "medium",
+          "title": "Restoring did not limit days",
+          "issue": "The limits on days and boxes applied when adding only.",
+          "fix": "They apply to both. When restoring, a review beyond them is brought within them rather than lost.",
+          "status": "fixed"
+        }
+      ],
+      "verified": [
+        "Nothing the app can make is refused: thousands of random texts, scripts, and screenplays, edited again and again, all pass. (This found two bugs in reading scripts, also fixed.)",
+        "A file built to be slow to check is refused or read in good time.",
+        "The damaged-file runs of the first review pass again."
+      ]
+    },
+    {
       "id": "2026-11-29-merge-review",
       "date": "2026-11-29",
       "title": "Merging backups review",

@@ -88,6 +88,8 @@ export function readFountain(raw: string): SourceLine[] {
         continue
       }
       const said = plain(t.startsWith('~') ? t.slice(1).trimStart() : t)
+      // Nothing but emphasis marks: no words, and no line.
+      if (!said.trim()) continue
       const text = before ? `${before} ${said}` : said
       out.push({ type: 'line', text, lead: 0, gap: false, stage: before ? [[0, before.length]] : [], speaker, ...(opens ? { opens } : {}) })
       before = ''

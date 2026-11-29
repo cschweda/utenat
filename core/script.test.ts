@@ -38,6 +38,10 @@ describe('reading a script', () => {
   it('leaves a text that is not a script alone', () => {
     expect(readLines('ANNA: (so) it is\nACT ONE').map(l => [l.type, l.text])).toEqual([['line', 'ANNA: (so) it is'], ['line', 'ACT ONE']])
   })
+  it('reads a name before a word processor’s line break (U+2028)', () => {
+    expect(readLines('ANNA: One\u2028two', S)[0]).toMatchObject({ speaker: 'ANNA', text: 'One\u2028two' })
+    expect(names('ANNA: One\u2028two')).toEqual(['ANNA'])
+  })
   it('keeps indentation and where blank lines were', () => {
     expect(readLines('\n\none\n\n\n  two\n\tthree').map(l => l.type === 'line' && [l.lead, l.gap])).toEqual([[0, false], [2, true], [4, false]])
   })

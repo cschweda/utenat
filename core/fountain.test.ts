@@ -30,6 +30,7 @@ describe('Fountain', () => {
   it('a pause of two spaces keeps a speech going; a parenthetical with nothing after it is kept', () => {
     expect(brief('ANNA\nOne.\n  \nTwo.\n\nBEN\n(nods)\n\nOut.')).toEqual(['ANNA: One.', 'ANNA: Two.', '(nods)', 'Out.'])
   })
+  it('a line of nothing but emphasis marks is no line', () => expect(brief('ANNA\n*\nOne.\n_')).toEqual(['ANNA: One.']))
   it('reads the title page', () => {
     const s = 'Title:\n    _**The Play**_\nCredit: by\nAuthor: A. Writer\n\nANNA\nHi.'
     expect(fountainTitle(s)).toEqual({ title: 'The Play', author: 'A. Writer' })

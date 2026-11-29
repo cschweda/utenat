@@ -198,11 +198,11 @@ async function save() {
   <form class="form" @submit.prevent="save">
     <label class="field">
       <span class="label">Title</span>
-      <input v-model="title" type="text" required autocomplete="off">
+      <input v-model="title" type="text" maxlength="1000" required autocomplete="off">
     </label>
     <label class="field">
       <span class="label">Author</span>
-      <input v-model="author" type="text" autocomplete="off">
+      <input v-model="author" type="text" maxlength="1000" autocomplete="off">
     </label>
     <label class="field">
       <span class="label">A text file (.txt, or a .fountain screenplay)</span>

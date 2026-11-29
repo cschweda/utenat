@@ -99,7 +99,26 @@ pnpm convert      # rebuild libraries/shakespeare from the Folger XML
 <!-- security-audits:start (written by `pnpm security-readme` from security/audits.json; do not edit by hand) -->
 Every security audit and what was done about each finding is kept in `security/audits.json` and shown on the site's [Security page](https://utenat.com/security).
 
-### Latest: Merging backups review, 2026-11-29 (5 fixed)
+### Latest: Merging backups, second review, 2026-11-29 (3 fixed)
+
+Three findings: one fix had a gap, and two guarded adding a backup but not restoring one. Both now use the same checks. All fixed the same day.
+
+*Method:* Automated security review of the fixes from the first; each finding reproduced by a test, then everything the app can make checked against the stricter rules. *Scope:* core/merge.ts, app/storage/backup.ts.
+
+| | Severity | Issue | Fix | Status |
+| --- | --- | --- | --- | --- |
+| B6 | medium | **A smaller box in a tampered file could carry a far-off day** Where a history did not bear out the progress, the one claiming less was taken whole, so a small box could bring a late day with it and put the line off. | Progress here that its history bears out is kept. Otherwise the smaller box, the earlier day, and no later than the box allows. | fixed |
+| B7 | medium | **An unreadable text could be restored, and then stop backups being added** A text was checked for its outline only, and only when adding. | One check of every part of a text, used by both; a text stored already that cannot be read stops nothing. | fixed |
+| B8 | medium | **Restoring did not limit days** The limits on days and boxes applied when adding only. | They apply to both. When restoring, a review beyond them is brought within them rather than lost. | fixed |
+
+*Checked and held up:*
+
+- Nothing the app can make is refused: thousands of random texts, scripts, and screenplays, edited again and again, all pass. (This found two bugs in reading scripts, also fixed.)
+- A file built to be slow to check is refused or read in good time.
+- The damaged-file runs of the first review pass again.
+
+<details>
+<summary><strong>Merging backups review, 2026-11-29</strong> (5 fixed)</summary>
 
 Four findings, and one found by the damaged files. Each needed a tampered or damaged backup that a person chose to open; none could read anything or send it anywhere. All fixed the same day.
 
@@ -118,6 +137,8 @@ Four findings, and one found by the damaged files. Each needed a tampered or dam
 - 2,400 backups damaged at random, over six runs, were each tried, added, and restored: nothing here was changed or removed that should not be, and every row could still be read.
 - A trial run and the real one always agree, and a trial run changes nothing.
 - Adding is all or nothing.
+
+</details>
 
 <details>
 <summary><strong>My texts review, 2026-11-29</strong> (2 fixed)</summary>

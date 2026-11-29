@@ -108,7 +108,8 @@ describe('backups', () => {
 describe('a doctored backup', () => {
   it('cannot pass one of your own texts off as a bundled one', async () => {
     const db = new UtenatDB(`doctored-${Math.random()}`)
-    const file = { schema: 1, work: { id: 'shakespeare/hamlet', title: 'Not Hamlet', author: '', library: 'shakespeare', kind: 'play' } }
+    const file = importText('A line.', { id: 'shakespeare/hamlet', title: 'Not Hamlet', author: '', version: 'v' }, utenat.mine)
+    Object.assign(file.work, { library: 'shakespeare', kind: 'play' })
     await restoreBackup(db, {
       app: 'utenat', format: 1, schema: 1, exported: new Date().toISOString(),
       tables: { settings: [], texts: [{ id: 'abcdefgh', title: 'Mine', author: '', created: '', file }], passages: [], beats: [], reviews: [], results: [] },
@@ -548,4 +549,58 @@ describe('files damaged at random', () => {
       await fresh.delete()
     }
   }, 120_000)
+})
+
+describe('a tampered or damaged file, the second review (B6 to B8)', () => {
+  const copy = async (d: UtenatDB) => parseBackup(JSON.stringify(await makeBackup(d)))
+  const W = work.file.work.id
+  it('B6: an unexplained lower box cannot carry a far day with it, or undo what is explained here', async () => {
+    const { mergeProgress, replay } = await import('../../core/merge.ts')
+    const at = (d: string) => ({ result: 'clean' as const, day: d, at: `${d}T10:00:00Z`, passageId: 'p', mode: 'recite' })
+    const done = [at('2026-11-01'), at('2026-11-02'), at('2026-11-06')]
+    const ours = replay(done, utenat.drills)!
+    expect(mergeProgress(ours, done, { box: 1, due: '2026-12-19', last: '2026-11-28' }, [], utenat.drills)).toEqual(ours)
+    // Neither explained: the smaller box, the earlier day, and no later than that box allows.
+    const m = mergeProgress({ box: 4, due: '2026-11-20', last: '2026-11-13' }, [], { box: 2, due: '2026-12-19', last: '2026-11-28' }, [], utenat.drills)
+    expect(m).toEqual({ box: 2, due: '2026-11-20', last: '2026-11-28' })
+    expect(mergeProgress({ box: 2, due: '2026-12-19', last: '2026-11-28' }, [], { box: 4, due: '2026-12-19', last: '2026-11-13' }, [], utenat.drills).due).toBe('2026-11-29')
+  })
+  it('B7: a text that cannot be read is left out, restored or added, and one stored already stops nothing', async () => {
+    await fill(db)
+    const base = await copy(db)
+    const file = (base.tables.texts[0] as { file: Record<string, unknown> }).file
+    const bad: unknown[] = [{ work: {} }, { ...file, lines: [] }, { ...file, lines: [null] }, { ...file, lines: [['1', 1, 'v', 0, 99_999, 0, 0, 0]] }, { ...file, units: [[5, 1]] }, { ...file, units: [[0, 'x']] },
+      { ...file, speeches: [[9, 0, 1]] }, { ...file, speakers: [null] }, { ...file, tok: { ...(file.tok as object), t: [] } }, { ...file, tok: { ...(file.tok as object), k: 'zzz', id: [1, 2, 3] } }, { ...file, sections: [] }, { ...file, marks: [7] },
+      { ...file, stage: [['a', 'b', -1, 2, 0]] }, { ...file, work: { ...(file.work as object), source: null } }, { ...file, lines: Array.from({ length: 5000 }, (_, i) => [String(i), i, 'v', 0, 5, 0, 0, 0]) }]
+    for (const f of bad) {
+      for (const how of [restoreBackup, addBackup]) {
+        const b = JSON.parse(JSON.stringify(base))
+        b.tables.texts[0].file = f
+        const target = new UtenatDB(`unread-${Math.random()}`)
+        await how(target, b)
+        expect(await target.texts.count(), JSON.stringify(f).slice(0, 120)).toBe(0)
+      }
+    }
+    await other.texts.add({ id: 'abcdefgh', title: 'x', author: '', created: '2026', file: { work: {} } } as never)
+    await expect(addBackup(other, base)).resolves.toMatchObject({ passages: 1 })
+  })
+  it('B8: restoring too keeps days and boxes within what they can be', async () => {
+    await fill(db)
+    const base = await copy(db)
+    for (const bad of [{ due: '9999-12-31' }, { last: '9999-12-31', due: '9999-12-31' }, { box: 90 }]) {
+      const b = JSON.parse(JSON.stringify(base))
+      Object.assign(b.tables.reviews[0], bad)
+      const target = new UtenatDB(`clamp-${Math.random()}`)
+      await restoreBackup(target, b)
+      const r = (await target.reviews.toArray())[0]!
+      expect(r.due <= '2030-01-01' && r.last! <= '2030-01-01', JSON.stringify(r)).toBe(true)
+      expect(r.box).toBeLessThanOrEqual(utenat.drills.reviewIntervalsDays.length)
+    }
+    const b = JSON.parse(JSON.stringify(base))
+    Object.assign(b.tables.results[0], { day: '9999-12-31' })
+    const target = new UtenatDB(`clamp-${Math.random()}`)
+    await restoreBackup(target, b)
+    expect(await target.results.count()).toBe(0)
+    expect(W).toBeTruthy()
+  })
 })

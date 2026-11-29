@@ -23,9 +23,9 @@ const CAPS = String.raw`(?:(?:MRS?|MS|DR|ST|PROF|REV|SGT|CAPT|LT)\. )?\p{Lu}[\p{
 const PAREN = String.raw`(?:\s*(\([^()]*\)|\[[^\[\]]*\]))?`
 /** A name in capitals alone on its line, or before a colon or a full stop and what is said. */
 const ALONE = new RegExp(`^(${CAPS})${PAREN}[.:]?$`, 'u')
-const BEFORE = new RegExp(`^(${CAPS})${PAREN}[.:]\\s+(\\S.*)$`, 'u')
+const BEFORE = new RegExp(`^(${CAPS})${PAREN}[.:]\\s+(\\S[\\s\\S]*)$`, 'u')
 /** "Anna: …": a name not in capitals, taken only where it comes up again. */
-const MIXED = new RegExp(String.raw`^(\p{Lu}[\p{L}\p{M}'’.\-]*(?: [\p{L}\p{M}'’.\-]+){0,2})${PAREN}:(?:\s+\S.*)?$`, 'u')
+const MIXED = new RegExp(String.raw`^(\p{Lu}[\p{L}\p{M}'’.\-]*(?: [\p{L}\p{M}'’.\-]+){0,2})${PAREN}:(?:\s+\S[\s\S]*)?$`, 'u')
 /** What may follow a name: words in brackets, then the end of the line, or a mark and what is said. */
 const AFTER = new RegExp(`^${PAREN}(?:[.:]?$|[.:]\\s)`, 'u')
 const HEADING = /^(?:ACT|SCENE|PROLOGUE|EPILOGUE|INTERMISSION|CURTAIN|BLACKOUT|THE END|END OF|FADE|CUT TO|DISSOLVE|INT\.|EXT\.|INT\/EXT)(?=$|[\s.:,])/
@@ -90,7 +90,7 @@ export function readLines(raw: string, script?: ScriptOptions): SourceLine[] {
     if (script) {
       const name = lengths.filter(n => names.has(text.slice(0, n))).map(n => text.slice(0, n)).find(n => AFTER.test(text.slice(n.length)))
       if (name !== undefined) {
-        const m = new RegExp(`^${PAREN}[.:]?\\s*(.*)$`, 'u').exec(text.slice(name.length))!
+        const m = new RegExp(`^${PAREN}[.:]?\\s*([\\s\\S]*)$`, 'u').exec(text.slice(name.length))!
         speaker = name
         opens = true
         gap = false
