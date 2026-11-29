@@ -259,3 +259,11 @@ test('an address with no such text to edit says so', async ({ page }) => {
   await page.goto('/mine/edit/nothere2')
   await expect(page.getByText('There is no such text in this browser.')).toBeVisible()
 })
+
+test('a text with word processors’ spaces and breaks does not freeze the page', async ({ page }) => {
+  await page.goto('/mine/new')
+  await page.getByRole('textbox', { name: 'Title' }).fill('Pasted')
+  await page.getByRole('textbox', { name: 'The text' }).fill('One\u2003two\u3000three\u2028four\u000Bfive\uFEFFsix.')
+  await page.getByRole('button', { name: 'Add to My texts →' }).click()
+  await expect(page.getByText('One two three four five six.')).toBeVisible()
+})

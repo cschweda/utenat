@@ -47,21 +47,36 @@ export class ImportError extends Error {}
 // ("’tis", "th’", "don’t", "well-a-day"). Anything else that is not a space is punctuation,
 // one token per run of the same mark ("…", "--", "!?").
 const WORD = /[’'‘]*[\p{L}\p{N}]+(?:[’'‘\-][\p{L}\p{N}]+)*[’']?/uy
-const SPACE = /[ \t ]+/y
+// Every kind of space (em, full-width, no-break, a form feed, …), each run stored as one: exactly
+// what PUNCT leaves out, so that the three between them take every character.
+const SPACE = /\s+/uy
 const PUNCT = /([^\p{L}\p{N}\s])\1*/uy
 
 /** Splits one line of text into word, space, and punctuation tokens. Never changes a character. */
 export function tokenizeLine(src: string): { kind: TokenKind, text: string }[] {
   const out: { kind: TokenKind, text: string }[] = []
   let at = 0
+  /** Up to here are quote marks no word follows: not looked through again at each of them. */
+  let bare = 0
   while (at < src.length) {
+    const start = at
     for (const [re, k] of [[WORD, 'w'], [SPACE, 's'], [PUNCT, 'p']] as const) {
+      if (k === 'w' && at < bare) continue
       re.lastIndex = at
       const m = re.exec(src)
-      if (!m) continue
+      if (!m) {
+        if (k === 'w') for (bare = at; bare < src.length && '’\'‘'.includes(src[bare]!);) bare++
+        continue
+      }
       out.push({ kind: k, text: k === 's' ? ' ' : m[0] })
       at = re.lastIndex
       break
+    }
+    // Never reached while the three cover every character; a loop that cannot end would freeze the page.
+    if (at === start) {
+      const c = String.fromCodePoint(src.codePointAt(at)!)
+      out.push({ kind: 'p', text: c })
+      at += c.length
     }
   }
   return out

@@ -99,7 +99,25 @@ pnpm convert      # rebuild libraries/shakespeare from the Folger XML
 <!-- security-audits:start (written by `pnpm security-readme` from security/audits.json; do not edit by hand) -->
 Every security audit and what was done about each finding is kept in `security/audits.json` and shown on the site's [Security page](https://utenat.com/security).
 
-### Latest: Review of the audit fixes, 2026-11-28 (14 fixed, 2 mitigated)
+### Latest: My texts review, 2026-11-29 (2 fixed)
+
+One finding and two slow cases, all in reading a pasted text. Each could only freeze the tab of the person pasting; nothing could be read or sent. All fixed the same day.
+
+*Method:* Automated security review of the commit that added scripts and editing, then timing of every step that reads a pasted text on worst-case input. *Scope:* core/import.ts, core/script.ts, app/components/TextForm.vue.
+
+| | Severity | Issue | Fix | Status |
+| --- | --- | --- | --- | --- |
+| T1 | medium | **A pasted text with certain spaces froze the page** Em and full-width spaces, a word processor's line breaks, and some others belonged to none of the importer's kinds of character, so it looped without end. It had been so since texts could be added; the new preview made it happen on pasting, before anything was added. | Every character now belongs to a kind, tested for every one in Unicode, and the loop always moves on. | fixed |
+| T2 | low | **Long runs of mixed quote marks, or thousands of speakers, were slow** Reading them took time that grew with the square of their number. | Each quote mark is looked through once, and names are looked up rather than tried one by one, at most 500 of them. | fixed |
+
+*Checked and held up:*
+
+- Every Unicode character, alone and between words, is read without stopping.
+- Twelve worst-case texts of 200,000 characters are each read in under 0.1 seconds.
+- 60,000 random texts are read exactly as before the fix for T2.
+
+<details>
+<summary><strong>Review of the audit fixes, 2026-11-28</strong> (14 fixed, 2 mitigated)</summary>
 
 Sixteen findings in the fixes themselves, over seven commits, all about failing closed and keeping secrets and text out of logs. All fixed or mitigated the same day.
 
@@ -123,6 +141,8 @@ Sixteen findings in the fixes themselves, over seven commits, all about failing 
 | F14 | medium | **Provider free text in the always-on log** The always-on API error log kept the provider's message for every kind of error, including requests about the reader's own texts, where it could echo part of the text. | For the reader's own texts, a rejected key, or a refusal, the log keeps a fixed summary with the status, type, code, and request id only. For bundled texts the provider's own message is kept for other errors (no credit, rate limits, bad requests), because it is what tells the cause apart, as the reader asked. | mitigated |
 | F15 | medium | **Key pieces could survive redaction between two replacements** Redaction replaced key pieces one after another, so a short run of the key could remain between two replacements, and the patterns ran on the already-changed text. | Every pattern match and every 6-character run of the key in use is found on the original text, overlapping spans are merged, and each merged span is replaced once; asterisks, bullets (•, ●), and ellipses between characters count as masks. Exact unit tests restored. | fixed |
 | F16 | low | **Masks on one side of a key, and short key ends** A key shown as "…wxyz" or "ab12…", or a few characters of the key in use beside a mask ("****wxyz"), could reach the log. | One-sided ellipses next to key characters count as masks (ordinary text like "Retrying..." is left alone), middle dots count as mask characters, and any 3-to-5-character start or end of the key in use beside a mask is removed. Unit-tested. | fixed |
+
+</details>
 
 <details>
 <summary><strong>Red and blue team audit, 2026-11-28</strong> (8 fixed, 1 mitigated, 1 accepted)</summary>

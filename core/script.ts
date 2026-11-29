@@ -22,9 +22,14 @@ const ALONE = new RegExp(`^(${CAPS})${PAREN}[.:]?$`, 'u')
 const BEFORE = new RegExp(`^(${CAPS})${PAREN}[.:]\\s+(\\S.*)$`, 'u')
 /** "Anna: …": a name not in capitals, taken only where it comes up again. */
 const MIXED = new RegExp(String.raw`^(\p{Lu}[\p{L}\p{M}'’.\-]*(?: [\p{L}\p{M}'’.\-]+){0,2})${PAREN}:(?:\s+\S.*)?$`, 'u')
+/** What may follow a name: words in brackets, then the end of the line, or a mark and what is said. */
+const AFTER = new RegExp(`^${PAREN}(?:[.:]?$|[.:]\\s)`, 'u')
 const HEADING = /^(?:ACT|SCENE|PROLOGUE|EPILOGUE|INTERMISSION|CURTAIN|BLACKOUT|THE END|END OF|FADE|CUT TO|DISSOLVE|INT\.|EXT\.|INT\/EXT)(?=$|[\s.:,])/
 const ROMAN = /^[IVXLCDM]+\.?$/
 const possible = (name: string) => name.length <= 40 && name.split(' ').length <= 5 && (name.match(/\p{L}/gu)?.length ?? 0) >= 2 && !ROMAN.test(name) && !HEADING.test(name)
+
+/** More than any play has. */
+const MOST_NAMES = 500
 
 export const sourceLines = (raw: string) => raw.replace(/\r\n?/g, '\n').split('\n')
 
@@ -49,7 +54,7 @@ export function findSpeakers(raw: string): { names: { name: string, count: numbe
   })
   const twice = [...mixed].filter(([, n]) => n > 1)
   for (const [n, k] of twice) found.set(n, (found.get(n) ?? 0) + k)
-  const names = [...found].map(([name, count]) => ({ name, count }))
+  const names = [...found].slice(0, MOST_NAMES).map(([name, count]) => ({ name, count }))
   return { names, script: names.some(n => n.count > 1) || (before > 1 && names.length > 1) }
 }
 
@@ -61,6 +66,8 @@ function bracketed(s: string): [number, number][] {
 /** A text's lines, read as a script if `script` is given. */
 export function readLines(raw: string, script?: ScriptOptions): SourceLine[] {
   const names = new Set(script?.names ?? [])
+  // Longest first: ANNA B before ANNA.
+  const lengths = [...new Set([...names].map(n => n.length))].sort((a, b) => b - a)
   const out: SourceLine[] = []
   let gap = false
   /** Set by a name: who the lines from here on are spoken by. */
@@ -74,10 +81,7 @@ export function readLines(raw: string, script?: ScriptOptions): SourceLine[] {
     }
     const lead = /^[^\S\n]*/.exec(whole)![0].replace(/\t/g, '    ').length
     if (script) {
-      const name = [...names].filter(n => text.startsWith(n)).sort((a, b) => b.length - a.length).find((n) => {
-        const rest = text.slice(n.length)
-        return new RegExp(`^${PAREN}(?:[.:]?$|[.:]\\s)`, 'u').test(rest)
-      })
+      const name = lengths.filter(n => names.has(text.slice(0, n))).map(n => text.slice(0, n)).find(n => AFTER.test(text.slice(n.length)))
       if (name !== undefined) {
         const m = new RegExp(`^${PAREN}[.:]?\\s*(.*)$`, 'u').exec(text.slice(name.length))!
         speaker = name

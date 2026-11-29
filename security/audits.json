@@ -2,6 +2,37 @@
   "_about": "Every security audit of Utenat and what was done about each finding, newest first. The single source for the Security page (/security) and the README's Security section (written by `pnpm security-readme`; a test fails if the README is out of date). Add a new audit at the top; never edit or remove an old one, except to update a finding's status.",
   "audits": [
     {
+      "id": "2026-11-29-my-texts-review",
+      "date": "2026-11-29",
+      "title": "My texts review",
+      "method": "Automated security review of the commit that added scripts and editing, then timing of every step that reads a pasted text on worst-case input.",
+      "scope": "core/import.ts, core/script.ts, app/components/TextForm.vue.",
+      "summary": "One finding and two slow cases, all in reading a pasted text. Each could only freeze the tab of the person pasting; nothing could be read or sent. All fixed the same day.",
+      "findings": [
+        {
+          "id": "T1",
+          "severity": "medium",
+          "title": "A pasted text with certain spaces froze the page",
+          "issue": "Em and full-width spaces, a word processor's line breaks, and some others belonged to none of the importer's kinds of character, so it looped without end. It had been so since texts could be added; the new preview made it happen on pasting, before anything was added.",
+          "fix": "Every character now belongs to a kind, tested for every one in Unicode, and the loop always moves on.",
+          "status": "fixed"
+        },
+        {
+          "id": "T2",
+          "severity": "low",
+          "title": "Long runs of mixed quote marks, or thousands of speakers, were slow",
+          "issue": "Reading them took time that grew with the square of their number.",
+          "fix": "Each quote mark is looked through once, and names are looked up rather than tried one by one, at most 500 of them.",
+          "status": "fixed"
+        }
+      ],
+      "verified": [
+        "Every Unicode character, alone and between words, is read without stopping.",
+        "Twelve worst-case texts of 200,000 characters are each read in under 0.1 seconds.",
+        "60,000 random texts are read exactly as before the fix for T2."
+      ]
+    },
+    {
       "id": "2026-11-28-audit-fixes-review",
       "date": "2026-11-28",
       "title": "Review of the audit fixes",

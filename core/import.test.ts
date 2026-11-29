@@ -1,5 +1,5 @@
 import { describe, expect, it } from 'vitest'
-import { importText, ImportError } from './import.ts'
+import { importText, ImportError, tokenizeLine } from './import.ts'
 import { chunks, respeller } from './speech.ts'
 import { decodeTokens } from './text.ts'
 import { loadWork } from './work.ts'
@@ -97,5 +97,23 @@ describe('a script', () => {
   })
   it('refuses one with nothing to say', () => {
     expect(() => importText('ANNA\n(She goes.)', { ...opts, script: { names: ['ANNA'], stage: true } }, S)).toThrow(/Nothing in the text is spoken/)
+  })
+})
+
+describe('any character at all (security review, 29 November 2026)', () => {
+  it('is read, alone and between words, and nothing but the kind of space changes', () => {
+    for (let c = 1; c <= 0x10FFFF; c++) {
+      const ch = String.fromCodePoint(c)
+      const src = `a${ch}b`
+      const got = tokenizeLine(src).map(t => t.text).join('')
+      if (got !== (/\s/u.test(ch) ? 'a b' : src)) expect.fail(`U+${c.toString(16)}: ${JSON.stringify(got)}`)
+    }
+  }, 60_000)
+  it('a lone half of a surrogate pair is kept, and does not stop it', () => {
+    expect(tokenizeLine('a\uD800b\uDC00').map(t => t.text).join('')).toBe('a\uD800b\uDC00')
+  })
+  it('spaces from word processors become one space', () => {
+    expect(make('One\u2003\u3000two\u00A0three\u000Bfour').file.lines.length).toBe(1)
+    expect(tokenizeLine('One\u2003\u3000two').map(t => t.text)).toEqual(['One', ' ', 'two'])
   })
 })
