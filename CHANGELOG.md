@@ -6,6 +6,7 @@ All notable changes to Utenat are recorded here. The format follows [Keep a Chan
 
 ### Added
 
+- Fixed: the second voice could be one of Apple's joke voices (Bells, Bubbles, …) when nothing better was found.
 - **Rehearse** (phase 6, scene mode). Take a part in a scene of a play, or of a script of your own: the others' lines are given, each in a voice of its own, and it stops at yours. Press when you have said your line, or let it go on after a time you set the pace of. Run everything, only the last words before your lines, or only your lines; with voices or silent; Line! gives a few words. Drill my lines makes the scene a passage learned as your part. In Record, the other parts can be recorded too, and are heard in place of a voice.
 - **Fountain** screenplays can be added, kept, and saved as they are.
 - Fixed: a text of your own with certain spaces or breaks in it (em and full-width spaces, a word processor's line break) froze the page.

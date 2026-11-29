@@ -93,6 +93,15 @@ test('with one voice on the device, two speakers still differ', async ({ page })
   expect(s[2]!.pitch).not.toBe(s[0]!.pitch)
 })
 
+test('a joke voice is never cast, even where there is no other to spare', async ({ page }) => {
+  await voices(page, 40, [VOICES[2]!, { id: 'joke', name: 'Bubbles', lang: 'en-US', local: true }, { id: 'real', name: 'Zoe', lang: 'en-US', local: true }])
+  await scene(page)
+  await panel(page).getByRole('button', { name: 'Start' }).click()
+  await panel(page).getByRole('button', { name: 'I’ve said it' }).click()
+  await expect(panel(page).getByText('Your speech 2 of 2')).toBeVisible()
+  expect(new Set((await spoken(page)).map(x => x.voiceId))).not.toContain('joke')
+})
+
 test('a cue-only run gives the last words before each of your lines', async ({ page }) => {
   await voices(page)
   await scene(page)
@@ -128,6 +137,20 @@ test('silent, it needs no voice: the cues are there to read', async ({ page }) =
   await panel(page).getByLabel('Say the other parts aloud').uncheck()
   await panel(page).getByRole('button', { name: 'Start' }).click()
   await expect(panel(page).getByRole('status')).toHaveText('BEN: your line')
+})
+
+test('started before the browser has loaded its voices, it waits for them', async ({ page }) => {
+  await voices(page, 40, [])
+  await scene(page)
+  await panel(page).getByRole('button', { name: 'Start' }).click()
+  await page.waitForTimeout(600)
+  await expect(panel(page).getByRole('alert')).toHaveCount(0)
+  expect(await spoken(page)).toEqual([])
+  await page.evaluate((v) => {
+    (window as unknown as { __UTENAT_FAKE_SPEECH__: { voices: unknown } }).__UTENAT_FAKE_SPEECH__.voices = v
+  }, VOICES)
+  await expect(panel(page).getByRole('status')).toHaveText('BEN: your line')
+  expect((await spoken(page)).map(x => x.text)).toEqual(['One two three.'])
 })
 
 test('timed, it goes on by itself; paused, it does not', async ({ page }) => {

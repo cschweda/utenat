@@ -46,6 +46,8 @@ export function useRehearsal(library: Ref<string>, work: Ref<Work | undefined>, 
 
   /** Bumped whenever what is being said is no longer wanted: a late end is then ignored. */
   let turn = 0
+  /** How long the voices have been waited for, in milliseconds. */
+  let waited = 0
   let audio: HTMLAudioElement | undefined
   let url = ''
   let timer: ReturnType<typeof setTimeout> | undefined
@@ -98,6 +100,15 @@ export function useRehearsal(library: Ref<string>, work: Ref<Work | undefined>, 
       a.play().catch(bad)
       return
     }
+    // Chrome loads its list of voices late: a scene started at once waits for it a while.
+    if (!cast.size) assign()
+    if (!cast.size && !sayIt.voices.value.length && waited < utenat.rehearse.voicesMs) {
+      waited += 100
+      timer = setTimeout(() => {
+        if (mineNow === turn && state.value === 'running') give()
+      }, 100)
+      return
+    }
     const v = cast.get(s.speaker)
     // Checked again for every line: a voice setting can change during a scene.
     if (!v || !sayIt.mayUse(v.voiceId)) return fail('No voice on this device can be used for the other parts. Choose one in the voice settings, or turn off “Say the other parts aloud”.')
@@ -127,6 +138,7 @@ export function useRehearsal(library: Ref<string>, work: Ref<Work | undefined>, 
     problem.value = ''
     prompts.value = 0
     at.value = 0
+    waited = 0
     assign()
     give()
   }
@@ -138,6 +150,7 @@ export function useRehearsal(library: Ref<string>, work: Ref<Work | undefined>, 
   function resume() {
     if (state.value !== 'paused') return
     problem.value = ''
+    waited = 0
     assign()
     give()
   }
@@ -167,6 +180,7 @@ export function useRehearsal(library: Ref<string>, work: Ref<Work | undefined>, 
     }
     at.value = Math.max(0, i)
     problem.value = ''
+    waited = 0
     assign()
     give()
   }

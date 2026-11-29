@@ -66,13 +66,16 @@ function permitted(v: VoiceInfo, library: string) {
   return allowRemote.value && (library !== 'mine' || allowRemoteMine.value)
 }
 
+/** Apple's joke voices (voice.jokeVoices): used only if chosen. */
+const isJoke = (v: VoiceInfo) => utenat.voice.jokeVoices.some(n => v.name.toLowerCase().startsWith(n.toLowerCase()))
+
 /** The voice for a library: the one chosen for it, else a device voice in its preferred language, else any device voice. */
 function voiceFor(library: string): VoiceInfo | undefined {
   const all = voices.value
   const pick = all.find(v => v.id === chosen.value[library])
   if (pick && permitted(pick, library)) return pick
   const lang = utenat.voice.preferredLang[library] ?? 'en-GB'
-  const local = all.filter(v => v.local)
+  const local = all.filter(v => v.local && !isJoke(v))
   const same = local.filter(v => v.lang === lang)
   // A male voice by name first (voice.voicesByKind), so voice 2 can be female; then any.
   return preferred(same, kinds.male)
@@ -114,7 +117,7 @@ function secondVoiceFor(library: string, first: VoiceInfo | undefined): VoiceInf
   const all = voices.value.filter(v => v.id !== first.id)
   const pick = all.find(v => v.id === chosen2.value[library])
   if (pick && permitted(pick, library)) return pick
-  const local = all.filter(v => v.local)
+  const local = all.filter(v => v.local && !isJoke(v))
   const same = local.filter(v => v.lang === first.lang)
   const family = local.filter(v => v.lang.split('-')[0] === first.lang.split('-')[0])
   const other = kindOf(first) === 'female' ? kinds.male : kinds.female
@@ -299,7 +302,7 @@ export function useSayIt(library: Ref<string> | string = 'shakespeare') {
       if (!voices.value.length) voices.value = speechEngine().voices()
       const first = voice.value
       if (!first) return []
-      const local = voices.value.filter(v => v.local && v.lang.split('-')[0] === first.lang.split('-')[0])
+      const local = voices.value.filter(v => v.local && !isJoke(v) && v.lang.split('-')[0] === first.lang.split('-')[0])
       const rank = (v: VoiceInfo) => (v.lang === first.lang ? 0 : 2) + (kindOf(v) ? 0 : 1)
       const rest = [...local].sort((a, b) => rank(a) - rank(b))
       return [...new Set([first, secondVoice.value, ...rest].flatMap(v => (v && permitted(v, lib.value) ? [v.id] : [])))]

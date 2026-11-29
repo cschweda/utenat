@@ -149,6 +149,11 @@ const config = {
       female: ['Serena', 'Kate', 'Martha', 'Stephanie', 'Hazel', 'Susan', 'Microsoft Hazel', 'Microsoft Susan', 'Microsoft Libby', 'Microsoft Sonia', 'Microsoft Maisie', 'Google UK English Female', 'Fiona', 'Moira', 'Tessa', 'Karen', 'Samantha', 'Victoria', 'Allison', 'Ava', 'Microsoft Aria', 'Microsoft Jenny', 'Microsoft Zira'],
     } as { male: string[], female: string[] },
     /**
+     * [safe] Apple's joke voices: never used unless you choose one yourself, in Say it or in a
+     * rehearsal. Matched at the start of the name.
+     */
+    jokeVoices: ['Albert', 'Bad News', 'Bahh', 'Bells', 'Boing', 'Bubbles', 'Cellos', 'Deranged', 'Good News', 'Hysterical', 'Jester', 'Organ', 'Pipe Organ', 'Superstar', 'Trinoids', 'Whisper', 'Wobble', 'Zarvox'] as string[],
+    /**
      * [safe] Select some words in the reader (drag across them, or long-press on a
      * phone) and exactly those words are read once, with a "Listen again" button to
      * repeat them. The default for a new browser; each person can turn it off in the
@@ -883,6 +888,8 @@ const config = {
     wordsPerMinute: 150,
     /** [safe] What a timed run adds to each of your speeches, in milliseconds, to begin and to breathe. */
     extraMs: 1500,
+    /** [safe] How long a scene waits for a browser that is still loading its voices, in milliseconds. */
+    voicesMs: 3000,
     /** [safe] How fast you may ask a timed run to expect you. */
     pace: { min: 0.5, max: 2, default: 1, step: 0.1 },
   },
