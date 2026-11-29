@@ -177,8 +177,8 @@ function checkedTables(b: Backup): Backup['tables'] {
   // What a text keeps beside its work: only in the shape the app writes.
   for (const row of tables.texts as Partial<TextRow>[]) {
     if (typeof row?.raw !== 'string' || row.raw.length > utenat.mine.maxLength) delete row?.raw
-    const sc = row?.script as { names?: unknown, stage?: unknown } | undefined
-    if (sc !== undefined && !(sc && Array.isArray(sc.names) && sc.names.length <= 1000 && sc.names.every(n => typeof n === 'string' && n.length > 0 && n.length <= 80) && typeof sc.stage === 'boolean')) delete row.script
+    const sc = row?.script as { names?: unknown, stage?: unknown, fountain?: unknown } | undefined
+    if (sc !== undefined && !(sc && Array.isArray(sc.names) && sc.names.length <= 1000 && sc.names.every(n => typeof n === 'string' && n.length > 0 && n.length <= 80) && typeof sc.stage === 'boolean' && (sc.fountain === undefined || sc.fountain === true))) delete row.script
     if (!Number.isSafeInteger(row?.nextId) || row.nextId! < 0 || row.nextId! > 1e11) delete row?.nextId
   }
   // A text in the texts table is always your own, whatever the file claims: its work is

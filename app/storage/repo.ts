@@ -87,6 +87,11 @@ export async function saveRecording(db: UtenatDB, row: Omit<RecordingRow, 'id' |
     return true
   })
 }
+/** Every recording of any passage of a work, newest last. */
+export async function recordingsOfWork(db: UtenatDB, workId: string): Promise<RecordingRow[]> {
+  const ids = await db.passages.where('workId').equals(workId).primaryKeys()
+  return (await db.recordings.where('passageId').anyOf(ids).toArray()).sort((a, b) => a.created.localeCompare(b.created))
+}
 export async function deleteRecordings(db: UtenatDB, passageId: string): Promise<void> {
   await db.recordings.where('passageId').equals(passageId).delete()
 }

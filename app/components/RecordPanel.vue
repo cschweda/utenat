@@ -12,8 +12,8 @@ import { lineLabel } from '../../core/layout.ts'
  * alone. Kept on this device and in your backups, never uploaded. Your recording becomes
  * the voice of this passage in Say it and Listen.
  */
-const props = defineProps<{ work: Work, units: DrillItem[], passageId: string, recordings: RecordingRow[], phone?: boolean }>()
-const emit = defineEmits<{ changed: [], current: [lines: number[]] }>()
+const props = defineProps<{ work: Work, units: DrillItem[], passageId: string, recordings: RecordingRow[], phone?: boolean, /** Whose lines, where there are others' too. */ who?: 'mine' | 'others' | 'all' }>()
+const emit = defineEmits<{ changed: [], current: [lines: number[]], who: [w: 'mine' | 'others' | 'all'] }>()
 
 const status = ref<'idle' | 'starting' | 'recording'>('idle')
 /** Bumped on unmount and on stop: a microphone granted after either is let go at once. */
@@ -145,6 +145,14 @@ const secs = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.round(ms /
 <template>
   <section class="record" :class="{ phone }" aria-label="Record">
     <div class="label">My voice · {{ recorded }} of {{ units.length }} lines recorded</div>
+    <label v-if="who" class="who">
+      <span class="label">Record</span>
+      <select :value="who" :disabled="status !== 'idle'" @change="emit('who', ($event.target as HTMLSelectElement).value as 'mine')">
+        <option value="mine">My lines</option>
+        <option value="others">The other parts</option>
+        <option value="all">Every line</option>
+      </select>
+    </label>
     <template v-if="status !== 'recording'">
       <p class="hint">Read the passage aloud, pressing <strong>Next line</strong> (or Space) as you start each new line. Your recording becomes the voice of this passage in Say it and Listen; lines you have not recorded keep the device voice. It stays on this device and in your backups.</p>
       <button type="button" class="go" :disabled="!units.length || status !== 'idle'" @click="start(0)">{{ recorded ? 'Record it all again' : 'Record your reading' }}</button>
@@ -172,6 +180,8 @@ const secs = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.round(ms /
 <style scoped>
 .record { display: flex; flex-direction: column; gap: var(--s3); }
 .label { font-family: var(--mono); font-size: var(--fs-label); color: var(--mu); text-transform: uppercase; letter-spacing: .08em; }
+.who { display: flex; flex-direction: column; gap: 6px; }
+.who select { min-height: var(--target); background: var(--bg); color: var(--fg); border: var(--rule-w) solid var(--ol); padding: 0 var(--s3); font: inherit; font-size: 14px; }
 .hint { margin: 0; color: var(--mu); font-size: 15px; line-height: 1.5; }
 .hint strong { color: var(--fg); }
 .go { min-height: 96px; background: var(--ac); color: var(--ai); border: var(--rule-w) solid var(--ac-outline); font: inherit; font-size: 28px; font-weight: 800; font-stretch: 85%; letter-spacing: -.02em; cursor: pointer; }
@@ -188,6 +198,7 @@ const secs = (ms: number) => `${Math.floor(ms / 60000)}:${String(Math.round(ms /
 .small { min-width: var(--target); min-height: var(--target); background: transparent; color: var(--fg); border: var(--rule-w) solid var(--ol); cursor: pointer; }
 .small:disabled { opacity: .45; cursor: default; }
 .link { align-self: flex-start; background: none; border: 0; padding: 0; color: var(--fg); text-decoration: underline; font: inherit; font-size: 14px; cursor: pointer; min-height: var(--target); }
-.phone { padding: var(--s4); border-top: var(--rule-w) solid var(--ru); background: var(--bg); }
-.phone .go { min-height: 72px; }
+.phone { max-height: 50vh; overflow-y: auto; padding: var(--s4); border-top: var(--rule-w) solid var(--ru); background: var(--bg); }
+.phone .go { min-height: 72px; flex: none; }
+.phone .units { max-height: none; overflow: visible; }
 </style>

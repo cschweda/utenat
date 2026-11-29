@@ -5,6 +5,7 @@ import { importText, ImportError } from '../../core/import.ts'
 import { keepIds, planEdit } from '../../core/edit.ts'
 import type { EditPlan } from '../../core/edit.ts'
 import { rangeRows } from '../../core/layout.ts'
+import { fountainTitle } from '../../core/fountain.ts'
 import { findSpeakers } from '../../core/script.ts'
 import type { ScriptOptions } from '../../core/script.ts'
 import { loadWork } from '../../core/work.ts'
@@ -26,6 +27,8 @@ const fileNote = ref('')
 // ---- A script: who speaks ------------------------------------------------------------------
 /** Read as a script: what you chose, or, until you choose, whether it looks like one. */
 const chosen = ref<boolean | undefined>(was ? !!was.script : undefined)
+/** Read as Fountain, the plain text form of a screenplay. */
+const fountain = ref(!!was?.script?.fountain)
 const stage = ref(was?.script?.stage ?? true)
 const added = ref<string[]>(was?.script?.names.slice() ?? [])
 const dropped = ref<string[]>([])
@@ -39,14 +42,14 @@ watch(body, () => {
 onBeforeUnmount(() => clearTimeout(timer))
 const found = computed(() => findSpeakers(settled.value))
 // A name found in a text saved as a script, and not among its names, was taken out of them.
-if (was?.script) dropped.value = found.value.names.map(n => n.name).filter(n => !was.script!.names.includes(n))
+if (was?.script && !was.script.fountain) dropped.value = found.value.names.map(n => n.name).filter(n => !was.script!.names.includes(n))
 const names = computed(() => {
   const out = found.value.names.map(n => ({ ...n }))
   for (const name of added.value) if (!out.some(n => n.name === name)) out.push({ name, count: 0 })
   return out
 })
 const isScript = computed(() => chosen.value ?? found.value.script)
-const options = computed<ScriptOptions | undefined>(() => (isScript.value ? { names: names.value.map(n => n.name).filter(n => !dropped.value.includes(n)), stage: stage.value } : undefined))
+const options = computed<ScriptOptions | undefined>(() => (fountain.value && isScript.value ? { names: [], stage: true, fountain: true } : isScript.value ? { names: names.value.map(n => n.name).filter(n => !dropped.value.includes(n)), stage: stage.value } : undefined))
 function toggle(name: string, on: boolean) {
   dropped.value = on ? dropped.value.filter(n => n !== name) : [...dropped.value, name]
 }
@@ -121,7 +124,14 @@ async function onFile(e: Event) {
     return
   }
   body.value = await file.text()
-  const named = fromFileName(file.name)
+  const isFountain = /\.fountain$/i.test(file.name)
+  if (isFountain) {
+    chosen.value = true
+    fountain.value = true
+  }
+  const inside = isFountain ? fountainTitle(body.value) : { title: '', author: '' }
+  const byName = fromFileName(file.name)
+  const named = { title: inside.title || byName.title, author: inside.author || byName.author }
   if (!title.value) {
     title.value = named.title
     if (!author.value) author.value = named.author
@@ -130,7 +140,7 @@ async function onFile(e: Event) {
 }
 /** What is typed here, exactly, before it is saved. */
 function saveDraft() {
-  const name = textFileName(title.value, author.value)
+  const name = textFileName(title.value, author.value, options.value?.fountain ? 'fountain' : 'txt')
   downloadFile(name, body.value, 'text/plain;charset=utf-8')
   fileNote.value = `Saved ${name} to this device.`
 }
@@ -151,7 +161,7 @@ async function save() {
   saving.value = true
   try {
     const id = was?.id ?? shortId()
-    const script = options.value && { names: [...options.value.names], stage: options.value.stage }
+    const script = options.value && { names: [...options.value.names], stage: options.value.stage, ...(options.value.fountain ? { fountain: true as const } : {}) }
     const keep = was ? keepIds(loadWork(was.file), was.nextId) : undefined
     // Read otherwise, the same words are another version.
     const file = build(body.value, id, await hash(script ? `${body.value}\n${JSON.stringify(script)}` : body.value), keep)
@@ -195,8 +205,9 @@ async function save() {
       <input v-model="author" type="text" autocomplete="off">
     </label>
     <label class="field">
-      <span class="label">A text file (.txt)</span>
-      <input type="file" accept=".txt,text/plain" @change="onFile">
+      <span class="label">A text file (.txt, or a .fountain screenplay)</span>
+      <!-- No "accept": phones gray out file types they do not know, such as .fountain. -->
+      <input type="file" @change="onFile">
     </label>
     <p v-if="fileNote" class="mono" role="status">{{ fileNote }}</p>
     <label class="field">
@@ -208,7 +219,8 @@ async function save() {
     <fieldset v-if="body.trim()" class="script">
       <legend class="label">Speakers</legend>
       <label class="check"><input type="checkbox" :checked="isScript" @change="chosen = ($event.target as HTMLInputElement).checked"> <span>This is a script: names begin speeches, and are not words to learn</span></label>
-      <template v-if="isScript">
+      <label v-if="isScript" class="check"><input v-model="fountain" type="checkbox"> <span>It is written in Fountain (a screenplay format)</span></label>
+      <template v-if="isScript && !fountain">
         <p class="mono">{{ names.length ? 'Names found. Uncheck any that is not a speaker.' : 'No names were found. Add them as they are written in the text.' }}</p>
         <ul v-if="names.length" class="names">
           <li v-for="n in names" :key="n.name"><label class="check"><input type="checkbox" :checked="!dropped.includes(n.name)" @change="toggle(n.name, ($event.target as HTMLInputElement).checked)"> <span>{{ n.name }} <span v-if="n.count" class="mono">({{ n.count }})</span></span></label></li>
@@ -248,7 +260,7 @@ async function save() {
     <p v-if="problem" class="problem" role="alert">{{ problem }}</p>
     <div class="row">
       <button type="submit" class="add" :disabled="saving">{{ was ? confirmed ? 'Save again, and delete these' : 'Save' : 'Add to My texts →' }}</button>
-      <button v-if="body.trim()" type="button" class="plain" @click="saveDraft">Save as a file (.txt)</button>
+      <button v-if="body.trim()" type="button" class="plain" @click="saveDraft">Save as a file ({{ options?.fountain ? '.fountain' : '.txt' }})</button>
       <NuxtLink :to="was ? `/mine/${was.id}` : '/'" class="cancel">Cancel</NuxtLink>
     </div>
   </form>

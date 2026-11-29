@@ -156,8 +156,12 @@ const clipFor = computed(() => {
     return u >= 0 ? byFrom.get(w.tokens.id[w.file.units[u]![0]]!) : undefined
   }
 })
+/** Whose lines Record takes: yours, the other parts' (for Rehearse, or Listen), or every one. */
+const recordWho = ref<'mine' | 'others' | 'all'>('mine')
+const hasOthers = computed(() => !!work.value && !!scope.value && passage.value?.speaker !== undefined && drillItems(work.value, scope.value[0], scope.value[1], passage.value.speaker).some(i => !i.counted && i.words.length))
 /** The units you record: your own lines in the scope (other speakers' lines are cues). */
-const recordUnits = computed(() => (work.value && scope.value && passage.value ? drillItems(work.value, scope.value[0], scope.value[1], passage.value.speaker).filter(i => i.counted) : []))
+const recordUnits = computed(() => (work.value && scope.value && passage.value ? drillItems(work.value, scope.value[0], scope.value[1], passage.value.speaker)
+  .filter(i => (modeId.value === 'record' && recordWho.value !== 'mine' ? i.words.length > 0 && (recordWho.value === 'all' || !i.counted) : i.counted)) : []))
 const recordLines = ref<number[]>([])
 const recordingNow = computed(() => new Set(recordLines.value))
 
@@ -462,7 +466,7 @@ const modeLabel = computed(() => modes.find(m => m.id === modeId.value)?.label ?
       <!-- Drawn from the start, before the passage loads, so the text column never changes width. -->
       <aside class="panel desk-only" :aria-label="drillMode ? 'Drill' : 'Say it and beats'">
         <template v-if="work">
-        <RecordPanel v-if="recordingMode && work && passage" :work="work" :units="recordUnits" :passage-id="passage.id" :recordings="recordings" @changed="reloadRecordings" @current="(l: number[]) => (recordLines = l)" />
+        <RecordPanel v-if="recordingMode && work && passage" :work="work" :units="recordUnits" :passage-id="passage.id" :recordings="recordings" :who="hasOthers ? recordWho : undefined" @who="w => (recordWho = w)" @changed="reloadRecordings" @current="(l: number[]) => (recordLines = l)" />
         <ComparePanel v-else-if="comparing && work && passage && !phone" :work="work" :units="recordUnits" :title="passage.title" @hidden="h => (compareHidden = h)" @current="(l: number[]) => (compareLines = l)" />
         <ListenPanel v-else-if="listening && work && scope" :library="libraryId" :chunks="listenChunks" :clips="clipFor" @voice="voiceOpen = true" />
         <template v-else-if="!drillMode">
@@ -484,7 +488,7 @@ const modeLabel = computed(() => modes.find(m => m.id === modeId.value)?.label ?
 
     <!-- Phone: the drill controls in the lower third, then the mode bar -->
     <div v-if="work && !notFound" class="phone-only phone-bottom">
-      <RecordPanel v-if="recordingMode && work && passage" phone :work="work" :units="recordUnits" :passage-id="passage.id" :recordings="recordings" @changed="reloadRecordings" @current="(l: number[]) => (recordLines = l)" />
+      <RecordPanel v-if="recordingMode && work && passage" phone :work="work" :units="recordUnits" :passage-id="passage.id" :recordings="recordings" :who="hasOthers ? recordWho : undefined" @who="w => (recordWho = w)" @changed="reloadRecordings" @current="(l: number[]) => (recordLines = l)" />
       <ComparePanel v-else-if="comparing && work && passage && phone" phone :work="work" :units="recordUnits" :title="passage.title" @hidden="h => (compareHidden = h)" @current="(l: number[]) => (compareLines = l)" />
       <ListenPanel v-else-if="listening && work && scope" phone :library="libraryId" :chunks="listenChunks" :clips="clipFor" @voice="voiceOpen = true" />
       <SayItStrip v-else-if="!drillMode" :library="libraryId" @play="playPassage" @voice="voiceOpen = true" />

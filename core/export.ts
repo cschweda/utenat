@@ -15,12 +15,12 @@ const LONGEST = 80
 const safe = (s: string) => [...s.normalize('NFC').replace(/[\\/:*?"<>|\p{Cc}\p{Cf}\p{Cs}]+/gu, ' ').replace(/\s+/g, ' ').trim()].slice(0, LONGEST).join('').replace(/^[. ]+|[. ]+$/g, '')
 
 /** "Title (Author).txt", which the Add a text page reads back (fromFileName). */
-export function textFileName(title: string, author: string): string {
+export function textFileName(title: string, author: string, ext = 'txt'): string {
   const t = safe(title) || 'Untitled'
   const a = safe(author).replace(/[()]/g, '')
   const name = a ? `${t} (${a})` : t
   // Names Windows keeps for itself.
-  return `${/^(con|prn|aux|nul|com\d|lpt\d)(\.|$| )/i.test(name) ? `_${name}` : name}.txt`
+  return `${/^(con|prn|aux|nul|com\d|lpt\d)(\.|$| )/i.test(name) ? `_${name}` : name}.${ext}`
 }
 
 /** The title and author a file name suggests; only suggestions, shown to be checked. */

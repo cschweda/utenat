@@ -2,12 +2,16 @@
 // Nothing is decided for good here: the names found are shown to be corrected before the
 // text is saved. Framework-free.
 
+import { readFountain } from './fountain.ts'
+
 /** How a text is read as a script; absent for a text with no speakers. */
 export interface ScriptOptions {
   /** The names that begin a speech, exactly as written. */
   names: string[]
   /** Whether words in ( ) or [ ] are stage directions. */
   stage: boolean
+  /** Read as Fountain (core/fountain.ts): the rest is then not used. */
+  fountain?: true
 }
 
 export type SourceLine =
@@ -65,6 +69,7 @@ function bracketed(s: string): [number, number][] {
 
 /** A text's lines, read as a script if `script` is given. */
 export function readLines(raw: string, script?: ScriptOptions): SourceLine[] {
+  if (script?.fountain) return readFountain(raw)
   const names = new Set(script?.names ?? [])
   // Longest first: ANNA B before ANNA.
   const lengths = [...new Set([...names].map(n => n.length))].sort((a, b) => b - a)

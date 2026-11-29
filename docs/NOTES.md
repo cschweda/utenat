@@ -22,6 +22,7 @@ Decisions made and questions still open, so a new session can pick up where the 
 - Shared verse lines keep Folger's separate numbers, linked by prev and next (approved 2026-11-28).
 - Version stamp for source files: the header's edition number plus the file's SHA-256.
 - Folger's zip also contains code (XSL, CSS, images); only the `.xml` files are kept.
+- 2026-11-29: phase 6 at Chris's word. Rehearsals are not scored and store nothing; the others' recorded lines are ordinary recordings of a passage; Fountain texts keep their source, with `script.fountain`. Silence detection stays in the experiments.
 - 2026-11-29: backups become .utenat files, with Add from this file and a warned replacement; My texts keep what was typed (`raw`), script options, and the next unused word id beside the work, none indexed, so no schema version; editing replaces the stored text, keeps the ids of words that stay, and never reuses an id. Approved by Chris.
 - 2026-11-28: Donne and Milton come forward to phase 1, milestone 9, as text without glosses, to test the model beyond Shakespeare.
 

@@ -13,6 +13,8 @@ export interface VoiceInfo {
 export interface SpeakOptions {
   voiceId?: string
   rate: number
+  /** 1 is the voice's own pitch. */
+  pitch?: number
 }
 
 export interface SpeechEngine {
@@ -51,6 +53,7 @@ class BrowserEngine implements SpeechEngine {
     u.voice = voice
     u.lang = voice.lang
     u.rate = opts.rate
+    if (opts.pitch !== undefined) u.pitch = opts.pitch
     u.onend = () => {
       if (this.current === u) this.current = undefined
       done.end()
@@ -79,7 +82,7 @@ interface FakeSetup {
 declare global {
   interface Window {
     __UTENAT_FAKE_SPEECH__?: FakeSetup
-    __utenatSpoken?: { text: string, voiceId?: string, rate: number }[]
+    __utenatSpoken?: { text: string, voiceId?: string, rate: number, pitch?: number }[]
   }
 }
 
@@ -101,7 +104,7 @@ class FakeEngine implements SpeechEngine {
   speak(text: string, opts: SpeakOptions, done: { end: () => void, error: (e: string) => void }) {
     // Like the browser engine: no voice, or an unknown one, is refused, never defaulted.
     if (!opts.voiceId || !this.setup.voices.some(v => v.id === opts.voiceId)) return done.error('no-voice')
-    window.__utenatSpoken!.push({ text, voiceId: opts.voiceId, rate: opts.rate })
+    window.__utenatSpoken!.push({ text, voiceId: opts.voiceId, rate: opts.rate, pitch: opts.pitch })
     this.timer = setTimeout(done.end, this.setup.ms)
   }
 

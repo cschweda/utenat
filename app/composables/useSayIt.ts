@@ -291,6 +291,21 @@ export function useSayIt(library: Ref<string> | string = 'shakespeare') {
     queue: readonly(queue) as Readonly<Ref<readonly Chunk[]>>,
     speakingLines,
     problem: readonly(problem),
+    /**
+     * The voices a scene may be cast with: the two chosen, then every other device voice in
+     * the language, the known ones first. Never an online voice but one chosen and allowed.
+     */
+    castable(): string[] {
+      if (!voices.value.length) voices.value = speechEngine().voices()
+      const first = voice.value
+      if (!first) return []
+      const local = voices.value.filter(v => v.local && v.lang.split('-')[0] === first.lang.split('-')[0])
+      const rank = (v: VoiceInfo) => (v.lang === first.lang ? 0 : 2) + (kindOf(v) ? 0 : 1)
+      const rest = [...local].sort((a, b) => rank(a) - rank(b))
+      return [...new Set([first, secondVoice.value, ...rest].flatMap(v => (v && permitted(v, lib.value) ? [v.id] : [])))]
+    },
+    /** Whether the voice with this id may speak now. */
+    mayUse: (id: string) => voices.value.some(v => v.id === id && permitted(v, lib.value)),
     permitted: (v: VoiceInfo) => permitted(v, lib.value),
     respell,
     play,

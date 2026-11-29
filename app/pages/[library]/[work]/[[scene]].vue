@@ -4,6 +4,7 @@ import type { Gloss } from '~/composables/useGlosses'
 import { judgeLines, summarizeMeter, summarySentence } from '../../../../core/meter.ts'
 import utenat from '~~/utenat.config'
 import { lineLabel, sectionIndex, sectionName, sectionNumeral, sectionRows, sectionShort, sectionSlug } from '../../../../core/layout.ts'
+import { parts } from '../../../../core/rehearse.ts'
 import type { Work } from '../../../../core/work.ts'
 import { chunks } from '../../../../core/speech.ts'
 import type { PassageSummary } from '~/composables/usePassages'
@@ -306,6 +307,10 @@ async function removeText() {
   await navigateTo('/')
 }
 
+// ---- Rehearse ---------------------------------------------------------------------------
+/** Where this section is rehearsed, if anyone in it has a name. */
+const rehearse = computed(() => (work.value && section.value && parts(work.value, section.value[3], section.value[4]).length ? `${base.value}/rehearse/${sectionSlug(section.value[0])}` : ''))
+
 // ---- Saving your own text as a file --------------------------------------------------
 const textFiles = useTextExport()
 
@@ -464,6 +469,7 @@ const menuItems = computed(() => {
           <SectionList v-if="work.file.sectionTitles" :work="work" :current="sectionIdx" :base="base" />
           <SceneGrid v-else :sections="work.file.sections" :current="sectionIdx" :base="base" />
         </div>
+        <NuxtLink v-if="rehearse" :to="rehearse" class="rehearse">Rehearse {{ meta?.mine ? 'this' : `this ${noun}` }} →</NuxtLink>
         <div v-if="sectionMeter">
           <div class="label">Meter</div>
           <p class="meter-sum">{{ sectionMeter.text }}</p>
@@ -483,7 +489,7 @@ const menuItems = computed(() => {
         </div>
         <div v-if="meta?.mine" class="danger">
           <NuxtLink class="link edit" :to="`/mine/edit/${workSlug}`">Edit this text</NuxtLink>
-          <button type="button" class="link" @click="textFiles.one(workSlug)">Save as a file (.txt)</button>
+          <button type="button" class="link" @click="textFiles.one(workSlug)">Save as a file</button>
           <p class="mono saved-as" role="status">{{ textFiles.said.value }}</p>
           <button type="button" class="link" @click="removeText">{{ confirmDelete ? 'Press again to delete this text and everything learned from it' : 'Delete this text' }}</button>
         </div>
@@ -574,7 +580,7 @@ const menuItems = computed(() => {
         <div class="sheet">
           <template v-if="meta?.mine">
             <NuxtLink class="sheet-save" :to="`/mine/edit/${workSlug}`">Edit this text</NuxtLink>
-            <button type="button" class="sheet-save" @click="textFiles.one(workSlug)">Save as a file (.txt)</button>
+            <button type="button" class="sheet-save" @click="textFiles.one(workSlug)">Save as a file</button>
             <p class="mono saved-as" role="status">{{ textFiles.said.value }}</p>
           </template>
           <template v-if="!meta?.mine">
@@ -594,6 +600,7 @@ const menuItems = computed(() => {
               <FamousPassages :work="work" :base="base" :slug="workSlug" :library="libraryId" @go="scenesOpen = false" />
             </template>
           </template>
+          <NuxtLink v-if="rehearse" :to="rehearse" class="sheet-settings" @click="scenesOpen = false">Rehearse {{ meta?.mine ? 'this' : `this ${noun}` }} →</NuxtLink>
           <div class="label sheet-gap">Text</div>
           <TextSettings />
           <div v-if="sectionMeter">
@@ -614,6 +621,7 @@ const menuItems = computed(() => {
 /* A fixed width: the rail's lists fill in after the work loads, and must not push the text across. */
 .rail { flex: 0 0 var(--rail-w); width: var(--rail-w); min-width: 0; padding: var(--s10) var(--s8); border-right: var(--rule-w) solid var(--ru); display: flex; flex-direction: column; gap: var(--s8); }
 .sheet-settings { display: inline-flex; align-items: center; min-height: var(--target); margin-top: var(--s4); color: var(--fg); }
+.rehearse { display: inline-flex; align-items: center; align-self: flex-start; min-height: var(--target); padding: 0 var(--s4); border: var(--rule-w) solid var(--fg); color: var(--fg); text-decoration: none; font-weight: 700; }
 .edit { display: flex; align-items: center; }
 .sheet-save { display: flex; align-items: center; min-height: var(--target); padding: 0; background: none; border: 0; color: var(--fg); text-decoration: underline; font: inherit; cursor: pointer; }
 .saved-as { margin: 0; overflow-wrap: anywhere; }

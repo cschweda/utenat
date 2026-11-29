@@ -149,6 +149,10 @@ On touch, a drag down the line numbers highlights whole lines at any time; a tap
 
 With **Notes on the words** on (the Text settings, off by default), a word or phrase with an editor's note has a dotted underline. Pressing it, or Enter or Space on it, opens the note in a dialog (a sheet on the phone): the words, the gloss, the longer note if there is one, and the credit. A line's or speech's menu offers **Notes on this line**. Dragging to select never opens a note. Where the editor died after 1955, the notice about other countries shows with the note and under the text. Never shown in the drills.
 
+### Rehearse (scene mode)
+
+`/<library>/<work>/rehearse/<section>?part=<part>`, from **Rehearse this scene** in the rail (the scenes sheet on the phone), wherever a section has named speakers. The text is drawn as in Recite, your lines hidden until said; the panel (at the foot on the phone) begins with **Your part**, **Start**, and how to run it: **What is given** (everything, the last words before your lines, only your lines), **After my line** (wait for a press, or go on after a time, with a pace), **Say the other parts aloud**, **Voices**, **Drill my lines**. Running: whose turn it is (a live region), the 120px accent button **I've said it** (Space), **Line!** (L), **Back** (B, the cue again), **Pause** (Escape), **Stop**. Your speech is one step however many lines it has. A page out of sight pauses. Each other speaker keeps a voice: the two chosen, then the other device voices in the language, then the same at another pitch and speed; an online voice only if it is the one chosen and allowed. A line said together ("ALL") is yours if you are among them. Nothing is scored or stored.
+
 ### Adding and editing your own text
 
 One form (`TextForm`), at `/mine/new` and `/mine/edit/<id>`. Under the text, a fieldset **Speakers**: "This is a script" (checked when the text looks like one), the names found as checkboxes with how many speeches each begins, **Another speaker**, and whether brackets are stage directions. **How it will look** draws the result (open for a script). When editing, **What this changes** lists what would be deleted or must be checked; if anything would be deleted, Save asks to be pressed again, and its label says so. An edit is refused if the text changed in another tab.
@@ -175,7 +179,7 @@ In the Modern meaning dialog, under the answer: **Ask about these words**, a tex
 
 ### Record (My voice)
 
-The passage's sixth mode. The panel: a mono label (`My voice · n of m lines recorded`), a short explanation, and the 96px accent button **Record your reading**. While recording: the current line highlighted in the text as Say it does, `Recording line k of m` (live region), the big button becomes **Next line** (Space) or **Done** on the last line, and **Stop** (Escape). Below, the lines as a list: label and first words, the clip's length, ▶ to play it, ● to record that line again alone. **Delete all recordings** asks for a second press. Microphone errors are shown in plain words (not allowed, none found) and logged.
+The passage's sixth mode. The panel: a mono label (`My voice · n of m lines recorded`), a short explanation, and the 96px accent button **Record your reading**. While recording: the current line highlighted in the text as Say it does, `Recording line k of m` (live region), the big button becomes **Next line** (Space) or **Done** on the last line, and **Stop** (Escape). Where a passage has other speakers, **Record** chooses my lines, the other parts, or every line. Below, the lines as a list: label and first words, the clip's length, ▶ to play it, ● to record that line again alone. **Delete all recordings** asks for a second press. Microphone errors are shown in plain words (not allowed, none found) and logged.
 
 ### Compare (Record and compare)
 

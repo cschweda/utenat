@@ -21,14 +21,14 @@ export function useTextExport() {
   const one = (id: string) => attempt(async () => {
     const t = await getText(useDb(), id)
     if (!t) throw new Error('No such text')
-    const name = textFileName(t.title, t.author)
+    const name = textFileName(t.title, t.author, t.script?.fountain ? 'fountain' : 'txt')
     downloadFile(name, t.raw ?? plainText(t.file), 'text/plain;charset=utf-8')
     return `Saved ${name}.`
   })
   const all = () => attempt(async () => {
     const texts = await allTexts(useDb())
     if (!texts.length) return 'You have no texts of your own yet.'
-    const names = unique(texts.map(t => textFileName(t.title, t.author)))
+    const names = unique(texts.map(t => textFileName(t.title, t.author, t.script?.fountain ? 'fountain' : 'txt')))
     const now = new Date()
     const pad = (n: number) => String(n).padStart(2, '0')
     const name = `utenat-texts-${now.getFullYear()}-${pad(now.getMonth() + 1)}-${pad(now.getDate())}.zip`

@@ -96,7 +96,7 @@ async function saved(page: Page, press: () => Promise<void>) {
 test('a text can be saved as a file from its page, and added again from that file the same', async ({ page }) => {
   await addText(page)
   if ((page.viewportSize()?.width ?? 1440) < 900) await page.locator('.topbar, header').getByRole('button').filter({ visible: true }).first().click()
-  const button = page.getByRole('button', { name: 'Save as a file (.txt)' }).filter({ visible: true })
+  const button = page.getByRole('button', { name: 'Save as a file', exact: true }).filter({ visible: true })
   // It is one whole: no acts or scenes are claimed for it.
   await expect(page.locator('body')).not.toContainText('Act 1, Scene 1')
   const f = await saved(page, () => button.click())

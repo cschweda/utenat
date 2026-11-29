@@ -874,6 +874,20 @@ const config = {
   },
 
   // ---------------------------------------------------------------------------------
+  // Rehearse: you take a part, the others' lines are given, and it stops at yours.
+  // ---------------------------------------------------------------------------------
+  rehearse: {
+    /** [safe] How many of the last words before your line a cue-only run gives. */
+    cueWords: 5,
+    /** [safe] The speed of speech a timed run expects at pace 1, in words a minute. */
+    wordsPerMinute: 150,
+    /** [safe] What a timed run adds to each of your speeches, in milliseconds, to begin and to breathe. */
+    extraMs: 1500,
+    /** [safe] How fast you may ask a timed run to expect you. */
+    pace: { min: 0.5, max: 2, default: 1, step: 0.1 },
+  },
+
+  // ---------------------------------------------------------------------------------
   // Debug log: kept in the visitor's own browser, off until they turn it on in Settings,
   // never sent anywhere (they can download it to send it themselves). No API keys and none
   // of their text are ever in it.
