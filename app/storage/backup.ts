@@ -4,6 +4,8 @@
 import utenat from '../../utenat.config.ts'
 import { decodeTokens } from '../../core/text.ts'
 import { mergeProgress } from '../../core/merge.ts'
+import { addDays, today } from '../../core/scheduler.ts'
+import { shortId } from './repo.ts'
 import { unitKey } from '../../core/ranges.ts'
 import { loadWork } from '../../core/work.ts'
 import type { BeatRow, ConfusionRow, NoteRow, PassageRow, RecordingRow, ResultRow, ReviewRow, ScansionRow, SettingRow, TextRow, UtenatDB } from './db.ts'
@@ -144,6 +146,13 @@ export const RESTORABLE: Record<string, (v: unknown) => boolean> = {
   meaningUsage: v => isUsage(v),
 }
 
+/** A real day of the calendar. */
+const isDay = (v: unknown): v is string => {
+  if (typeof v !== 'string' || !/^\d{4}-\d{2}-\d{2}$/.test(v)) return false
+  const d = new Date(`${v}T00:00:00Z`)
+  return !Number.isNaN(d.getTime()) && d.toISOString().slice(0, 10) === v
+}
+
 /** A backup's rows, checked, with anything malformed or not allowed left out. */
 function checkedTables(b: Backup): Backup['tables'] {
   const tables = JSON.parse(JSON.stringify(b.tables)) as Backup['tables']
@@ -166,7 +175,7 @@ function checkedTables(b: Backup): Backup['tables'] {
   tables.recordings = ((tables.recordings ?? []) as Record<string, unknown>[]).filter(r => !!r && typeof r === 'object'
     && typeof r.id === 'string' && /^[a-z0-9]{1,32}$/i.test(r.id) && typeof r.passageId === 'string' && /^[a-z0-9]{1,32}$/i.test(r.passageId)
     && wordId(r.from) && wordId(r.to) && typeof r.mime === 'string' && /^audio\/[a-z0-9.+-]+(;[ a-z0-9=.,+-]*)?$/i.test(r.mime)
-    && typeof r.audio === 'string' && r.audio.length * 0.75 <= utenat.recordings.maxBytes && /^[A-Za-z0-9+/=]*$/.test(r.audio)
+    && typeof r.audio === 'string' && r.audio.length * 0.75 <= utenat.recordings.maxBytes && r.audio.length % 4 === 0 && /^[A-Za-z0-9+/]*={0,2}$/.test(r.audio)
     && typeof r.ms === 'number' && Number.isFinite(r.ms) && r.ms >= 0 && typeof r.created === 'string')
     .map(r => ({ ...r, audio: base64ToBlob(r.audio as string, r.mime as string) })) as Backup['tables']['recordings']
   // Stress-mark edits: a known key shape and marks made only of w, S, "-", and ".".
@@ -176,6 +185,20 @@ function checkedTables(b: Backup): Backup['tables'] {
     && typeof r.updated === 'string') as Backup['tables']['scansion']
   tables.settings = (tables.settings as { key?: unknown, value?: unknown }[]).filter(r =>
     typeof r?.key === 'string' && Object.hasOwn(RESTORABLE, r.key) && RESTORABLE[r.key]!(r.value)) as Backup['tables']['settings']
+  // Every other row: the shape the app writes, so that no page meets one it cannot read
+  // (security review, 29 November 2026, B4).
+  const obj = (v: unknown): v is Record<string, unknown> => !!v && typeof v === 'object' && !Array.isArray(v)
+  const strs = (r: Record<string, unknown>, ...keys: string[]) => keys.every(k => typeof r[k] === 'string' && (r[k] as string).length <= 400)
+  const keep = (t: TableName, ok: (r: Record<string, unknown>) => boolean) => {
+    tables[t] = (tables[t] as unknown[]).filter(r => obj(r) && ok(r)) as never
+  }
+  keep('texts', r => strs(r, 'id', 'title', 'author', 'created') && /^[a-z0-9]{1,32}$/i.test(r.id as string) && obj(r.file))
+  keep('passages', r => strs(r, 'id', 'workId', 'from', 'to', 'sourceVersion', 'title', 'created') && (r.speaker === undefined || Number.isInteger(r.speaker)))
+  keep('beats', r => strs(r, 'id', 'passageId', 'name', 'from', 'to') && Number.isFinite(r.order))
+  keep('reviews', r => strs(r, 'workId', 'unitKey', 'sourceVersion') && isDay(r.due) && (r.last === null || isDay(r.last))
+    && Number.isInteger(r.box) && (r.box as number) >= 1 && (r.box as number) <= 100)
+  keep('results', r => strs(r, 'workId', 'unitKey', 'passageId', 'mode', 'at') && !Number.isNaN(Date.parse(r.at as string)) && isDay(r.day)
+    && ['clean', 'prompted', 'missed'].includes(r.result as string) && (r.id === undefined || Number.isSafeInteger(r.id)))
   // What a text keeps beside its work: only in the shape the app writes.
   for (const row of tables.texts as Partial<TextRow>[]) {
     if (typeof row?.raw !== 'string' || row.raw.length > utenat.mine.maxLength) delete row?.raw
@@ -230,6 +253,8 @@ export interface Added {
 export async function addBackup(db: UtenatDB, b: Backup, dry = false): Promise<Added> {
   const t = checkedTables(b)
   const out: Added = { texts: 0, passages: 0, notes: 0, recordings: 0, questions: 0, results: 0, newer: { progress: 0, notes: 0, marks: 0, recordings: 0 }, differ: 0, skipped: 0 }
+  // Counted with those left out below. Settings are not: most are left out by design.
+  for (const x of TABLES) if (x !== 'settings') out.skipped += b.tables[x].length - t[x].length
   const DRY = new Error('dry run')
   const str = (v: unknown): v is string => typeof v === 'string' && v.length <= 400
   await db.transaction('rw', TABLES.map(x => db.table(x)), async () => {
@@ -239,7 +264,7 @@ export async function addBackup(db: UtenatDB, b: Backup, dry = false): Promise<A
       return ms <= Date.now() + 86_400_000 ? ms : NaN
     }
     /** Adds the rows whose key is not here, and takes those newer than what is; `ok` says which are sound. */
-    const add = async <R>(table: string, rows: unknown[], key: (r: R) => unknown, ok: (r: R) => boolean, newer?: { count: 'notes' | 'marks', at: (r: R) => unknown }): Promise<number> => {
+    const add = async <R>(table: string, rows: unknown[], key: (r: R) => unknown, ok: (r: R) => boolean, newer?: { count: 'notes' | 'marks', same: (a: R, b: R) => boolean, take: (r: R) => Partial<R>, at: (r: R) => unknown }): Promise<number> => {
       let n = 0
       for (const raw of rows) {
         const r = raw as R
@@ -250,8 +275,9 @@ export async function addBackup(db: UtenatDB, b: Backup, dry = false): Promise<A
             await db.table(table).add(r)
             n++
           }
-          else if (newer && when(newer.at(r)) > when(newer.at(here))) {
-            await db.table(table).put(r)
+          // The same thing, about the same words: an id alone does not make it so (B3).
+          else if (newer && newer.same(r, here) && when(newer.at(r)) > when(newer.at(here))) {
+            await db.table(table).put({ ...here, ...newer.take(r) })
             out.newer[newer.count]++
           }
         }
@@ -307,7 +333,10 @@ export async function addBackup(db: UtenatDB, b: Backup, dry = false): Promise<A
     await add<BeatRow>('beats', t.beats, r => r.id, r => str(r.id) && str(r.name) && inPassage(r.passageId, r.from, r.to ?? r.from))
     // ---- Progress: the results first told apart by device, then the two put together ----
     const unitOk = (workId: string, unit: string) => known(workId, ...unit.split('-').filter(w => /^[wpc]\d+$/.test(w))) && (!units.has(workId) || units.get(workId)!.has(unit))
-    const day = (v: unknown): v is string => typeof v === 'string' && /^\d{4}-\d{2}-\d{2}$/.test(v)
+const tomorrow = addDays(today(), 1)
+    /** A day that can have been: not after tomorrow, for a device ahead of this one. */
+    const past = (v: unknown): v is string => isDay(v) && v <= tomorrow
+    const longest = Math.max(...utenat.drills.reviewIntervalsDays)
     const said = (r: ResultRow) => [r.workId, r.unitKey, r.passageId, r.mode, r.result, r.day, r.at].join('|')
     const unitOf = (r: { workId: string, unitKey: string }) => `${r.workId}|${r.unitKey}`
     const byUnit = (rows: ResultRow[]) => {
@@ -318,13 +347,14 @@ export async function addBackup(db: UtenatDB, b: Backup, dry = false): Promise<A
     const ourRows = await db.results.toArray()
     const theirRows = (t.results as ResultRow[]).filter((r) => {
       const ok = !!r && typeof r === 'object' && [r.workId, r.unitKey, r.passageId, r.mode, r.at].every(str) && ['clean', 'prompted', 'missed'].includes(r.result)
-        && day(r.day) && !Number.isNaN(when(r.at)) && unitOk(r.workId, r.unitKey)
+        && past(r.day) && !Number.isNaN(when(r.at)) && unitOk(r.workId, r.unitKey)
       if (!ok) out.skipped++
       return ok
     })
     const [ours, theirs] = [byUnit(ourRows), byUnit(theirRows)]
     for (const r of t.reviews as ReviewRow[]) {
-      const ok = !!r && typeof r === 'object' && str(r.workId) && str(r.unitKey) && str(r.sourceVersion) && day(r.due) && (r.last === null || day(r.last))
+      const ok = !!r && typeof r === 'object' && str(r.workId) && str(r.unitKey) && str(r.sourceVersion) && (r.last === null || past(r.last))
+        && isDay(r.due) && r.due <= addDays(r.last ?? tomorrow, longest)
         && Number.isInteger(r.box) && r.box >= 1 && r.box <= utenat.drills.reviewIntervalsDays.length && unitOk(r.workId, r.unitKey)
       if (!ok) {
         out.skipped++
@@ -347,8 +377,8 @@ export async function addBackup(db: UtenatDB, b: Backup, dry = false): Promise<A
       await db.results.add(r)
       out.results++
     }
-    out.notes = await add<NoteRow>('notes', t.notes, r => r.id, r => known(r.workId, r.from, r.to), { count: 'notes', at: r => r.updated })
-    await add<ScansionRow>('scansion', t.scansion, r => r.key, r => known(r.workId, r.key.slice(r.workId.length + 1)), { count: 'marks', at: r => r.updated })
+    out.notes = await add<NoteRow>('notes', t.notes, r => r.id, r => known(r.workId, r.from, r.to), { count: 'notes', same: (x, y) => x.workId === y.workId && x.from === y.from && x.to === y.to, take: r => ({ text: r.text, updated: r.updated }), at: r => r.updated })
+    await add<ScansionRow>('scansion', t.scansion, r => r.key, r => known(r.workId, r.key.slice(r.workId.length + 1)), { count: 'marks', same: (x, y) => x.workId === y.workId, take: r => ({ marks: r.marks, updated: r.updated }), at: r => r.updated })
     out.questions = await add<ConfusionRow>('confusions', t.confusions, r => r.id, r => known(r.workId, r.from, r.to))
     // One clip a line: the newer.
     const clipKey = (r: RecordingRow) => `${r.passageId}|${r.from}`
@@ -360,10 +390,15 @@ export async function addBackup(db: UtenatDB, b: Backup, dry = false): Promise<A
         continue
       }
       if (here && !(when(r.created) > when(here.created))) continue
-      if (here) await db.recordings.delete(here.id)
-      else if (await db.recordings.get(r.id)) continue
-      await db.recordings.put(r)
-      clips.set(clipKey(r), r)
+      if (here && here.to !== r.to) {
+        out.skipped++
+        continue
+      }
+      // Under the id of the clip it replaces, or its own, or, if another line's clip has that, a new one (B2).
+      const id = here?.id ?? ((await db.recordings.get(r.id)) ? shortId() : r.id)
+      const row: RecordingRow = { id, passageId: r.passageId, from: r.from, to: r.to, audio: r.audio, mime: r.mime, ms: r.ms, created: r.created }
+      await db.recordings.put(row)
+      clips.set(clipKey(r), row)
       if (here) out.newer.recordings++
       else out.recordings++
     }

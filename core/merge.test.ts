@@ -27,7 +27,7 @@ describe('the progress of a line drilled on two devices', () => {
     const computer = [at(0), at(6, 'missed')]
     expect(mergeProgress(st(phone), phone, st(computer), computer, S).box).toBe(1)
   })
-  it('a state its history does not explain is not recalculated: the one drilled last, or the more careful', () => {
+  it('a state its history does not explain is not recalculated: the one that claims less, whichever was drilled last', () => {
     const odd: ReviewState = { box: 5, due: '2027-01-01', last: addDays('2026-12-01', 1) }
     const later = [...base, at(3)]
     expect(mergeProgress(odd, [...base, at(1)], st(later), later, S)).toEqual(st(later))

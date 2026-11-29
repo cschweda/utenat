@@ -22,22 +22,22 @@ export function replay(attempts: readonly Attempt[], s: SchedulerSettings): Revi
 }
 
 /**
- * The progress of a line drilled on two devices. The one whose history holds the other's is
- * the later. Otherwise they are put together, if each is what its history says; if not (an
- * edit began the line again, or the settings have changed), the one drilled last, and of
- * two drilled the same day the one that claims less. The same whichever is called ours.
+ * The progress of a line drilled on two devices. If ours has all of theirs, ours is the
+ * later. Theirs is taken, or the two put together, only where what is claimed is what the
+ * history says. Where it is not (an edit began the line again, the settings have changed,
+ * or the file has been tampered with) the one that claims less is kept.
  */
 export function mergeProgress(ours: ReviewState, oursDone: readonly Attempt[], theirs: ReviewState, theirsDone: readonly Attempt[], s: SchedulerSettings): ReviewState {
   const all = union(oursDone, theirsDone)
   const [a, b] = [union(oursDone, []).length, union(theirsDone, []).length]
   if (a !== b) {
     if (all.length === a) return ours
-    if (all.length === b) return theirs
   }
   const [x, y] = [replay(oursDone, s), replay(theirsDone, s)]
+  if (a !== b && all.length === b && y && same(y, theirs)) return theirs
   if (all.length > Math.max(a, b) && x && y && same(x, ours) && same(y, theirs)) return replay(all, s)!
   if (same(ours, theirs)) return ours
-  if (ours.last !== theirs.last) return (ours.last ?? '') > (theirs.last ?? '') ? ours : theirs
   if (ours.box !== theirs.box) return ours.box < theirs.box ? ours : theirs
-  return ours.due <= theirs.due ? ours : theirs
+  if (ours.due !== theirs.due) return ours.due < theirs.due ? ours : theirs
+  return (ours.last ?? '') >= (theirs.last ?? '') ? ours : theirs
 }

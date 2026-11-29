@@ -29,10 +29,10 @@ afterEach(async () => {
 
 async function fill(target: UtenatDB) {
   const file = importText('My own line.\nAnother.', { id: 'mine/abcdefgh', title: 'Mine', author: 'Me', version: 'v' }, utenat.mine)
-  await saveText(target, { id: 'abcdefgh', title: 'Mine', author: 'Me', created: '2026-12-01T00:00:00Z', file })
+  await saveText(target, { id: 'abcdefgh', title: 'Mine', author: 'Me', created: '2026-11-01T00:00:00Z', file })
   const p = await savePassage(target, toStored(work, a[3], work.line('1.7.3')![4]), 'If it were done', 2)
   await addBeat(target, p.id, 'w0066730', 'The deed')
-  await recordResult(target, { workId: work.file.work.id, unitKey: units[0]!, passageId: p.id, mode: 'recite', result: 'prompted', sourceVersion: work.sourceVersion, day: '2026-12-01' })
+  await recordResult(target, { workId: work.file.work.id, unitKey: units[0]!, passageId: p.id, mode: 'recite', result: 'prompted', sourceVersion: work.sourceVersion, day: '2026-11-01' })
   await setSetting(target, 'textScale', 1.2)
 }
 
@@ -84,18 +84,18 @@ describe('backups', () => {
     expect((await backupDue(db)).due).toBe(false)
     const p = (await db.passages.toArray())[0]!
     for (let k = 0; k < utenat.backup.promptAfterResults; k++) {
-      await recordResult(db, { workId: work.file.work.id, unitKey: units[1]!, passageId: p.id, mode: 'recite', result: 'clean', sourceVersion: work.sourceVersion, day: '2026-12-02' })
+      await recordResult(db, { workId: work.file.work.id, unitKey: units[1]!, passageId: p.id, mode: 'recite', result: 'clean', sourceVersion: work.sourceVersion, day: '2026-11-02' })
     }
     expect(await backupDue(db)).toEqual({ due: true, newResults: utenat.backup.promptAfterResults })
   })
 
   it('suggests a backup after a week if anything new was saved', async () => {
     await fill(db)
-    await markBackedUp(db, new Date('2026-12-01T00:00:00Z'))
+    await markBackedUp(db, new Date('2026-11-01T00:00:00Z'))
     const p = (await db.passages.toArray())[0]!
-    await recordResult(db, { workId: work.file.work.id, unitKey: units[1]!, passageId: p.id, mode: 'recite', result: 'clean', sourceVersion: work.sourceVersion, day: '2026-12-02' })
-    expect((await backupDue(db, new Date('2026-12-03T00:00:00Z'))).due).toBe(false)
-    expect((await backupDue(db, new Date('2026-12-09T00:00:00Z'))).due).toBe(true)
+    await recordResult(db, { workId: work.file.work.id, unitKey: units[1]!, passageId: p.id, mode: 'recite', result: 'clean', sourceVersion: work.sourceVersion, day: '2026-11-02' })
+    expect((await backupDue(db, new Date('2026-11-03T00:00:00Z'))).due).toBe(false)
+    expect((await backupDue(db, new Date('2026-11-09T00:00:00Z'))).due).toBe(true)
   })
 
   it('does not include the time of the backup in the backup', async () => {
@@ -255,7 +255,7 @@ describe('adding from a backup', () => {
     await other.texts.update('abcdefgh', { title: 'Renamed' })
     await setSetting(other, 'textScale', 0.9)
     const r = (await other.reviews.toArray())[0]!
-    await recordResult(other, { workId: r.workId, unitKey: r.unitKey, passageId: p.id, mode: 'recite', result: 'clean', sourceVersion: r.sourceVersion, day: '2026-12-03' })
+    await recordResult(other, { workId: r.workId, unitKey: r.unitKey, passageId: p.id, mode: 'recite', result: 'clean', sourceVersion: r.sourceVersion, day: '2026-11-03' })
     const before = await dump(other)
     await addBackup(other, b)
     expect(await dump(other)).toEqual(before)
@@ -317,12 +317,12 @@ describe('a phone and a computer, back and forth', () => {
   it('come to the same progress, with nothing drilled on either lost', async () => {
     await fill(db)
     await addBackup(other, await copy(db))
-    await drill(db, 0, 'clean', '2026-12-05')
+    await drill(db, 0, 'clean', '2026-11-05')
     await pause()
-    await drill(other, 0, 'missed', '2026-12-06')
-    await drill(other, 1, 'clean', '2026-12-06')
+    await drill(other, 0, 'missed', '2026-11-06')
+    await drill(other, 1, 'clean', '2026-11-06')
     await pause()
-    await drill(db, 2, 'clean', '2026-12-07')
+    await drill(db, 2, 'clean', '2026-11-07')
     const [a, b] = [await copy(db), await copy(other)]
     // The later miss is already here; the computer has yet to hear of it.
     expect((await addBackup(other, a)).newer.progress).toBe(0)
@@ -330,7 +330,7 @@ describe('a phone and a computer, back and forth', () => {
     expect(await state(db)).toEqual(await state(other))
     expect(await facts(db)).toEqual(await facts(other))
     // The miss is the last thing that happened to that line.
-    expect((await db.reviews.get([work.file.work.id, units[0]!]))).toMatchObject({ box: 1, last: '2026-12-06' })
+    expect((await db.reviews.get([work.file.work.id, units[0]!]))).toMatchObject({ box: 1, last: '2026-11-06' })
     // And once more each way changes nothing.
     const before = await state(db)
     await addBackup(db, await copy(other))
@@ -354,14 +354,14 @@ describe('a phone and a computer, back and forth', () => {
     expect((await addBackup(db, y)).newer).toEqual({ progress: 0, notes: 1, marks: 1, recordings: 1 })
     for (const d of [db, other]) {
       expect((await d.notes.toArray()).map(n => n.text)).toEqual(['new'])
-      expect((await d.recordings.toArray()).map(r => r.id)).toEqual(['r2'])
+      expect(await Promise.all((await d.recordings.toArray()).map(r => r.audio.text()))).toEqual(['newer'])
       expect((await d.scansion.toArray()).map(r => r.marks)).toEqual(['S'])
     }
   })
   it('a trial run says the same as the real one, and changes nothing', async () => {
     await fill(db)
     await fill(other)
-    await drill(db, 1, 'clean', '2026-12-09')
+    await drill(db, 1, 'clean', '2026-11-09')
     const b = await copy(db)
     const before = JSON.stringify([await state(other), await facts(other), await other.passages.toArray()])
     const dry = await addBackup(other, b, true)
@@ -392,7 +392,7 @@ describe('a phone and a computer, back and forth', () => {
     await saveText(other, row('One TWO three.\nFour five.'))
     for (const [d, n] of [[db, 2], [other, 1]] as const) {
       const w = loadWork((await d.texts.get('abcdefgh'))!.file)
-      for (let u = 0; u < 2; u++) for (let i = 0; i < n; i++) await recordResult(d, { workId: 'mine/abcdefgh', unitKey: unitKey(w, u), passageId: 'p', mode: 'recite', result: 'missed', sourceVersion: 'v', day: `2026-12-0${i + 1}` })
+      for (let u = 0; u < 2; u++) for (let i = 0; i < n; i++) await recordResult(d, { workId: 'mine/abcdefgh', unitKey: unitKey(w, u), passageId: `p${n}`, mode: 'recite', result: 'missed', sourceVersion: 'v', day: `2026-11-0${i + 1}` })
     }
     const got = await addBackup(other, await copy(db))
     expect(got.differ).toBe(1)
@@ -400,4 +400,152 @@ describe('a phone and a computer, back and forth', () => {
     expect(await other.results.where('[workId+unitKey]').equals(['mine/abcdefgh', unitKey(w, 0)]).count()).toBe(1)
     expect(await other.results.where('[workId+unitKey]').equals(['mine/abcdefgh', unitKey(w, 1)]).count()).toBe(3)
   })
+})
+
+describe('a tampered or damaged file (security review, 29 November 2026, B1 to B4)', () => {
+  const copy = async (d: UtenatDB) => parseBackup(JSON.stringify(await makeBackup(d)))
+  const W = work.file.work.id
+  const note = { id: 'n1', workId: W, from: 'w0066730', to: 'w0066730', sourceVersion: 'v', text: 'mine', created: '2026-11-01T00:00:00Z', updated: '2026-11-01T00:00:00Z' }
+
+  it('B1: progress nothing in its history explains does not replace what is here', async () => {
+    await fill(db)
+    await addBackup(other, await copy(db))
+    const before = (await other.reviews.toArray())[0]!
+    const b = await copy(db)
+    const r = (b.tables.reviews as Record<string, unknown>[])[0]!
+    const res = (b.tables.results as Record<string, unknown>[])[0]!
+    ;(b.tables.results as unknown[]).push({ ...res, result: 'clean', day: '2026-11-01', at: new Date().toISOString() })
+    Object.assign(r, { box: 5, due: '2026-11-22', last: '2026-11-01' })
+    await addBackup(other, b)
+    expect((await other.reviews.get([W, before.unitKey]))!.box).toBeLessThanOrEqual(before.box)
+  })
+  it('B1: days that are not days, or are far in the future, are refused', async () => {
+    await fill(db)
+    const base = await copy(db)
+    for (const bad of [{ due: '9999-12-31' }, { last: '9999-12-31' }, { due: '2026-99-99' }, { last: '2026-02-30' }, { due: '2040-01-01' }]) {
+      const target = new UtenatDB(`bad-${Math.random()}`)
+      const b = JSON.parse(JSON.stringify(base))
+      Object.assign(b.tables.reviews[0], bad)
+      await addBackup(target, b)
+      expect(await target.reviews.count(), JSON.stringify(bad)).toBe(0)
+    }
+    const b = JSON.parse(JSON.stringify(base))
+    b.tables.results[0].day = '9999-12-31'
+    const target = new UtenatDB(`bad-${Math.random()}`)
+    await addBackup(target, b)
+    expect(await target.results.count()).toBe(0)
+  })
+  it('B2: a recording never replaces another line’s by taking its id', async () => {
+    const p = await savePassage(db, toStored(work, a[3], a[4]), 'x')
+    const clip = { id: 'r1', passageId: p.id, from: 'w0066730', to: 'w0066920', audio: new Blob(['mine']), mime: 'audio/webm', ms: 1, created: '2026-11-01T00:00:00Z' }
+    const second = { ...clip, id: 'r2', from: 'w0066750', audio: new Blob(['second']) }
+    await db.recordings.bulkAdd([clip, second])
+    const b = await copy(db)
+    // A newer clip of the second line that carries the first line's id.
+    b.tables.recordings = [{ ...(b.tables.recordings[1] as object), id: 'r1', created: '2026-11-02T00:00:00Z' }]
+    await addBackup(db, b)
+    const rows = await db.recordings.toArray()
+    expect(rows.map(r => r.from).sort()).toEqual(['w0066730', 'w0066750'])
+    expect(await rows.find(r => r.from === 'w0066730')!.audio.text()).toBe('mine')
+  })
+  it('B3: a note never replaces one on another text, or other words, by taking its id', async () => {
+    await db.notes.add(note)
+    for (const bad of [{ workId: 'shakespeare/hamlet' }, { from: 'w0066750', to: 'w0066750' }]) {
+      const b = await copy(new UtenatDB(`n-${Math.random()}`))
+      b.tables.notes = [{ ...note, ...bad, text: 'theirs', updated: '2026-11-05T00:00:00Z' }]
+      await addBackup(db, b)
+      expect(await db.notes.toArray()).toEqual([note])
+    }
+    const b = await copy(new UtenatDB(`n-${Math.random()}`))
+    b.tables.notes = [{ ...note, text: 'newer', updated: '2026-11-05T00:00:00Z', created: '2030', sourceVersion: 'z', extra: 'x' }]
+    await addBackup(db, b)
+    expect(await db.notes.toArray()).toEqual([{ ...note, text: 'newer', updated: '2026-11-05T00:00:00Z' }])
+  })
+  it('B4: rows of the wrong shape are left out, restored or added, and no page can fail on them', async () => {
+    await fill(db)
+    const base = await copy(db)
+    const count = async (d: UtenatDB) => [await d.texts.count(), await d.passages.count(), await d.beats.count(), await d.reviews.count(), await d.results.count()]
+    for (const how of [restoreBackup, addBackup]) {
+      const b = JSON.parse(JSON.stringify(base))
+      for (const t of ['texts', 'passages', 'beats', 'reviews', 'results']) {
+        const good = b.tables[t][0]
+        b.tables[t].push(null, 7, 'x', [], {}, ...Object.keys(good).filter(k => !['speaker', 'file'].includes(k)).flatMap(k => [{ ...good, id: t === 'results' ? 99 : 'zzzzzzzz', [k]: null }, { ...good, id: t === 'results' ? 98 : 'yyyyyyyy', [k]: { a: 1 } }]).filter(r => !(t === 'results' && (r.id === null || typeof r.id === 'object')) && !(t === 'reviews' && r.last === null)))
+      }
+      const target = new UtenatDB(`shape-${Math.random()}`)
+      await how(target, b)
+      expect(await count(target)).toEqual([1, 1, 1, 1, 1])
+      const { troubleSteps } = { troubleSteps: await import('../../app/storage/repo.ts') }
+      await expect(troubleSteps.troubleFor(target, W, units[0]!)).resolves.toBeGreaterThanOrEqual(0)
+    }
+  })
+  it('B4: a damaged row already stored does not stop trouble spots being counted', async () => {
+    await fill(db)
+    await db.results.add({ ...(await db.results.toArray())[0]!, id: undefined, at: undefined } as never)
+    const repo = await import('../../app/storage/repo.ts')
+    await expect(repo.troubleByUnit(db, W)).resolves.toBeInstanceOf(Map)
+  })
+})
+
+describe('files damaged at random', () => {
+  it('never change or remove what only this browser decides, never fail half-way, and leave every row readable', async () => {
+    let x = 99
+    const r = (n: number) => (x = (x * 48271) % 2147483647) % n
+    const junk = () => ([null, 0, -1, 1e308, '', 'x', '9999-12-31', '2026-99-99', 'w0066730', '__proto__', [], {}, true, 'shakespeare/hamlet', 'mine/abcdefgh', 'n1', 'r1'] as unknown[])[r(17)]
+    await fill(db)
+    const p = (await db.passages.toArray())[0]!
+    await db.notes.add({ id: 'n1', workId: work.file.work.id, from: 'w0066730', to: 'w0066730', sourceVersion: 'v', text: 'x', created: '2026-11-01T00:00:00Z', updated: '2026-11-01T00:00:00Z' })
+    await db.recordings.add({ id: 'r1', passageId: p.id, from: 'w0066730', to: 'w0066920', audio: new Blob(['x']), mime: 'audio/webm', ms: 1, created: '2026-11-01T00:00:00Z' })
+    const base = JSON.stringify(await makeBackup(db))
+    await addBackup(other, parseBackup(base))
+    const fixed = async (d: UtenatDB) => JSON.stringify(await Promise.all([d.texts, d.passages, d.beats, d.confusions].map(t => (t as { toArray: () => Promise<unknown[]> }).toArray())))
+    const was = await fixed(other)
+    const ids = async () => [(await other.notes.toArray()).map(n => `${n.id}|${n.workId}|${n.from}|${n.to}`), (await other.recordings.toArray()).map(c => `${c.passageId}|${c.from}|${c.to}`)]
+    const before = await ids()
+    const repo = await import('../../app/storage/repo.ts')
+    for (let k = 0; k < 400; k++) {
+      const b = JSON.parse(base) as { tables: Record<string, Record<string, unknown>[]> }
+      for (let m = 0; m <= r(4); m++) {
+        const t = Object.keys(b.tables)[r(10)]!
+        const rows = b.tables[t]!
+        const row = rows.find(v => !!v && typeof v === 'object' && Object.keys(v).length)
+        if (!row) b.tables[t]!.push(junk() as never)
+        else if (r(4) === 0) b.tables[t]!.push(junk() as never)
+        else {
+          // A field of the row, or, now and then, one inside it (a text's lines, its tokens).
+          let at = row
+          let key = Object.keys(at)[r(Object.keys(at).length)]!
+          while (r(2) && at[key] && typeof at[key] === 'object' && Object.keys(at[key] as object).length) {
+            at = at[key] as Record<string, unknown>
+            key = Object.keys(at)[r(Object.keys(at).length)]!
+          }
+          if (r(6)) at[key] = junk()
+          else if (!Array.isArray(at)) delete at[key]
+        }
+      }
+      let parsed
+      try {
+        parsed = parseBackup(JSON.stringify(b))
+      }
+      catch (e) {
+        expect(e).toBeInstanceOf(BackupError)
+        continue
+      }
+      const dry = await addBackup(other, parsed, true)
+      expect(await addBackup(other, parsed)).toEqual(dry)
+      // What was here is all still here (rows may have been added beside it).
+      const now = JSON.parse(await fixed(other)) as unknown[][]
+      ;(JSON.parse(was) as unknown[][]).forEach((rows, t) => rows.forEach(row => expect(now[t]!.map(v => JSON.stringify(v))).toContain(JSON.stringify(row))))
+      const after = await ids()
+      before.forEach((list, t) => list.forEach(id => expect(after[t]).toContain(id)))
+      const fresh = new UtenatDB(`fuzz-${k}-${n}`)
+      await restoreBackup(fresh, parsed).catch(() => {})
+      for (const d of [other, fresh]) {
+        await repo.listTexts(d)
+        await repo.troubleByUnit(d, work.file.work.id)
+        await repo.notesFor(d, work.file.work.id)
+        await repo.dueReviews(d, work.file.work.id)
+      }
+      await fresh.delete()
+    }
+  }, 120_000)
 })

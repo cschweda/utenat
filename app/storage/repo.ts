@@ -278,7 +278,7 @@ export async function notesFor(db: UtenatDB, workId: string): Promise<NoteRow[]>
 export async function troubleByUnit(db: UtenatDB, workId: string): Promise<Map<string, number>> {
   const rows = await db.results.where('[workId+unitKey]').between([workId, Dexie.minKey], [workId, Dexie.maxKey]).toArray()
   const by = new Map<string, Result[]>()
-  for (const r of rows.sort((a, b) => a.at.localeCompare(b.at) || (a.id ?? 0) - (b.id ?? 0))) {
+  for (const r of rows.sort((a, b) => String(a.at ?? '').localeCompare(String(b.at ?? '')) || (a.id ?? 0) - (b.id ?? 0))) {
     const list = by.get(r.unitKey) ?? []
     list.push(r.result)
     by.set(r.unitKey, list)

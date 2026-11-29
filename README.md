@@ -99,7 +99,28 @@ pnpm convert      # rebuild libraries/shakespeare from the Folger XML
 <!-- security-audits:start (written by `pnpm security-readme` from security/audits.json; do not edit by hand) -->
 Every security audit and what was done about each finding is kept in `security/audits.json` and shown on the site's [Security page](https://utenat.com/security).
 
-### Latest: My texts review, 2026-11-29 (2 fixed)
+### Latest: Merging backups review, 2026-11-29 (5 fixed)
+
+Four findings, and one found by the damaged files. Each needed a tampered or damaged backup that a person chose to open; none could read anything or send it anywhere. All fixed the same day.
+
+*Method:* Automated security review of the commit that made Add from this file combine two devices' progress; each finding reproduced by a test, then backups damaged at random were added and restored. *Scope:* app/storage/backup.ts, app/storage/repo.ts, core/merge.ts.
+
+| | Severity | Issue | Fix | Status |
+| --- | --- | --- | --- | --- |
+| B1 | medium | **A file could overwrite progress with claims nothing supported** A file holding all of a line's history and one attempt more was believed about the result, and its days were checked for shape only, so a line could be put off to the year 9999. | Progress from a file is taken only where replaying its history gives it; otherwise the one that claims less is kept. Days must be real, not in the future, and no further off than the longest interval. | fixed |
+| B2 | medium | **A recording could replace another line's** A newer clip carrying the id of a different line's clip was written over it. | A clip is written under the id of the clip it replaces, its own if free, or a new one. | fixed |
+| B3 | medium | **A note could replace one on another text** A newer note with the same id replaced the whole row, even where it was about other words. | It must be about the same words of the same text, and only its wording and date are taken. | fixed |
+| B4 | medium | **Damaged rows could be stored and then stop pages working** Results, passages, beats, and reviews from a file were not checked for shape, and a result with no time made every trouble spot fail. | Every row is checked for shape, whether restored or added, and the code that reads them tolerates one already stored. | fixed |
+| B5 | low | **One damaged recording made a whole backup unreadable** Audio whose text had the right characters but the wrong length threw an error while the file was being read. Found by the damaged files. | Such a recording is left out, and the rest is read. | fixed |
+
+*Checked and held up:*
+
+- 2,400 backups damaged at random, over six runs, were each tried, added, and restored: nothing here was changed or removed that should not be, and every row could still be read.
+- A trial run and the real one always agree, and a trial run changes nothing.
+- Adding is all or nothing.
+
+<details>
+<summary><strong>My texts review, 2026-11-29</strong> (2 fixed)</summary>
 
 One finding and two slow cases, all in reading a pasted text. Each could only freeze the tab of the person pasting; nothing could be read or sent. All fixed the same day.
 
@@ -115,6 +136,8 @@ One finding and two slow cases, all in reading a pasted text. Each could only fr
 - Every Unicode character, alone and between words, is read without stopping.
 - Twelve worst-case texts of 200,000 characters are each read in under 0.1 seconds.
 - 60,000 random texts are read exactly as before the fix for T2.
+
+</details>
 
 <details>
 <summary><strong>Review of the audit fixes, 2026-11-28</strong> (14 fixed, 2 mitigated)</summary>

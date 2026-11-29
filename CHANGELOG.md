@@ -6,6 +6,7 @@ All notable changes to Utenat are recorded here. The format follows [Keep a Chan
 
 ### Added
 
+- Fixed (security review): a tampered or damaged backup, added, could overwrite progress, a note, or a recording, or store rows that stopped a page working; and one damaged recording made a whole backup unreadable.
 - **Share a backup**, on phones and tablets that can: AirDrop, Files, Mail, or Messages, from the phone's own menu.
 - **Add from this file works back and forth** between a phone and a computer. A line drilled on both keeps what happened on both, put together in the order it happened; of a note, stress marks, or a recording, the newer is kept. What it will do is listed before you press. Nothing is removed.
 - Fixed: after adding a backup, trouble spots could count attempts in the wrong order.
