@@ -24,7 +24,6 @@ const problem = ref('')
 const confirmDelete = ref(false)
 let stream: MediaStream | undefined
 let recorder: MediaRecorder | undefined
-let parts: Blob[] = []
 /** Notes when the clip being recorded is stopped. */
 let stopping = () => {}
 let limit: ReturnType<typeof setTimeout> | undefined
@@ -47,15 +46,15 @@ function beginClip() {
   const unit = props.units[k.value]!
   const rec = makeRecorder(stream)
   recorder = rec
-  parts = []
+  // This clip's own: the sound of the one before arrives after this one has begun.
+  const parts: Blob[] = []
   // This clip's own: by the time it has stopped, the next line's has begun.
   const started = performance.now()
   let stopped = 0
   stopping = () => (stopped = performance.now())
   rec.ondataavailable = e => e.data.size && parts.push(e.data)
-  const mine = parts
   rec.onstop = async () => {
-    const audio = new Blob(mine.length ? mine : parts, { type: rec.mimeType || 'audio/webm' })
+    const audio = new Blob(parts, { type: rec.mimeType || 'audio/webm' })
     if (audio.size) {
       await saveRecording(useDb(), { passageId: props.passageId, from: idOf(unit.from), to: idOf(unit.to), audio, mime: audio.type, ms: Math.round((stopped || performance.now()) - started) })
       emit('changed')

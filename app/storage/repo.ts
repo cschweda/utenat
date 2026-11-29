@@ -3,6 +3,7 @@
 // persistent storage asked for on the first save) hold everywhere.
 
 import { fresh, isMemorized, review, today, troubleStep } from '../../core/scheduler.ts'
+import { ownStart } from '../../core/clips.ts'
 import { planEdit } from '../../core/edit.ts'
 import type { Saved } from '../../core/edit.ts'
 import { loadWork } from '../../core/work.ts'
@@ -71,9 +72,24 @@ export async function deletePassage(db: UtenatDB, id: string): Promise<void> {
 
 // ---- My voice: recordings ---------------------------------------------------------------
 
+/** Puts right a clip stored with the one before it in front (core/clips.ts), and keeps it so. */
+async function ownClip(db: UtenatDB, r: RecordingRow): Promise<RecordingRow> {
+  try {
+    const bytes = new Uint8Array(await r.audio.arrayBuffer())
+    const at = ownStart(bytes)
+    if (!at) return r
+    const audio = new Blob([bytes.slice(at)], { type: r.audio.type || r.mime })
+    await db.recordings.where('id').equals(r.id).and(x => x.created === r.created).modify({ audio })
+    return { ...r, audio }
+  }
+  catch {
+    return r
+  }
+}
+
 /** A passage's recordings, one per unit (its first word id), the latest kept. */
 export async function recordingsFor(db: UtenatDB, passageId: string): Promise<RecordingRow[]> {
-  return db.recordings.where('passageId').equals(passageId).toArray()
+  return Promise.all((await db.recordings.where('passageId').equals(passageId).toArray()).map(r => ownClip(db, r)))
 }
 /**
  * Saves a clip for one unit, replacing any earlier clip of it. Nothing is saved if the
@@ -90,7 +106,8 @@ export async function saveRecording(db: UtenatDB, row: Omit<RecordingRow, 'id' |
 /** Every recording of any passage of a work, newest last. */
 export async function recordingsOfWork(db: UtenatDB, workId: string): Promise<RecordingRow[]> {
   const ids = await db.passages.where('workId').equals(workId).primaryKeys()
-  return (await db.recordings.where('passageId').anyOf(ids).toArray()).sort((a, b) => a.created.localeCompare(b.created))
+  const rows = await Promise.all((await db.recordings.where('passageId').anyOf(ids).toArray()).map(r => ownClip(db, r)))
+  return rows.sort((a, b) => a.created.localeCompare(b.created))
 }
 export async function deleteRecordings(db: UtenatDB, passageId: string): Promise<void> {
   await db.recordings.where('passageId').equals(passageId).delete()

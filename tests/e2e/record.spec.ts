@@ -54,16 +54,22 @@ test('a passage can be recorded a line at a time, and is then its voice', async 
     }
   }))
   expect(count).toBe(2)
-  // Speech, not music: a clip of under a second is a few thousand bytes, of a kind that plays everywhere.
-  const clips = await page.evaluate(() => new Promise<{ size: number, mime: string, ms: number }[]>((resolve) => {
+  // Each line's clip is one recording, its own, as long as the line; of a kind that plays everywhere.
+  const clips = await page.evaluate(() => new Promise<{ size: number, mime: string, ms: number, inside: number }[]>((resolve) => {
     const q = indexedDB.open('utenat')
     q.onsuccess = () => {
       const r = q.result.transaction('recordings').objectStore('recordings').getAll()
-      r.onsuccess = () => resolve(r.result.map((x: { audio: Blob, mime: string, ms: number }) => ({ size: x.audio.size, mime: x.mime, ms: x.ms })))
+      r.onsuccess = () => resolve(Promise.all(r.result.map(async (x: { audio: Blob, mime: string, ms: number }) => {
+        const text = new TextDecoder('latin1').decode(await x.audio.arrayBuffer())
+        return { size: x.audio.size, mime: x.mime, ms: x.ms, inside: text.split(/\x1A\x45\xDF\xA3|ftyp/).length - 1 }
+      })))
     }
   }))
-  for (const c of clips) expect(c.ms).toBeGreaterThan(500)
-  for (const c of clips) expect(c.size / c.ms).toBeLessThan(8)
+  for (const c of clips) {
+    expect(c.inside).toBe(1)
+    expect(c.ms).toBeGreaterThan(500)
+    expect(c.size / c.ms).toBeLessThan(8)
+  }
   if (await page.evaluate(() => MediaRecorder.isTypeSupported('audio/mp4;codecs=mp4a.40.2'))) for (const c of clips) expect(c.mime).toContain('mp4a')
 
   // Say it plays your clips, not the device voice.
@@ -142,4 +148,41 @@ test('leaving Compare while it records lets the microphone go', async ({ page, b
   await expect(page.getByRole('region', { name: 'Compare' }).getByRole('status')).toHaveText('Recording')
   await page.getByRole('navigation', { name: 'Practice' }).filter({ visible: true }).getByRole('link', { name: 'Hide', exact: true }).click()
   await expect.poll(() => page.evaluate(() => (window as unknown as { __mic: MediaStreamTrack[] }).__mic.map(t => t.readyState))).toEqual(['ended'])
+})
+
+test('a clip stored with the one before it in front is put right when it is next read', async ({ page, browserName }) => {
+  test.skip(browserName !== 'chromium', 'The fake microphone is a Chromium flag')
+  const url = await learnOpening(page)
+  await page.goto(`${url}/record`)
+  const panel = page.getByRole('region', { name: 'Record' }).filter({ visible: true })
+  await panel.getByRole('button', { name: 'Record your reading', exact: true }).click()
+  await page.waitForTimeout(700)
+  await page.keyboard.press('Space')
+  await page.waitForTimeout(700)
+  await panel.getByRole('button', { name: 'Done', exact: true }).click()
+  await expect(panel).toContainText('2 of 2 lines recorded')
+  const sizes = () => page.evaluate(() => new Promise<number[]>((resolve) => {
+    const q = indexedDB.open('utenat')
+    q.onsuccess = () => {
+      const r = q.result.transaction('recordings').objectStore('recordings').getAll()
+      r.onsuccess = () => resolve(r.result.map((x: { audio: Blob }) => x.audio.size))
+    }
+  }))
+  const good = await sizes()
+  // As it was stored before: the first clip, then the second, in one.
+  await page.evaluate(() => new Promise<void>((resolve) => {
+    const q = indexedDB.open('utenat')
+    q.onsuccess = () => {
+      const s = q.result.transaction('recordings', 'readwrite').objectStore('recordings')
+      const r = s.getAll()
+      r.onsuccess = () => {
+        const [a, b] = r.result as { audio: Blob, mime: string }[]
+        s.put({ ...b, audio: new Blob([a!.audio, b!.audio], { type: b!.mime }) }).onsuccess = () => resolve()
+      }
+    }
+  }))
+  expect((await sizes())[1]).toBe(good[0]! + good[1]!)
+  await page.reload()
+  await expect(page.getByRole('region', { name: 'Record' }).filter({ visible: true })).toContainText('2 of 2 lines recorded')
+  await expect.poll(sizes).toEqual(good)
 })
