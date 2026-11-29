@@ -3,7 +3,15 @@ import utenat from '~~/utenat.config'
 import { addBackup, backupFileName, BackupError, makeBackup, markBackedUp, parseBackup, restoreBackup, summarize, themeOf } from '~/storage/backup'
 import type { Added, Backup } from '~/storage/backup'
 
-useHead({ title: `Backup · ${utenat.site.name}` })
+/** Linking is on the page once it is switched on; until then, only at the preview's address. */
+const route = useRoute()
+const preview = computed(() => utenat.linkOff && !!utenat.linkPreview && route.query.link === utenat.linkPreview)
+const linking = computed(() => !utenat.linkOff || preview.value)
+
+useHead({
+  title: `Backup · ${utenat.site.name}`,
+  meta: () => preview.value ? [{ name: 'robots', content: 'noindex' }] : [],
+})
 
 const textFiles = useTextExport()
 const done = ref('')
@@ -184,11 +192,12 @@ const when = (iso: string) => new Date(iso).toLocaleString(undefined, { dateStyl
         <p :role="textFiles.failed.value ? 'alert' : 'status'" class="done">{{ textFiles.said.value }}</p>
       </Shelf>
 
-      <Shelf v-if="!utenat.linkOff" id="link" n="03" title="Link a device" byline="Two of your own devices, both open now">
+      <Shelf v-if="linking" id="link" n="03" title="Link a device" byline="Two of your own devices, both open now">
+        <p v-if="preview"><strong>This is being tried out,</strong> and nothing on the site leads to it. What Utenat’s pages say about your work staying in this browser does not count this yet: linking sends it to your other device. Download a backup of each device first.</p>
         <LinkDevice @added="finish" />
       </Shelf>
 
-      <Shelf id="restore" :n="utenat.linkOff ? '03' : '04'" title="Open a backup" byline="Add to what is here, or start fresh">
+      <Shelf id="restore" :n="linking ? '04' : '03'" title="Open a backup" byline="Add to what is here, or start fresh">
         <label class="field">
           <span class="label">A backup file (.utenat, or an older .json)</span>
           <!-- No "accept": phones gray out file types they do not know. The contents are checked instead. -->

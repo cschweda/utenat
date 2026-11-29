@@ -1,6 +1,6 @@
 # Linking two devices with a code: proposed design
 
-**Status: L1 and L2 are built, with `linkOff: true`, and nothing of it is on the site. The new promise on the pages and switching it on wait for approval.**
+**Status: L1 to L3 are done, with `linkOff: true`: nothing on the site leads to it. It can be tried at `/backup?link=try` (`linkPreview`), which is unlisted and is not a password. The new promise on the pages and switching it on wait for approval.**
 
 ## What it is
 
@@ -38,7 +38,7 @@ After both say Yes, each sends the backup in pieces, each sealed with AES-256-GC
 
 ## The relay
 
-Two files, `relay/relay.ts` and `relay/server.ts`, on Node, with no packages. It listens on 127.0.0.1 only, behind nginx, at `/link/`. Plain requests, not WebSockets: the content security policy stays as it is, and there is no protocol to implement.
+Two files, `relay/relay.ts` and `relay/server.ts`, on Node, with no packages. `relay/start.sh` starts it with Node's permissions: it may read its own files and the settings, and may write no file and start no program. It listens on 127.0.0.1 only, behind nginx, at `/link/`. Plain requests, not WebSockets: the content security policy stays as it is, and there is no protocol to implement.
 
 | Request | Does |
 | --- | --- |
@@ -75,6 +75,7 @@ The promise on the home, Security, and README pages changes from "nothing is eve
 
 ## Off switches
 
+- `linkPreview: ''` takes the preview off at the next deploy.
 - `linkOff: true` in `utenat.config.ts` takes it off the site at the next deploy. The relay does not read this: its daemon is stopped separately.
 - Stopping the daemon in Forge ends it at once, for everyone. The screens then say that linking is not available, and everything else works as before. **The static site never depends on the relay.**
 
@@ -86,12 +87,59 @@ The promise on the home, Security, and README pages changes from "nothing is eve
 - That no piece is written to disk.
 - A red and blue team review **before** it is switched on, and the findings published, as for the rest. (The merge that this depends on had eight, found after it was released. This is not to be released in that order.)
 
-## What you would do
+## Installing it on the droplet
 
-Two things in Forge, with everything to paste provided:
+In this order. Each step can be undone by itself, and none of them can take the site down: Forge refuses an nginx file that does not pass its own test.
 
-1. **A daemon:** the command, its folder, and the user.
-2. **The nginx block** for `/link/`.
+**1. Look first.** Over SSH, as `forge`:
+
+```bash
+cd ~/utenat.com
+git log -1 --oneline
+ls relay/start.sh
+nproc; free -m; swapon --show
+grep -E 'worker_(processes|connections)' /etc/nginx/nginx.conf
+```
+
+The relay accepts up to 250 connections, and each is two of nginx's: 500. `worker_connections` is for each worker, and is shared with every other site on the droplet. If it is under 2048, raise it (or lower the relay's number) before step 3. If there is swap, the system could write some of the relay's memory there, where it is encrypted as it is everywhere else in the relay.
+
+**2. The daemon.** In Forge, on the server, Background processes (called Daemons before), New:
+
+| Setting | Value |
+| --- | --- |
+| Command | `bash relay/start.sh` |
+| Directory | `/home/forge/utenat.com` |
+| User | `forge` |
+| Processes | 1, and never more: a link lives in one process's memory |
+| Start seconds | 1 |
+| Stop seconds | 5 |
+| Stop signal | SIGTERM |
+
+Its log should say only "The relay has started." Then, over SSH:
+
+```bash
+curl -s -o /dev/null -w '%{http_code}\n' -X POST -d '' -H 'Origin: https://utenat.com' -H 'Content-Type: application/octet-stream' http://127.0.0.1:4190/link/new
+ss -ltn | grep 4190
+```
+
+200, and an address of `127.0.0.1:4190`, not `0.0.0.0` or `*`.
+
+**3. nginx.** In Forge, the site's Edit Nginx configuration: copy what is there somewhere safe, then replace all of it with `deploy/nginx/utenat.conf`. Then, from any machine, the same request to `https://utenat.com/link/new` answers 200.
+
+**4. That nothing is written to disk.** In the `/link/` block only, for this test only, change `error_log /dev/null crit;` to `error_log /var/log/nginx/link-check.log warn;` and save. nginx warns there each time it puts a request or an answer in a temporary file. (Watching the temp folder is not enough: nginx removes each file too soon to be seen.) Run a large link, then:
+
+```bash
+sudo ls -l /var/log/nginx/link-check.log
+sudo grep -c 'is buffered to a temporary file' /var/log/nginx/link-check.log
+```
+
+The file must exist, which shows that nginx was writing to it, and the count must be 0. Then put the line back, save, and `sudo rm /var/log/nginx/link-check.log`: it can hold your address.
+
+**5. Try it** at `https://utenat.com/backup?link=try`, in a browser on each device. A Home Screen app has no address bar, so that can be tried only once it is switched on.
+
+**After a change** to `relay/` or to `link` in the settings, restart the process in Forge: a deploy does not.
+
+**To take it all off:** stop the process; or put back the nginx file copied in step 3.
 
 ## Order
 

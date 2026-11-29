@@ -57,6 +57,13 @@ const config = {
    */
   linkOff: true as boolean,
 
+  /**
+   * [care] While linkOff is true, linking can still be tried at /backup?link=<this>, an address
+   * that nothing on the site leads to. It is not a password: anyone told it, or reading this
+   * file, can use it. '' takes the preview off. Not used once linkOff is false.
+   */
+  linkPreview: 'try' as string,
+
   // ---------------------------------------------------------------------------------
   // Linking two devices with a code (docs/LINK.md). The relay (relay/server.ts) keeps
   // everything in memory. A change here needs its daemon restarted in Forge.

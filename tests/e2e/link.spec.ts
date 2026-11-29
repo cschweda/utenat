@@ -8,15 +8,33 @@ import { expectNoAxeViolations } from './axe'
 
 test.use({ reducedMotion: 'reduce' })
 
+/** Where linking is: on the page once switched on, and until then at the preview's address. */
+const HERE = utenat.linkOff ? `/backup?link=${utenat.linkPreview}` : '/backup'
+
 test('when it is switched off, there is nothing of it on the page', async ({ page }) => {
   test.skip(!utenat.linkOff, 'Switched on')
   await page.goto('/backup')
   await expect(page.getByRole('heading', { name: 'Open a backup' })).toBeVisible()
   await expect(page.getByText('Link a device')).toHaveCount(0)
+  // Nor at an address that is not the preview's.
+  for (const q of ['?link=', '?link', '?link=on', '?link=TRY', '?link=try&link=try']) {
+    await page.goto(`/backup${q}`)
+    await expect(page.getByRole('heading', { name: 'Open a backup' })).toBeVisible()
+    await expect(page.getByText('Link a device')).toHaveCount(0)
+  }
+})
+
+test('the preview says what it is, and is not for search engines', async ({ page }) => {
+  test.skip(!utenat.linkOff || !utenat.linkPreview, 'No preview')
+  await page.goto(HERE)
+  await expect(page.getByRole('heading', { name: 'Link a device' })).toBeVisible()
+  await expect(page.getByText('This is being tried out')).toBeVisible()
+  await expect(page.locator('meta[name=robots]')).toHaveAttribute('content', 'noindex')
+  await expectNoAxeViolations(page)
 })
 
 test.describe('linking', () => {
-  test.skip(utenat.linkOff, 'Switched off')
+  test.skip(utenat.linkOff && !utenat.linkPreview, 'Switched off')
 
   let relay: ReturnType<typeof makeRelay>
   const servers: Server[] = []
@@ -75,8 +93,8 @@ test.describe('linking', () => {
   }
   const link = (p: Page) => p.getByRole('group', { name: 'Link a device' })
   async function join(a: Page, b: Page) {
-    await a.goto('/backup')
-    await b.goto('/backup')
+    await a.goto(HERE)
+    await b.goto(HERE)
     await link(a).getByRole('button', { name: 'Show a code' }).click()
     const code = (await link(a).locator('.big [aria-hidden]').textContent())!
     expect(code).toMatch(/^\d{3} \d{3}$/)
@@ -96,7 +114,7 @@ test.describe('linking', () => {
     const b = await device(browser, page)
     if (!firstEmpty) await learn(a, 1)
     await learn(b, 5)
-    await a.goto('/backup')
+    await a.goto(HERE)
     await expectNoAxeViolations(a)
     await join(a, b)
     const n = await numberOn(a)
@@ -166,7 +184,7 @@ test.describe('linking', () => {
     const a = await device(browser, page)
     const b = await device(browser, page)
     const c = await device(browser, page)
-    await b.goto('/backup')
+    await b.goto(HERE)
     await link(b).getByRole('button', { name: 'Type a code' }).click()
     await b.getByLabel('The six digits').fill('12')
     await b.keyboard.press('Enter')
@@ -178,7 +196,7 @@ test.describe('linking', () => {
     await expectNoAxeViolations(b)
     const code = await join(a, b)
     await numberOn(b)
-    await c.goto('/backup')
+    await c.goto(HERE)
     await link(c).getByRole('button', { name: 'Type a code' }).click()
     await c.getByLabel('The six digits').fill(code)
     await c.keyboard.press('Enter')
@@ -199,7 +217,7 @@ test.describe('linking', () => {
       return undefined
     })
     for (answer of ['app', 'down', 'fails', 'missing', 'rubbish']) {
-      await a.goto('/backup')
+      await a.goto(HERE)
       await link(a).getByRole('button', { name: 'Show a code' }).click()
       await expect(link(a).getByRole('alert')).toContainText('Linking is not available just now.')
       await link(a).getByRole('button', { name: 'Type a code' }).click()
@@ -212,7 +230,7 @@ test.describe('linking', () => {
 
   test('a code that is canceled cannot be used', async ({ browser, page }) => {
     const a = await device(browser, page)
-    await a.goto('/backup')
+    await a.goto(HERE)
     await link(a).getByRole('button', { name: 'Show a code' }).click()
     await expect(link(a).locator('.big')).toBeVisible()
     await link(a).getByRole('button', { name: 'Cancel' }).click()
@@ -260,7 +278,7 @@ test.describe('linking', () => {
       }
       return b
     })
-    await a.goto('/backup')
+    await a.goto(HERE)
     await link(a).getByRole('button', { name: 'Show a code' }).click()
     await link(a).getByRole('button', { name: 'Cancel' }).click()
     await expect.poll(() => closed).toBe(1)
@@ -278,7 +296,7 @@ test.describe('linking', () => {
       more()
       return undefined
     })
-    await c.goto('/backup')
+    await c.goto(HERE)
     await link(c).getByRole('button', { name: 'Show a code' }).click()
     await expect(link(c).getByRole('alert')).toContainText('was not what the other device sent')
     expect(wrote).toBeLessThan(30_000_000)
@@ -292,7 +310,7 @@ test.describe('linking', () => {
       res.writeHead(204).end()
       return undefined
     })
-    await a.goto('/backup')
+    await a.goto(HERE)
     await link(a).getByRole('button', { name: 'Show a code' }).click()
     await expect(link(a).locator('.big')).toBeVisible()
     await a.waitForTimeout(2500)
